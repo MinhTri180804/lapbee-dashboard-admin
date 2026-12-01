@@ -31,7 +31,7 @@ function isIgnorableInUrl(ch: string): boolean {
   );
 }
 
-function safeHref(raw: string): string | null {
+export function safeHref(raw: string): string | null {
   const probe = Array.from(raw)
     .filter((ch) => !isIgnorableInUrl(ch))
     .join('');
