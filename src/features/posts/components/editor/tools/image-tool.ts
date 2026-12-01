@@ -12,6 +12,9 @@ import { button, fieldSanitize, type FieldSanitize, h, INLINE_SANITIZE, inlineFi
 const ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><rect width="16" height="14" x="4" y="5" stroke="currentColor" stroke-width="2" rx="2"/><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.5-4.5 4 4L15 13l5 5"/></svg>';
 
+/** Preview sources an image may load: library URLs and local `blob:` previews. */
+const IMAGE_SRC = /^(?:https?:|blob:)/i;
+
 /** The four types `validateImageFile` accepts (P4b-15). */
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
 
@@ -123,7 +126,8 @@ export class ImageTool implements BlockTool {
   }
 
   private image(url: string, file: ImageData['file']): HTMLImageElement {
-    const img = h('img', { className: 'image', attrs: { src: url, alt: 'Ảnh trong bài' } });
+    const img = h('img', { className: 'image', attrs: { alt: 'Ảnh trong bài' } });
+    if (IMAGE_SRC.test(url)) img.src = url;
     if ('width' in file && typeof file.width === 'number' && typeof file.height === 'number') {
       img.width = file.width;
       img.height = file.height;

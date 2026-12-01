@@ -83,7 +83,7 @@ const MESSAGES: I18nDictionary = {
     Heading: 'Tiêu đề',
     'Unordered List': 'Danh sách',
     'Ordered List': 'Danh sách đánh số',
-    Checklist: 'Danh sách kiểm',
+    Checklist: 'Danh sách việc cần làm',
     Code: 'Mã',
     Table: 'Bảng',
     Callout: 'Chú thích',
@@ -102,7 +102,7 @@ const MESSAGES: I18nDictionary = {
     list: {
       Unordered: 'Không đánh số',
       Ordered: 'Đánh số',
-      Checklist: 'Danh sách kiểm',
+      Checklist: 'Danh sách việc cần làm',
       'Counter type': 'Kiểu đánh số',
       'Start with': 'Bắt đầu từ',
     },
@@ -138,7 +138,7 @@ export function createEditorConfig({
   data: EditorDoc;
   readOnly: boolean;
   callbacks: ImageCallbacks;
-  onChange: () => void;
+  onChange: NonNullable<EditorConfig['onChange']>;
 }): EditorConfig {
   return {
     holder,

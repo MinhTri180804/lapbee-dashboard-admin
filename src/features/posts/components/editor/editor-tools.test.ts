@@ -285,6 +285,19 @@ describe('image tool', () => {
     expect(view.queryByRole('img')).toBeNull();
   });
 
+  it('loads no image from a url that is not http(s) or blob', () => {
+    const { view } = mount(
+      ImageTool,
+      {
+        file: { mediaId: 'm-4', url: 'javascript:alert(1)', width: 1, height: 1 },
+        caption: '',
+        ...FLAGS,
+      },
+      callbacks(),
+    );
+    expect(view.getByRole('img')).not.toHaveAttribute('src');
+  });
+
   it('shows no buttons when read-only', () => {
     const data = {
       file: { mediaId: 'm-2', url: 'https://cdn/c.webp', width: 1, height: 1 },
