@@ -38,6 +38,11 @@ function safeHref(raw: string): string | null {
   return SAFE_HREF.test(probe) ? raw.trim() : null;
 }
 
+/** A `)` would end a markdown link target early (`[x](/a)b)`); `%29` is the same URL. */
+export function markdownHref(href: string): string {
+  return href.replace(/\)/g, '%29');
+}
+
 function wrap(mark: string, inner: string): string {
   return inner === '' ? '' : `${mark}${inner}${mark}`;
 }
@@ -64,7 +69,7 @@ function walk(node: Node): string {
     case 'a': {
       const raw = el.getAttribute('href');
       const href = raw === null ? null : safeHref(raw);
-      return href === null || inner === '' ? inner : `[${inner}](${href})`;
+      return href === null || inner === '' ? inner : `[${inner}](${markdownHref(href)})`;
     }
     default:
       // u, mark and any other tag keep their text.

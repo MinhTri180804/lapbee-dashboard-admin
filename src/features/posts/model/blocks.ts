@@ -83,6 +83,17 @@ export type CalloutData = { variant: CalloutVariant; title: string; message: str
 export type QuoteData = { text: string; caption: string };
 
 /**
+ * Client only (P4b-13): an image picked from the computer and not uploaded yet. `url` is its
+ * `blob:` preview; `model/local-images.ts` swaps it for the uploaded media before the post is sent.
+ */
+export type LocalImageFile = {
+  mediaId: `local:${string}`;
+  url: string;
+  width?: number;
+  height?: number;
+};
+
+/**
  * block-handlers.ts `image.toEditor` (backend `ImageView`): the backend stores only `file.mediaId`
  * and rebuilds `url`, `width`, `height` from the library; `url` is null (and there are no
  * dimensions) when the image is no longer there.
@@ -90,7 +101,8 @@ export type QuoteData = { text: string; caption: string };
 export type ImageData = {
   file:
     | { mediaId: string; url: string; width: number; height: number }
-    | { mediaId: string; url: null };
+    | { mediaId: string; url: null }
+    | LocalImageFile;
   caption: string;
   withBorder: boolean;
   stretched: boolean;

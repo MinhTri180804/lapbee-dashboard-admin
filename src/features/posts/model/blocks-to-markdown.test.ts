@@ -215,6 +215,51 @@ describe('blocksToMarkdown', () => {
     ).toBe('![Ảnh **pin**](https://cdn.example/a.jpg)');
   });
 
+  it('escapes | inside table cells', () => {
+    expect(
+      blocksToMarkdown([
+        { type: 'table', data: { withHeadings: true, content: [['a|b'], ['c | d']] } },
+      ]),
+    ).toBe('| a\\|b |\n| --- |\n| c \\| d |');
+  });
+
+  it('encodes ) in link and image hrefs', () => {
+    expect(inlineToMarkdown('<a href="/bai-viet/pin-(cu)">x</a>')).toBe(
+      '[x](/bai-viet/pin-(cu%29)',
+    );
+    expect(
+      blocksToMarkdown([
+        {
+          type: 'image',
+          data: {
+            file: { mediaId: MEDIA_ID, url: 'https://cdn.example/a(1).jpg', width: 1, height: 1 },
+            caption: '',
+            withBorder: false,
+            stretched: false,
+            withBackground: false,
+          },
+        },
+      ]),
+    ).toBe('![](https://cdn.example/a(1%29.jpg)');
+  });
+
+  it('local image (not uploaded yet) uses its blob url like any image', () => {
+    expect(
+      blocksToMarkdown([
+        {
+          type: 'image',
+          data: {
+            file: { mediaId: 'local:k1', url: 'blob:http://localhost/k1' },
+            caption: 'Ảnh',
+            withBorder: false,
+            stretched: false,
+            withBackground: false,
+          },
+        },
+      ]),
+    ).toBe('![Ảnh](blob:http://localhost/k1)');
+  });
+
   it('embed uses caption or service as text', () => {
     const data = {
       service: 'youtube' as const,
