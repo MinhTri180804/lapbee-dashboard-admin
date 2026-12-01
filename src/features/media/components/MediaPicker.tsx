@@ -14,11 +14,19 @@ export type MediaPickerProps = {
   onClose: () => void;
   onPick: (m: MediaThumb) => void;
   title?: string;
+  /** Library-only mode when false: the upload control is not rendered. Default true. */
+  allowUpload?: boolean;
 };
 
 const DEBOUNCE_MS = 300;
 
-export function MediaPicker({ open, onClose, onPick, title = 'Chọn ảnh' }: MediaPickerProps) {
+export function MediaPicker({
+  open,
+  onClose,
+  onPick,
+  title = 'Chọn ảnh',
+  allowUpload = true,
+}: MediaPickerProps) {
   const canRead = useCan('media.read');
   const canUpload = useCan('media.upload');
   const [search, setSearch] = useState('');
@@ -121,25 +129,27 @@ export function MediaPicker({ open, onClose, onPick, title = 'Chọn ảnh' }: M
                   setSearch(e.target.value);
                 }}
               />
-              <label
-                className={styles.upload}
-                data-disabled={!canUpload || undefined}
-                title={canUpload ? undefined : 'Bạn không có quyền tải ảnh lên'}
-              >
-                <Upload size={16} aria-hidden="true" />
-                <span>Tải ảnh lên</span>
-                <input
-                  type="file"
-                  className={styles.file}
-                  aria-label="Tải ảnh lên"
-                  accept="image/jpeg,image/png,image/webp,image/avif"
-                  disabled={!canUpload || upload.isPending}
-                  onChange={(e) => {
-                    onFile(e.target.files?.[0]);
-                    e.target.value = '';
-                  }}
-                />
-              </label>
+              {allowUpload && (
+                <label
+                  className={styles.upload}
+                  data-disabled={!canUpload || undefined}
+                  title={canUpload ? undefined : 'Bạn không có quyền tải ảnh lên'}
+                >
+                  <Upload size={16} aria-hidden="true" />
+                  <span>Tải ảnh lên</span>
+                  <input
+                    type="file"
+                    className={styles.file}
+                    aria-label="Tải ảnh lên"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    disabled={!canUpload || upload.isPending}
+                    onChange={(e) => {
+                      onFile(e.target.files?.[0]);
+                      e.target.value = '';
+                    }}
+                  />
+                </label>
+              )}
             </div>
             {uploadError && (
               <p role="alert" className={styles.error}>
