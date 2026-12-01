@@ -10,9 +10,9 @@ import { postKeys, type PostBody, type PostDto } from '../model/adapters';
 export type { PostPatchBody };
 
 /**
- * P4b-12: every post change invalidates `['posts']` (lists, the sidebar total, details). The editor
- * shows errors itself (fields, blocks, `POST_INVALID`), so none of these toast; `VERSION_CONFLICT`
- * still opens the global conflict dialog.
+ * P4b-12: every post change invalidates `['posts']` (lists and the sidebar total; details too on
+ * delete). The editor shows errors itself (fields, blocks, `POST_INVALID`), so none of these toast;
+ * `VERSION_CONFLICT` still opens the global conflict dialog.
  */
 const meta = { invalidates: [postKeys.all], handlesErrors: true };
 
@@ -20,10 +20,16 @@ function invalidatePosts(qc: QueryClient): void {
   void qc.invalidateQueries({ queryKey: postKeys.all });
 }
 
-/** Stores the post the server answered with, so the editor rebases on it without a refetch. */
+/**
+ * Stores the post the server answered with, so the editor rebases on it without a refetch, and
+ * invalidates the lists and the total (not the details: the one just written is current).
+ */
 function storePost(qc: QueryClient, dto: PostDto): void {
   qc.setQueryData(postKeys.detail(dto.id), dto);
-  invalidatePosts(qc);
+  void qc.invalidateQueries({
+    queryKey: postKeys.all,
+    predicate: (query) => query.queryKey[1] !== 'detail',
+  });
 }
 
 export function useCreatePost(): UseMutationResult<PostDto, Error, PostBody> {

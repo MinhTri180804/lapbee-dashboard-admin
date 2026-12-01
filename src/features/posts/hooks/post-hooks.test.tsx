@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http as mock, HttpResponse } from 'msw';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Query, QueryClient } from '@tanstack/react-query';
+import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { createQueryClient } from '@/app/query-client';
 import { on } from '@/shared/api/events';
 import { postDetail, postId } from '@/test/fixtures/posts';
@@ -37,6 +38,18 @@ function capture(method: 'post' | 'patch', path: string, reply: PostDto, status 
     }),
   );
   return bodies;
+}
+
+/** Lists and the total are invalidated, not the detail that was just written. */
+function expectListsInvalidated(invalidate: MockInstance<QueryClient['invalidateQueries']>) {
+  expect(invalidate).toHaveBeenCalledTimes(1);
+  const filters = invalidate.mock.calls[0]?.[0];
+  expect(filters?.queryKey).toEqual(postKeys.all);
+  const matches = (queryKey: readonly unknown[]) =>
+    filters?.predicate?.({ queryKey } as unknown as Query) ?? true;
+  expect(matches(postKeys.detail(P1))).toBe(false);
+  expect(matches(postKeys.total)).toBe(true);
+  expect(matches(postKeys.list({ cat: null, status: null, q: '', page: 1 }))).toBe(true);
 }
 
 describe('usePost', () => {
@@ -82,7 +95,7 @@ describe('post mutations', () => {
     const dto = await act(() => result.current.mutateAsync({ title: 'Mới' }));
     expect(bodies).toEqual([{ title: 'Mới' }]);
     expect(dto.id).toBe(P1);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: postKeys.all });
+    expectListsInvalidated(invalidate);
     expect(set).toHaveBeenCalledWith(postKeys.detail(P1), postDetail(1));
   });
 
@@ -97,7 +110,7 @@ describe('post mutations', () => {
     await act(() => result.current.mutateAsync({ id: P1, body: { version: 3, title: 'Đổi' } }));
     expect(bodies).toEqual([{ version: 3, title: 'Đổi' }]);
     expect(set).toHaveBeenCalledWith(postKeys.detail(P1), saved);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: postKeys.all });
+    expectListsInvalidated(invalidate);
   });
 
   it('usePublishPost sends { version } and stores the returned post', async () => {

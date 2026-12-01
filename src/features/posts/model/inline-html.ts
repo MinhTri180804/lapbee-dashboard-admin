@@ -38,9 +38,9 @@ function safeHref(raw: string): string | null {
   return SAFE_HREF.test(probe) ? raw.trim() : null;
 }
 
-/** A `)` would end a markdown link target early (`[x](/a)b)`); `%29` is the same URL. */
+/** Parentheses would end (or confuse) a markdown link target; `%28`/`%29` are the same URL. */
 export function markdownHref(href: string): string {
-  return href.replace(/\)/g, '%29');
+  return href.replace(/\(/g, '%28').replace(/\)/g, '%29');
 }
 
 function wrap(mark: string, inner: string): string {

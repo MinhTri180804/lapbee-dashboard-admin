@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ProblemError } from '@/shared/api/errors';
 import { postDetail } from '@/test/fixtures/posts';
-import { diffPostForm, postErrorPaths, toPostForm, type PostForm } from './adapters';
+import {
+  diffPostForm,
+  hasLocalImages,
+  isPostFormDirty,
+  postErrorPaths,
+  toPostForm,
+  type PostForm,
+} from './adapters';
 import type { Block } from './blocks';
 import { localImagesIn, localMediaId, replaceLocalImages, type LocalImage } from './local-images';
 
@@ -55,8 +62,16 @@ describe('toPostForm', () => {
     expect(form.content.version).toBe('2.31.0');
   });
 
-  it('has a null cover when the post has none or the image is gone', () => {
+  it('has a null cover when the post has none', () => {
     expect(toPostForm(postDetail(1, { coverMediaId: null, cover: null })).cover).toBeNull();
+  });
+
+  it('keeps a cover that is gone from the library as missing, so it can be removed', () => {
+    const gone = postDetail(1, { cover: null });
+    expect(toPostForm(gone).cover).toEqual({
+      kind: 'missing',
+      mediaId: '00000000-0000-4000-a000-0000000000c1',
+    });
   });
 });
 
@@ -117,6 +132,38 @@ describe('diffPostForm', () => {
     expect(diffPostForm(base(), { ...base(), cover: null })).toEqual({ coverMediaId: null });
   });
 
+  it('keeps a missing cover unless it is removed', () => {
+    const initial = toPostForm(postDetail(1, { cover: null }));
+    expect(diffPostForm(initial, { ...initial, title: 'x' })).toEqual({ title: 'x' });
+    expect(diffPostForm(initial, { ...initial, cover: null })).toEqual({ coverMediaId: null });
+  });
+
+  it('sends a typed slug without slugLocked (a typed slug locks)', () => {
+    const initial = base();
+    expect(diffPostForm(initial, { ...initial, slug: 'tu-go', slugLocked: true })).toEqual({
+      slug: 'tu-go',
+    });
+  });
+
+  it('never sends the auto slug of an unlocked post', () => {
+    const initial = base();
+    expect(
+      diffPostForm(initial, { ...initial, slug: 'tu-tieu-de-moi', title: 'Tự tiêu đề mới' }),
+    ).toEqual({ title: 'Tự tiêu đề mới' });
+  });
+
+  it('sends only slugLocked:false for "Tự tạo lại" after a typed slug', () => {
+    const initial = { ...base(), slug: 'tu-go', slugLocked: true };
+    expect(diffPostForm(initial, { ...initial, slug: 'bai-viet-so-1', slugLocked: false })).toEqual(
+      { slugLocked: false },
+    );
+  });
+
+  it('sends slugLocked:true when only the lock changes', () => {
+    const initial = base();
+    expect(diffPostForm(initial, { ...initial, slugLocked: true })).toEqual({ slugLocked: true });
+  });
+
   it('throws while a cover from the computer is not uploaded', () => {
     const current: PostForm = { ...base(), cover: { kind: 'local', image: localImage('k1') } };
     expect(() => diffPostForm(base(), current)).toThrow(/local/i);
@@ -132,6 +179,20 @@ describe('diffPostForm', () => {
       },
     };
     expect(() => diffPostForm(initial, current)).toThrow(/local/i);
+  });
+});
+
+describe('isPostFormDirty', () => {
+  it('is false for the same form and true for a change', () => {
+    expect(isPostFormDirty(base(), base())).toBe(false);
+    expect(isPostFormDirty(base(), { ...base(), kw: 'pin' })).toBe(true);
+  });
+
+  it('is true, without throwing, while a local image is waiting', () => {
+    const current: PostForm = { ...base(), cover: { kind: 'local', image: localImage('k') } };
+    expect(hasLocalImages(current)).toBe(true);
+    expect(isPostFormDirty(base(), current)).toBe(true);
+    expect(hasLocalImages(base())).toBe(false);
   });
 });
 

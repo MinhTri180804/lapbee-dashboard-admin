@@ -223,9 +223,9 @@ describe('blocksToMarkdown', () => {
     ).toBe('| a\\|b |\n| --- |\n| c \\| d |');
   });
 
-  it('encodes ) in link and image hrefs', () => {
+  it('encodes ( and ) in link and image hrefs', () => {
     expect(inlineToMarkdown('<a href="/bai-viet/pin-(cu)">x</a>')).toBe(
-      '[x](/bai-viet/pin-(cu%29)',
+      '[x](/bai-viet/pin-%28cu%29)',
     );
     expect(
       blocksToMarkdown([
@@ -240,7 +240,7 @@ describe('blocksToMarkdown', () => {
           },
         },
       ]),
-    ).toBe('![](https://cdn.example/a(1%29.jpg)');
+    ).toBe('![](https://cdn.example/a%281%29.jpg)');
   });
 
   it('local image (not uploaded yet) uses its blob url like any image', () => {

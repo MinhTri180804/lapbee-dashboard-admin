@@ -4,6 +4,7 @@ import type { Block, EditorDoc } from './blocks';
 import { hasLocalImages, type LocalImage } from './local-images';
 
 export type { PostBody, PostDto, PostList, PostListItem };
+export { hasLocalImages };
 export type { LocalImage };
 
 export type PostStatus = PostListItem['status'];
@@ -71,9 +72,16 @@ export function rangeLabel(page: number, total: number): string {
   return `Hiển thị ${String(from)}–${String(to)} trên ${String(total)} bài`;
 }
 
-/** The cover image: from the library, picked from the computer (not uploaded yet, P4b-13), or none. */
+/**
+ * The cover image: from the library, picked from the computer (not uploaded yet, P4b-13), gone from
+ * the library, or none.
+ */
 export type CoverValue =
-  { kind: 'media'; mediaId: string; url: string } | { kind: 'local'; image: LocalImage } | null;
+  | { kind: 'media'; mediaId: string; url: string }
+  | { kind: 'local'; image: LocalImage }
+  /** `coverMediaId` is set but the image is gone from the library (`cover: null`); can be removed. */
+  | { kind: 'missing'; mediaId: string }
+  | null;
 
 /** What the editor page edits; `diffPostForm` turns it into a request body. */
 export type PostForm = {
@@ -105,7 +113,11 @@ export function toPostForm(dto: PostDto): PostForm {
     date: dto.date,
     featured: dto.featured,
     // The full image (not the 400×400 thumb): the cover field previews it at 16:9.
-    cover: dto.cover ? { kind: 'media', mediaId: dto.cover.id, url: dto.cover.url } : null,
+    cover: dto.cover
+      ? { kind: 'media', mediaId: dto.cover.id, url: dto.cover.url }
+      : dto.coverMediaId !== null
+        ? { kind: 'missing', mediaId: dto.coverMediaId }
+        : null,
     alt: dto.alt,
     kw: dto.kw,
     meta: dto.meta,
@@ -126,8 +138,6 @@ function stableJson(value: unknown): string {
 
 const SCALARS = [
   'title',
-  'slug',
-  'slugLocked',
   'excerpt',
   'categoryId',
   'date',
@@ -138,18 +148,24 @@ const SCALARS = [
   'noindex',
 ] as const satisfies readonly (keyof PostForm & keyof PostBody)[];
 
+/** A local cover counts as none here: `diffPostForm` refuses it before this matters. */
 function coverMediaId(cover: CoverValue): string | null {
-  return cover?.kind === 'media' ? cover.mediaId : null;
+  return cover?.kind === 'media' || cover?.kind === 'missing' ? cover.mediaId : null;
 }
 
 /**
- * Only the fields that changed. `content` compares the blocks (ids included: the backend keeps
- * them), not the doc `time` or `version`, and is sent whole. Throws while `current` still holds an
- * image picked from the computer: `replaceLocalImages` must run first.
+ * Slug (P4b-6, backend manage-posts `save`): a typed slug locks by itself, and an unlocked post
+ * regenerates its slug from the title, so the form's auto slug is never sent.
  */
-export function diffPostForm(initial: PostForm, current: PostForm): Partial<PostBody> {
-  if (hasLocalImages(current)) throw new Error('Local images must be uploaded first');
-  const body: Partial<PostBody> = {};
+function slugChanges(initial: PostForm, current: PostForm): Partial<PostBody> {
+  if (!current.slugLocked) return initial.slugLocked ? { slugLocked: false } : {};
+  if (current.slug !== initial.slug) return { slug: current.slug };
+  return initial.slugLocked ? {} : { slugLocked: true };
+}
+
+/** The diff without the local image check (local images count as no change here). */
+function changes(initial: PostForm, current: PostForm): Partial<PostBody> {
+  const body: Partial<PostBody> = slugChanges(initial, current);
   for (const key of SCALARS) {
     if (initial[key] !== current[key]) Object.assign(body, { [key]: current[key] });
   }
@@ -157,10 +173,23 @@ export function diffPostForm(initial: PostForm, current: PostForm): Partial<Post
     body.content = current.content;
   }
   const cover = coverMediaId(current.cover);
-  if (cover !== (initial.cover?.kind === 'media' ? initial.cover.mediaId : null)) {
-    body.coverMediaId = cover;
-  }
+  if (cover !== coverMediaId(initial.cover)) body.coverMediaId = cover;
   return body;
+}
+
+/**
+ * Only the fields that changed, for the save path. `content` compares the blocks (ids included:
+ * the backend keeps them), not the doc `time` or `version`, and is sent whole. Throws while
+ * `current` still holds an image picked from the computer: `replaceLocalImages` must run first.
+ */
+export function diffPostForm(initial: PostForm, current: PostForm): Partial<PostBody> {
+  if (hasLocalImages(current)) throw new Error('Local images must be uploaded first');
+  return changes(initial, current);
+}
+
+/** For the UI ("Có thay đổi chưa lưu", leave guard): never throws; a waiting local image is a change. */
+export function isPostFormDirty(initial: PostForm, current: PostForm): boolean {
+  return hasLocalImages(current) || Object.keys(changes(initial, current)).length > 0;
 }
 
 /** `POST_INVALID` / `VALIDATION_FAILED` paths shown under a field of the editor (P4b-9). */
