@@ -261,6 +261,42 @@ Danh sách, thêm, sửa, xoá, kéo thả `position`. Các mã lỗi: `CATEGORY
   - Xuống dòng `<br>` trong tiêu đề, danh sách, trích dẫn được giữ cấu trúc dòng khi chuyển sang markdown.
   - Câu chữ do FE tự viết (chưa có trong thiết kế), cần chủ dự án duyệt: "Không có bài viết ở trang này." (trang vượt quá số trang), "Không tải được danh sách bài. Thử lại sau.", và mô tả trang "Bài viết trên website. Mỗi bài được chấm điểm SEO khi bạn viết."
 
+- Quyết định giai đoạn 4b (kế hoạch `docs/superpowers/plans/2026-11-27-lapbee-dashboard-p4b-post-editor.md`):
+  - P4b-1: tool chính thức cho `header`, `list` (v2), `table`, `quote`, `delimiter`; `paragraph` có sẵn trong Editor.js. Tự viết `code` (chọn ngôn ngữ từ `CODE_LANGUAGES`), `callout` (4 loại), `embed` (dán link, chỉ YouTube, Vimeo, CodePen, CodeSandbox) và `image`. "Tool tự viết" ở §7 hiểu là tự viết các tool mà bản chính thức không đáp ứng.
+  - P4b-2: "Viết bài mới" mở `/posts/new` là form trống, chưa gọi API. Lần "Lưu nháp" hoặc "Xuất bản" đầu tiên gọi `POST /posts` rồi thay URL bằng `/posts/:id`.
+  - P4b-3: header dính: "Bài đăng" (quay lại), `Bài mới` hoặc `Sửa bài`, Badge trạng thái, dòng ghi chú lưu (`Đã lưu · HH:MM`, `Có thay đổi chưa lưu`). Bài nháp có `Lưu nháp` và `Xuất bản`; bài đã xuất bản có `Lưu` và `Gỡ xuất bản`; menu `Xoá bài` khi đã có id. Trạng thái chỉ đổi qua nút, không có Select trạng thái.
+  - P4b-4: thẻ "Xuất bản" có `Ngày đăng`, `Chuyên mục` (có `Chưa chọn chuyên mục`), Switch `featured` và Switch `noindex` ("Ẩn khỏi Google").
+  - P4b-5: thẻ "Hiển thị trên Google" thêm ô `Tóm tắt` (`excerpt`); preview Google dùng host của `VITE_LANDING_URL` (D6, mặc định `lapbee.vn`).
+  - P4b-6: slug hiện tiền tố `{host}/bai-dang/`. Chưa khoá (`slugLocked: false`) thì hiện slug tự sinh mờ và không gửi `slug`; gõ vào ô thì gửi `slug` (khoá); `Tự tạo lại` gửi `slugLocked: false`. Bài đã từng xuất bản thì slug luôn khoá và đổi slug hiện cảnh báo link cũ chuyển hướng.
+  - P4b-7: ảnh bìa và khối ảnh có hai lựa chọn `Tải ảnh từ máy` và `Chọn từ thư viện` (`MediaPicker` chỉ chọn). Ảnh bìa 16:9, `Đổi ảnh`, `Bỏ ảnh`, ô alt.
+  - P4b-8: xung đột dùng `useRebasingForm`; `content` được coi là một lá (người dùng đã sửa thì giữ nguyên bản đang gõ, chưa sửa thì nhận bản server và nạp lại vào editor), không gộp theo khối.
+  - P4b-9: `POST_INVALID`: lỗi `title`, `slug`, `categoryId`, `coverMediaId` hiện dưới đúng ô; lỗi `content.blocks.<i>` hiện trong hộp lỗi trên editor ("Khối {n}: …") và cuộn tới khối; lỗi khác hiện trong hộp thoại.
+  - P4b-10: rời trang khi còn thay đổi chưa lưu hỏi lại bằng `useUnsavedGuard` (chuyển sang `shared/form`).
+  - P4b-11: hàng trong danh sách mở `/posts/:id`; "Viết bài mới" bật khi có `post.create`.
+  - P4b-12: mọi mutation bài invalidate `['posts']` (danh sách và số tổng ở sidebar), sửa lệch số tổng còn lại từ 4a.
+  - P4b-13: ảnh "Tải ảnh từ máy" hoãn tới lúc lưu: giữ `File` trong bộ nhớ, xem trước bằng `blob:`. Khi lưu: đảm bảo thư mục, tải ảnh, thay ảnh tạm bằng `mediaId` thật, `POST`/`PATCH`, rồi `publish` nếu là "Xuất bản"; header hiện `Đang tải ảnh {k}/{n}`.
+  - P4b-14: tên thư mục `{slug}` là slug đang hiện lúc lưu (slug của bài, hoặc `slugify(tiêu đề)` khi chưa khoá). Không có tiêu đề lẫn slug mà còn ảnh từ máy thì không lưu, báo "Nhập tiêu đề trước khi lưu ảnh tải từ máy.". Đổi slug về sau không đổi tên thư mục cũ.
+  - P4b-15: kiểm ảnh ngay lúc chọn (JPEG, PNG, WebP, AVIF, tối đa 10 MB). Một ảnh tải lỗi thì dừng, không lưu bài, báo lỗi đúng ảnh; ảnh đã lên được nhớ, lần lưu sau không tải lại.
+  - P4b-16: `MediaPicker` có prop `allowUpload` (mặc định `true`); editor truyền `false`. `features/media/index.ts` xuất hook tải ảnh có `folderId` và `ensureFolderPath(names)`.
+- Quy tắc chốt khi triển khai 4b:
+  - Nội dung (`content`) là một lá khi rebase. Mốc so sánh của `content` là bản editor tự lưu lần đầu sau khi sẵn sàng (đã chuẩn hoá), nên mở bài không bị coi là bẩn và sửa rồi hoàn tác thì sạch lại.
+  - Sau khi lưu, editor chỉ nạp lại khi nội dung server lưu (đã chiếu về dạng backend lưu, `content-projection.ts`) khác nội dung đã gửi hoặc bản gửi có ảnh tạm; giống nhau thì giữ nguyên editor (giữ con trỏ và undo).
+  - Mọi thao tác ghi gọi `flush()` của editor trước (lấy nốt thay đổi trong 300 ms debounce); `flush()` trả null khi editor chưa sẵn sàng hoặc chỉ đọc.
+  - Ảnh tải từ máy nằm trong `Bài viết/{slug}` (ảnh trong bài) và `Bài viết/{slug}/Ảnh bìa` (ảnh bìa); thư mục tìm theo tên, thiếu thì tạo. Chỉ tải ảnh còn được tham chiếu trong form; lần lưu lại bỏ qua ảnh đã tải (`Map` theo vòng đời trang); blob URL được thu hồi khi đã thay bằng `mediaId`.
+  - Lỗi `POST_INVALID` của khối gắn theo id khối (index của backend ánh xạ về id trong bản đã gửi hoặc đã lưu), cuộn và focus bằng `focusBlock(blockId)`.
+  - Bài mới lưu lần đầu: sau `POST` thành công và form sạch, URL được thay (replace) bằng `/posts/:id`; lỗi và ghi chú lưu chuyển sang trang mới qua `history.state` rồi xoá.
+  - Embed chỉ nhận 4 dịch vụ, iframe luôn dựng lại từ id đã kiểm, không dùng chuỗi `embed` đọc về; mọi HTML inline qua một bộ lọc chung (`inline-html.ts`), không gán `innerHTML`.
+  - Hash CSP lấy từ `src/csp-hashes.ts`, có test jsdom so với style thật Editor.js chèn (ADR 0005).
+  - Câu chữ do FE tự viết (chưa có trong thiết kế), cần chủ dự án duyệt:
+    - Lưu và lỗi: "Bài chưa lưu được" (tiêu đề hộp lỗi khi lưu thất bại; "Bài chưa xuất bản được" khi bấm Xuất bản), "Sửa các mục sau rồi thử lại.", "Đường dẫn này đã được dùng.", "Bài chưa gỡ được", "Bài chưa xoá được", "Gỡ bài này?" và "Xoá bài này?" (khi chưa có tiêu đề), "Thao tác khác" (menu), các tooltip quyền "Bạn không có quyền sửa bài", "…tạo bài", "…xuất bản bài", "…xoá bài".
+    - Ảnh bìa: "Văn bản thay thế cho ảnh bìa" (nhãn ô alt; chỗ khác trong bản ghi là "Văn bản thay thế ảnh bìa"), "Chọn ảnh bìa" (tiêu đề picker), "Ảnh bìa" (alt xem trước), "Chưa tải lên" (nhãn ảnh tạm), "Ảnh không còn trong thư viện.", nhãn ẩn "Đường dẫn" của ô slug.
+    - Toolbox: "Đoạn văn", "Tiêu đề", "Danh sách", "Danh sách đánh số", "Danh sách việc cần làm", "Mã", "Bảng", "Chú thích", "Trích dẫn", "Ảnh", "Nhúng", "Đường kẻ"; placeholder đầu bài "Bắt đầu viết…".
+    - Chú thích (callout): 4 loại "Thông tin", "Mẹo", "Cảnh báo", "Nguy hiểm"; nhãn "Loại", "Tiêu đề chú thích", "Tiêu đề (không bắt buộc)", "Nội dung chú thích".
+    - Mã: "Ngôn ngữ", "Mã nguồn", "Dán hoặc gõ mã".
+    - Nhúng: "Link nhúng", "Dán link YouTube, Vimeo, CodePen hoặc CodeSandbox", lỗi "Chỉ nhận link YouTube, Vimeo, CodePen hoặc CodeSandbox.", "Xem trước nội dung nhúng".
+    - Ảnh trong bài: "Tệp ảnh", "Chú thích ảnh", "Chú thích", "Ảnh trong bài", nút "Huỷ"; trích dẫn "Trích dẫn" và "Nguồn"; "Nội dung".
+    - Các câu lỗi ảnh khi chọn dùng lại câu của thư viện ("Ảnh vượt quá 10 MB.", "Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.").
+
 ### 5.5 Người dùng, vai trò, hệ thống
 
 - Người dùng:
@@ -287,7 +323,7 @@ Danh sách, thêm, sửa, xoá, kéo thả `position`. Các mã lỗi: `CATEGORY
 | 2 | Thông tin website: 5 tab, trang Thêm/Sửa mục kèm preview, kéo thả, xuất bản và hoàn tác, lịch sử. Ô chọn ảnh tạm dùng `MediaPicker` bản tối giản | Sửa và xuất bản site đầy đủ, có xử lý `VERSION_CONFLICT` |
 | 3 (xong, chờ PR) | Thư viện ảnh theo ảnh thiết kế, `MediaPicker` hoàn chỉnh, thay vào màn site | Upload, chuyển, đổi tên, xoá, quản lý folder 5 cấp |
 | 4a (xong, chờ PR) | Chuyên mục (thêm, sửa, xoá, kéo thả), danh sách bài có lọc, tìm kiếm, phân trang, số tổng ở sidebar; model khối và SEO client; ADR CSP | Quản lý chuyên mục đầy đủ, danh sách bài đúng với backend |
-| 4b | Editor Editor.js (10 khối, tool tự viết), lưu, xuất bản, gỡ, panel SEO, preview Google, CSP hash, `frame-src` cho embed | Tạo, lưu, xuất bản, gỡ bài; `POST_INVALID` gắn vào field |
+| 4b (xong, chờ PR) | Editor Editor.js (10 khối, tool tự viết), lưu, xuất bản, gỡ, panel SEO, preview Google, CSP hash, `frame-src` cho embed | Tạo, lưu, xuất bản, gỡ bài; `POST_INVALID` gắn vào field |
 | 5 | Người dùng, vai trò, token API, audit log, webhook thất bại | Đủ phạm vi |
 
 ## 8. Phác thảo các màn chưa có thiết kế (chờ duyệt)
