@@ -67,6 +67,12 @@ export function SlugField({
                 slugLocked: true,
               });
             }}
+            onBlur={(e) => {
+              // Raw while typing (a trailing `-` is the start of the next word); clean on leave.
+              if (!slugLocked) return;
+              const clean = slugify(e.target.value);
+              if (clean !== e.target.value) onChange({ slug: clean, slugLocked: true });
+            }}
           />
           {slugLocked && !publishedOnce ? (
             <button

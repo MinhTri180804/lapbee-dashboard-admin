@@ -174,6 +174,30 @@ describe('SlugField', () => {
     expect(onChange).toHaveBeenLastCalledWith({ slug: 'pin-laptop-bi-phongx', slugLocked: true });
   });
 
+  it('keeps a typed slug raw while typing and normalises it on blur', async () => {
+    const onChange = vi.fn();
+    const user = userEvent.setup();
+    function Harness() {
+      const [v, setV] = useState({ slug: '', slugLocked: true });
+      return (
+        <SlugField
+          {...slugProps({ ...v, slugLocked: true })}
+          onChange={(c) => {
+            onChange(c);
+            setV(c);
+          }}
+        />
+      );
+    }
+    render(<Harness />);
+    const input = screen.getByLabelText('Đường dẫn');
+    await user.type(input, 'Pin Đẹp-');
+    expect(input).toHaveValue('pin-đẹp-');
+    await user.tab();
+    expect(onChange).toHaveBeenLastCalledWith({ slug: 'pin-dep', slugLocked: true });
+    expect(input).toHaveValue('pin-dep');
+  });
+
   it('Tự tạo lại unlocks a locked slug of a never published post', async () => {
     const onChange = vi.fn();
     const user = userEvent.setup();
@@ -271,21 +295,50 @@ describe('CoverField', () => {
 
   it('keeps a computer image local, without any request', async () => {
     const requests: string[] = [];
-    server.events.on('request:start', ({ request }) => {
+    const listener = ({ request }: { request: Request }) => {
       requests.push(`${request.method} ${request.url}`);
-    });
-    const onPickLocal = vi.fn();
-    const user = userEvent.setup();
-    renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={onPickLocal} />);
-    const file = new File(['x'], 'bia.png', { type: 'image/png' });
-    const input = screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' });
-    expect(input).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp,image/avif');
-    await user.upload(input, file);
-    expect(onPickLocal).toHaveBeenCalledWith(file);
-    expect(screen.getByText('Chưa tải lên')).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Ảnh bìa' })).toHaveAttribute('src', 'blob:preview-1');
-    expect(requests).toEqual([]);
-    server.events.removeAllListeners();
+    };
+    server.events.on('request:start', listener);
+    try {
+      const onPickLocal = vi.fn();
+      const user = userEvent.setup();
+      renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={onPickLocal} />);
+      const file = new File(['x'], 'bia.png', { type: 'image/png' });
+      const input = screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' });
+      expect(input).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp,image/avif');
+      await user.upload(input, file);
+      expect(onPickLocal).toHaveBeenCalledWith(file);
+      expect(screen.getByText('Chưa tải lên')).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: 'Ảnh bìa' })).toHaveAttribute('src', 'blob:preview-1');
+      expect(requests).toEqual([]);
+    } finally {
+      server.events.removeListener('request:start', listener);
+    }
+  });
+
+  it('labels the alt field and clears the file error when the cover changes from outside', async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    const props = {
+      alt: '',
+      onAltChange: vi.fn(),
+      onChange: vi.fn(),
+      onPickLocal: vi.fn(),
+      readOnly: false,
+    };
+    const { rerender } = render(<CoverField value={null} {...props} />);
+    expect(screen.getByLabelText('Văn bản thay thế cho ảnh bìa')).toBeInTheDocument();
+    await user.upload(
+      screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' }),
+      new File(['x'], 'a.gif', { type: 'image/gif' }),
+    );
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    rerender(
+      <CoverField
+        value={{ kind: 'media', mediaId: 'm1', url: 'https://cdn.example/c.jpg' }}
+        {...props}
+      />,
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows the validation error for a wrong file type', async () => {
@@ -430,6 +483,19 @@ describe('PublishCard', () => {
     );
     expect(screen.getByLabelText('Chuyên mục')).toHaveValue('Hướng dẫn');
     expect(screen.getByLabelText('Chuyên mục')).toHaveAttribute('readonly');
+  });
+
+  it('falls back to the category id when its name is unknown', () => {
+    render(
+      <PublishCard
+        values={{ ...publishValues, categoryId: 'c1' }}
+        categories={null}
+        categoryName={null}
+        onChange={vi.fn()}
+        readOnly={false}
+      />,
+    );
+    expect(screen.getByLabelText('Chuyên mục')).toHaveValue('c1');
   });
 
   it('disables every control when read only', () => {

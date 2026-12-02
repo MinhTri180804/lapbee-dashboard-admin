@@ -6,6 +6,8 @@ export type Server<T> = { values: T; version: number } | null;
 
 type Baseline<T> = { initial: T; version: number };
 
+const NO_LEAVES: readonly never[] = [];
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   if (typeof value !== 'object' || value === null) return false;
   const proto: unknown = Object.getPrototypeOf(value);
@@ -57,6 +59,8 @@ export function useRebasingForm<T extends FieldValues>({
   server,
   followServerWhenClean = false,
   onGone,
+  leaves = NO_LEAVES,
+  onRebased,
 }: {
   form: UseFormReturn<T>;
   server: Server<T>;
@@ -64,6 +68,13 @@ export function useRebasingForm<T extends FieldValues>({
   followServerWhenClean?: boolean;
   /** The server copy disappeared while waiting for the reload after a conflict. */
   onGone?: () => void;
+  /**
+   * Top-level keys taken whole on a rebase (the post's `content`, P4b-8): the user's value if it
+   * changed since the baseline, else the server's. Merging blocks one by one could mix two docs.
+   */
+  leaves?: readonly (keyof T)[];
+  /** After a conflict rebase: the form's new values and the server values under them. */
+  onRebased?: (values: T, next: T) => void;
 }) {
   const baselineRef = useRef<Baseline<T> | null>(null);
   baselineRef.current ??= {
@@ -76,10 +87,10 @@ export function useRebasingForm<T extends FieldValues>({
   const skipVersion = useRef<number | null>(null);
 
   /** The server copy and callback of the latest render, read by handlers that run later. */
-  const latest = useRef({ server, onGone });
+  const latest = useRef({ server, onGone, leaves, onRebased });
   // Declared before the version effect below, so that effect reads this render's copy.
   useEffect(() => {
-    latest.current = { server, onGone };
+    latest.current = { server, onGone, leaves, onRebased };
   });
 
   const resetTo = useCallback(
@@ -100,12 +111,19 @@ export function useRebasingForm<T extends FieldValues>({
    */
   const rebase = useCallback(
     (next: { values: T; version: number }, since: T) => {
-      const merged = keepEdits(next.values, since, form.getValues());
+      const current = form.getValues();
+      const merged = keepEdits(next.values, since, current);
+      for (const key of latest.current.leaves) {
+        merged[key] = structuredClone(
+          same(current[key], since[key]) ? next.values[key] : current[key],
+        );
+      }
       baselineRef.current = { initial: structuredClone(next.values), version: next.version };
       waiting.current = false;
       skipVersion.current = null;
       form.reset(next.values);
       form.reset(merged, { keepDefaultValues: true });
+      latest.current.onRebased?.(form.getValues(), structuredClone(next.values));
     },
     [form],
   );
@@ -159,6 +177,15 @@ export function useRebasingForm<T extends FieldValues>({
     [rebase],
   );
 
+  /**
+   * Replaces the baseline values, keeping its version and the form: for a value the server and
+   * the form spell differently (Editor.js normalises the content it loads, P4b-8).
+   */
+  const setBaselineValues = useCallback((update: (initial: T) => T) => {
+    const b = baselineRef.current as Baseline<T>;
+    baselineRef.current = { initial: structuredClone(update(b.initial)), version: b.version };
+  }, []);
+
   /** Always reads the current baseline, also from handlers created in an earlier render. */
   const baseline = useMemo(
     () => ({
@@ -172,5 +199,5 @@ export function useRebasingForm<T extends FieldValues>({
     [],
   );
 
-  return { baseline, onConflict, rebaseFromSent, rebaseOnNextVersion, resetTo };
+  return { baseline, onConflict, rebaseFromSent, rebaseOnNextVersion, resetTo, setBaselineValues };
 }

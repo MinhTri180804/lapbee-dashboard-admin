@@ -67,7 +67,7 @@ export function PublishCard({
           ) : (
             <TextField
               label="Chuyên mục"
-              value={values.categoryId ? (categoryName ?? '') : NO_CATEGORY}
+              value={values.categoryId ? (categoryName ?? values.categoryId) : NO_CATEGORY}
               readOnly
             />
           )}

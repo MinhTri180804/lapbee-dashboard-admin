@@ -125,6 +125,30 @@ export function toPostForm(dto: PostDto): PostForm {
   };
 }
 
+/** `/posts/new` (P4b-2): nothing typed yet, no request made. */
+export function emptyPostForm(): PostForm {
+  return {
+    title: '',
+    slug: '',
+    slugLocked: false,
+    excerpt: '',
+    content: { blocks: [] },
+    categoryId: null,
+    date: '',
+    featured: false,
+    cover: null,
+    alt: '',
+    kw: '',
+    meta: '',
+    noindex: false,
+  };
+}
+
+/** Whether two docs hold the same blocks, whatever key order or doc `time` they carry. */
+export function sameBlocks(a: EditorDoc, b: EditorDoc): boolean {
+  return stableJson(a.blocks) === stableJson(b.blocks);
+}
+
 /** JSON with object keys sorted, so the key order Editor.js or the backend used does not count. */
 function stableJson(value: unknown): string {
   return JSON.stringify(value, (_key, v: unknown) =>

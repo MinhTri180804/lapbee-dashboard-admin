@@ -30,7 +30,12 @@ function serverChange(email: string, l?: string): Values {
 type Props = { server: Server<Values> };
 
 function setup(
-  options: { followServerWhenClean?: boolean; onGone?: () => void } = {},
+  options: {
+    followServerWhenClean?: boolean;
+    onGone?: () => void;
+    leaves?: readonly (keyof Values)[];
+    onRebased?: (values: Values, next: Values) => void;
+  } = {},
   server: Server<Values> = { values: V7, version: 7 },
 ) {
   return renderHook(
@@ -273,5 +278,48 @@ describe('useRebasingForm', () => {
     });
     after.email = 'mutated@lapbee.test';
     expect(result.current.baseline.initial.email).toBe('after@lapbee.test');
+  });
+
+  it('takes a leaf key whole: the user change wins, else the server copy', () => {
+    const onRebased = vi.fn();
+    const { result, rerender } = setup({ leaves: ['stats'], onRebased });
+    act(() => {
+      result.current.form.setValue('stats.0.v', '13');
+    });
+    rerender({ server: { values: serverChange('new@lapbee.test', 'chiếc'), version: 8 } });
+    act(() => {
+      result.current.onConflict();
+    });
+    // Element by element would also take `chiếc`; as a leaf the user's array stays whole.
+    expect(result.current.form.getValues('stats')).toEqual([
+      { v: '13', l: 'năm' },
+      { v: '5k', l: 'máy' },
+    ]);
+    expect(result.current.form.getValues('email')).toBe('new@lapbee.test');
+    expect(onRebased).toHaveBeenCalledWith(
+      result.current.form.getValues(),
+      serverChange('new@lapbee.test', 'chiếc'),
+    );
+
+    rerender({ server: { values: serverChange('n2@lapbee.test', 'cái'), version: 9 } });
+    act(() => {
+      result.current.form.setValue('stats', structuredClone(result.current.baseline.initial.stats));
+      result.current.onConflict();
+    });
+    expect(result.current.form.getValues('stats')).toEqual(
+      serverChange('n2@lapbee.test', 'cái').stats,
+    );
+  });
+
+  it('setBaselineValues moves the baseline values, not the version or the form', () => {
+    const { result } = setup();
+    type(result.current.form, '1900 9999');
+    act(() => {
+      result.current.setBaselineValues((b) => ({ ...b, email: 'norm@lapbee.test' }));
+    });
+    expect(result.current.baseline.initial.email).toBe('norm@lapbee.test');
+    expect(result.current.baseline.version).toBe(7);
+    expect(result.current.form.getValues('phone')).toBe('1900 9999');
+    expect(result.current.form.getValues('email')).toBe(V7.email);
   });
 });

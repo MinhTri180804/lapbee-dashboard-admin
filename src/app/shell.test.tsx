@@ -6,13 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionStore } from '@/shared/auth/session-store';
 import { THEME_STORAGE_KEY } from '@/shared/theme/theme';
 import { meFixture } from '@/test/fixtures/auth';
-import { postListFixture } from '@/test/fixtures/posts';
+import { postDetail, postId, postListFixture } from '@/test/fixtures/posts';
 import { problem } from '@/test/msw/problem';
 import { server } from '@/test/msw/server';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
 import { Shell } from './layout/Shell';
 import { AppProviders } from './providers';
 import { routes } from './router';
+
+// Editor.js is not needed to test the routes.
+vi.mock('@/features/posts/components/editor/BlockEditor', () => ({
+  BlockEditor: () => <div data-testid="block-editor" />,
+}));
 
 const BASE = 'http://localhost/admin/v1';
 
@@ -204,6 +209,26 @@ describe('routes', () => {
   it('opens /system with any one of its permissions', async () => {
     renderApp('/system', ['audit.read']);
     expect(await screen.findByRole('heading', { name: 'Hệ thống' })).toBeInTheDocument();
+  });
+
+  it('lazy-loads the post editor: /posts/new needs post.create', async () => {
+    renderApp('/posts/new', ['post.read']);
+    expect(
+      await screen.findByRole('heading', { name: 'Không có quyền truy cập' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens /posts/new empty with post.create', async () => {
+    renderApp('/posts/new', ['post.read', 'post.create']);
+    expect(await screen.findByText('Bài mới')).toBeInTheDocument();
+    expect(screen.getByTestId('block-editor')).toBeInTheDocument();
+  });
+
+  it('opens /posts/:id with post.read', async () => {
+    server.use(mock.get(`${BASE}/posts/${postId(1)}`, () => HttpResponse.json(postDetail(1))));
+    renderApp(`/posts/${postId(1)}`, ['post.read']);
+    expect(await screen.findByDisplayValue('Bài viết số 1')).toBeInTheDocument();
+    expect(screen.getByText('Sửa bài')).toBeInTheDocument();
   });
 
   it('shows the not-found page for unknown paths', async () => {

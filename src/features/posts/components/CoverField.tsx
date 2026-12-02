@@ -36,6 +36,12 @@ export function CoverField({
   const [choosing, setChoosing] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
+  // A cover set from outside (a conflict reload, a save) drops the error of an earlier pick.
+  const [shownValue, setShownValue] = useState(value);
+  if (shownValue !== value) {
+    setShownValue(value);
+    setFileError(null);
+  }
   const showChoices = value === null || choosing;
 
   function onFile(file: File | undefined) {
@@ -144,7 +150,7 @@ export function CoverField({
       ) : null}
       {error ? <p className={styles.error}>{error}</p> : null}
       <TextField
-        label="Văn bản thay thế ảnh bìa"
+        label="Văn bản thay thế cho ảnh bìa"
         placeholder="Văn bản thay thế cho ảnh bìa"
         value={alt}
         maxLength={300}
