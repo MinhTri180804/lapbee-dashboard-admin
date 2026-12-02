@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDateTime } from './format-date';
+import { formatDate, formatDateTime, formatTime } from './format-date';
 
 describe('formatDate', () => {
   it('formats a bare YYYY-MM-DD as a calendar date without timezone shift', () => {
@@ -14,5 +14,11 @@ describe('formatDate', () => {
 describe('formatDateTime', () => {
   it('returns HH:MM · dd.mm.yyyy in Asia/Ho_Chi_Minh (UTC+7)', () => {
     expect(formatDateTime('2026-11-22T20:05:00Z')).toBe('03:05 · 23.11.2026');
+  });
+});
+
+describe('formatTime', () => {
+  it('returns HH:MM in Asia/Ho_Chi_Minh (UTC+7)', () => {
+    expect(formatTime('2026-11-22T20:05:00Z')).toBe('03:05');
   });
 });

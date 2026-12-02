@@ -1,86 +1,64 @@
 import { ArrowLeft } from 'lucide-react';
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentType,
-} from 'react';
-import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
-import { Link, useParams } from 'react-router';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useCategories } from '@/features/categories';
 import { MediaPicker, validateImageFile } from '@/features/media';
-import { isProblem } from '@/shared/api/errors';
+import { isProblem, ReauthCancelledError } from '@/shared/api/errors';
 import { useCan } from '@/shared/auth/permissions';
+import { messageFor } from '@/shared/form/error-messages';
 import { useRebasingForm, type Server } from '@/shared/form/use-rebasing-form';
 import { useUnsavedGuard } from '@/shared/form/use-unsaved-guard';
-import { Badge, buttonClass, Spinner } from '@/shared/ui';
+import { formatTime } from '@/shared/lib/format-date';
+import { Badge, buttonClass, ConfirmDialog, Spinner, useToast } from '@/shared/ui';
 import { CoverField } from '../components/CoverField';
 import {
   BlockEditor,
   type BlockEditorHandle,
   type LibraryImage,
 } from '../components/editor/BlockEditor';
+import { PostActions } from '../components/PostActions';
+import {
+  BlockErrorsBox,
+  PostErrorsDialog,
+  type BlockErrorItem,
+  type PostErrorsView,
+} from '../components/PostErrors';
 import { PublishCard } from '../components/PublishCard';
 import { SeoPanel, WordCount } from '../components/SeoPanel';
 import { SerpPreview } from '../components/SerpPreview';
 import { SlugField } from '../components/SlugField';
 import { usePost } from '../hooks/use-post';
+import { useDeletePost, useUnpublishPost } from '../hooks/use-post-mutations';
+import { useSavePost, type SaveMode } from '../hooks/use-save-post';
 import {
   emptyPostForm,
   hasLocalImages,
   isPostFormDirty,
+  postErrorPaths,
   sameBlocks,
   STATUS_LABEL,
   toPostForm,
   type LocalImage,
   type PostDto,
+  type PostErrorField,
   type PostForm,
 } from '../model/adapters';
 import { blocksToMarkdown } from '../model/blocks-to-markdown';
 import { sameContent } from '../model/content-projection';
 import type { EditorDoc } from '../model/blocks';
+import { localKey } from '../model/local-images';
 import { analyze, slugify } from '../model/seo';
 import styles from './PostEditorPage.module.css';
 
-/** What the header's action slot gets (Task 6 adds save, publish, unpublish and delete there). */
-export type PostEditorApi = {
-  /** Null until the post is created. */
-  id: string | null;
-  /** The latest server copy, null for a new post. */
-  post: PostDto | null;
-  form: UseFormReturn<PostForm>;
-  /** Values and version the form opened with or was last rebased onto; send this version. */
-  baseline: { readonly initial: PostForm; readonly version: number };
-  /** Saves the editor's pending change into the form, then returns the form values. */
-  flush: () => Promise<PostForm>;
-  /** Call on `VERSION_CONFLICT`: the reload is rebased under the edits (P4b-8). */
-  onConflict: () => void;
-  rebaseFromSent: (next: { values: PostForm; version: number }, sent: PostForm) => void;
-  resetTo: (next: { values: PostForm; version: number }) => void;
-  /** Images picked from the computer, by key (P4b-13); kept across conflict rebases. */
-  localImages: Map<string, LocalImage>;
-  /** Puts the caret in a block (P4b-9). */
-  focusBlock: (blockId: string) => void;
-  dirty: boolean;
-  readOnly: boolean;
-};
-
-export type PostEditorPageProps = {
-  /** The header's action buttons (Task 6). */
-  Actions?: ComponentType<{ api: PostEditorApi }>;
-};
-
 /** `/posts/new` and `/posts/:id`. */
-export function PostEditorPage({ Actions }: PostEditorPageProps) {
+export function PostEditorPage() {
   const { id } = useParams();
-  if (id === undefined) return <PostEditor key="new" id={null} live={null} Actions={Actions} />;
-  return <LoadPost key={id} id={id} Actions={Actions} />;
+  if (id === undefined) return <PostEditor key="new" id={null} live={null} />;
+  return <LoadPost key={id} id={id} />;
 }
 
-function LoadPost({ id, Actions }: { id: string; Actions: PostEditorPageProps['Actions'] }) {
+function LoadPost({ id }: { id: string }) {
   // Only a failed first load shows an error: a failed refetch keeps the data and the edits.
   const { data, error, isError } = usePost(id);
   if (data === undefined) {
@@ -91,7 +69,7 @@ function LoadPost({ id, Actions }: { id: string; Actions: PostEditorPageProps['A
       <Spinner fullPage />
     );
   }
-  return <PostEditor id={id} live={data} Actions={Actions} />;
+  return <PostEditor id={id} live={data} />;
 }
 
 function PostNotFound() {
@@ -165,15 +143,52 @@ function useLibraryPick() {
   return { pick, picker };
 }
 
-function PostEditor({
-  id,
-  live,
-  Actions,
-}: {
-  id: string | null;
-  live: PostDto | null;
-  Actions: PostEditorPageProps['Actions'];
-}) {
+/** Toasts after a save that went through (copy of Task 6). */
+const SAVED_TOAST: Record<SaveMode, string> = {
+  draft: 'Đã lưu bản nháp',
+  save: 'Đã lưu bài viết',
+  publish: 'Đã xuất bản bài viết',
+};
+
+const NO_FOLDER_NAME = 'Nhập tiêu đề trước khi lưu ảnh tải từ máy.';
+const SLUG_TAKEN = 'Đường dẫn này đã được dùng.';
+
+/** Form keys of the fields a `POST_INVALID` / `VALIDATION_FAILED` path names (P4b-9). */
+const FIELD_OF: Record<PostErrorField, keyof PostForm> = {
+  title: 'title',
+  slug: 'slug',
+  categoryId: 'categoryId',
+  coverMediaId: 'cover',
+  excerpt: 'excerpt',
+  meta: 'meta',
+  kw: 'kw',
+  alt: 'alt',
+  date: 'date',
+};
+
+/**
+ * What the page for `/posts/new` hands to the page for the created post (it mounts afresh when
+ * the URL becomes `/posts/:id`): the save note and the errors a publish right after the create
+ * left, so they are not lost with the old page.
+ */
+type Carried = {
+  savedAt: number | null;
+  fields: Partial<Record<keyof PostForm, string>>;
+  errors: PostErrorsView | null;
+};
+
+function readCarried(state: unknown): Carried | null {
+  if (typeof state !== 'object' || state === null || !('postEditor' in state)) return null;
+  // Only this page writes it (`navigate` after a create, below).
+  return state.postEditor as Carried;
+}
+
+/** The server copy as the form's next baseline. */
+function serverValues(dto: PostDto): { values: PostForm; version: number } {
+  return { values: toPostForm(dto), version: dto.version };
+}
+
+function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
   const titleErrorId = useId();
   const canUpdate = useCan('post.update');
   const canCreate = useCan('post.create');
@@ -258,8 +273,205 @@ function PostEditor({
   const local = useLocalImages();
   const library = useLibraryPick();
 
+  const toast = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const canPublish = useCan('post.publish');
+  const canDelete = useCan('post.delete');
+  const [carried] = useState(() => readCarried(location.state));
+  /** The post this page created (`/posts/new`), until the URL carries its id. */
+  const [created, setCreated] = useState<PostDto | null>(null);
+  const postId = id ?? created?.id ?? null;
+  const current = live ?? created;
+  /** When the last save of this page went through (P4b-3 "Đã lưu · HH:MM"). */
+  const [savedAt, setSavedAt] = useState(carried?.savedAt ?? null);
+  const [problems, setProblems] = useState<PostErrorsView | null>(carried?.errors ?? null);
+  const [otherOpen, setOtherOpen] = useState((carried?.errors?.other.length ?? 0) > 0);
+  const [confirm, setConfirm] = useState<'unpublish' | 'delete' | null>(null);
+  const [leaving, setLeaving] = useState(false);
+
+  const save = useSavePost({
+    id: postId,
+    form,
+    baseline,
+    flush: async () => {
+      await editorRef.current?.flush();
+    },
+    localImages: local.registry,
+    rebaseFromSent: rebasing.rebaseFromSent,
+  });
+  const unpublish = useUnpublishPost();
+  const remove = useDeletePost();
+  const busy = save.state.step !== 'idle' || unpublish.isPending || remove.isPending;
+
   const dirty = isPostFormDirty(baseline.initial, values) || pending;
-  const guard = useUnsavedGuard(dirty && !gone);
+  const guard = useUnsavedGuard(dirty && !gone && !leaving);
+
+  const focusBlock = (blockId: string) => {
+    editorRef.current?.focusBlock(blockId);
+  };
+
+  useEffect(() => {
+    if (!carried) return;
+    for (const [name, message] of Object.entries(carried.fields)) {
+      form.setError(name as keyof PostForm, { type: 'server', message });
+    }
+    // Read once: a reload of this URL starts clean.
+    void navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+    // Only on mount, with what the create handed over.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    // P4b-2: the created post gets its URL once the page is clean, so the leave guard (it reads
+    // the last render) lets it through; an edit typed meanwhile waits for its own save.
+    if (id !== null || !created || dirty || save.state.step !== 'idle') return;
+    const fields: Carried['fields'] = {};
+    for (const [name, error] of Object.entries(form.formState.errors)) {
+      const message = (error as { message?: unknown } | undefined)?.message;
+      if (typeof message === 'string') fields[name as keyof PostForm] = message;
+    }
+    const handOver: Carried = { savedAt, fields, errors: problems };
+    void navigate(`/posts/${created.id}`, { replace: true, state: { postEditor: handOver } });
+  }, [id, created, dirty, save.state.step, savedAt, problems, form.formState.errors, navigate]);
+
+  useEffect(() => {
+    if (leaving) void navigate('/posts', { replace: true });
+  }, [leaving, navigate]);
+
+  /** "Khối {n}" of a backend block index into `doc` (what was sent or stored). */
+  const blockItems = (
+    blocks: { index: number; message: string }[],
+    doc: EditorDoc,
+  ): BlockErrorItem[] => {
+    const shown = form.getValues('content').blocks;
+    return blocks.map(({ index, message }) => {
+      const blockId = doc.blocks[index]?.id ?? null;
+      // Numbered as the editor shows it now; the index sent when the block is gone.
+      const at = blockId === null ? -1 : shown.findIndex((b) => b.id === blockId);
+      const n = at >= 0 ? at + 1 : index + 1;
+      return { blockId: at >= 0 ? blockId : null, text: `Khối ${String(n)}: ${message}` };
+    });
+  };
+
+  const showProblems = (view: PostErrorsView) => {
+    setProblems(view);
+    setOtherOpen(view.other.length > 0);
+    const first = view.blocks.find((b) => b.blockId !== null)?.blockId;
+    if (first) focusBlock(first);
+  };
+
+  /** A failed write: conflicts rebase, field and block errors go where they belong (P4b-9). */
+  const handleWriteError = (error: unknown, title: string, doc: EditorDoc) => {
+    if (error instanceof ReauthCancelledError) return;
+    if (isProblem(error, 'VERSION_CONFLICT')) {
+      // The global dialog is open; its "Tải lại" rebases the edits. Nothing is sent again.
+      rebasing.onConflict();
+      return;
+    }
+    if (isProblem(error, 'SLUG_TAKEN')) {
+      form.setError('slug', { type: 'server', message: SLUG_TAKEN });
+      return;
+    }
+    if (
+      (isProblem(error, 'POST_INVALID') || isProblem(error, 'VALIDATION_FAILED')) &&
+      error.fieldErrors.length > 0
+    ) {
+      const { fields, blocks, other } = postErrorPaths(error);
+      for (const [path, message] of Object.entries(fields)) {
+        form.setError(FIELD_OF[path as PostErrorField], { type: 'server', message });
+      }
+      if (blocks.length > 0 || other.length > 0) {
+        showProblems({ title, blocks: blockItems(blocks, doc), other });
+      }
+      return;
+    }
+    toast.show({ kind: 'error', title: messageFor(error) });
+  };
+
+  const onSave = async (mode: SaveMode) => {
+    form.clearErrors();
+    setProblems(null);
+    const result = await save.savePost(mode);
+    if (!result.ok && result.stage === 'busy') return;
+    if (result.created) setCreated(result.created);
+    if (result.ok) {
+      if (result.post) {
+        setSavedAt(Date.now());
+        toast.show({ kind: 'success', title: SAVED_TOAST[mode] });
+      }
+      return;
+    }
+    const title = mode === 'publish' ? 'Bài chưa xuất bản được' : 'Bài chưa lưu được';
+    switch (result.stage) {
+      case 'folder-name':
+        form.setError('title', { type: 'server', message: NO_FOLDER_NAME });
+        return;
+      case 'folder':
+        toast.show({ kind: 'error', title: messageFor(result.error) });
+        return;
+      case 'upload': {
+        const { key, message } = result;
+        const cover = form.getValues('cover');
+        if (cover?.kind === 'local' && cover.image.key === key) {
+          form.setError('cover', { type: 'server', message });
+          return;
+        }
+        const blocks = form.getValues('content').blocks;
+        const at = blocks.findIndex((b) => b.type === 'image' && localKey(b.data.file) === key);
+        showProblems({
+          title,
+          blocks: [{ blockId: blocks[at]?.id ?? null, text: `Khối ${String(at + 1)}: ${message}` }],
+          other: [],
+        });
+        return;
+      }
+      case 'save':
+        handleWriteError(result.error, title, result.sent.content);
+        return;
+      case 'publish':
+        // Publish checks the stored post: the form is rebased on it, with the same block ids.
+        if (result.saved) setSavedAt(Date.now());
+        handleWriteError(result.error, title, baseline.initial.content);
+        return;
+    }
+  };
+
+  const onUnpublish = () => {
+    if (postId === null) return;
+    unpublish.mutate(
+      { id: postId, version: baseline.version },
+      {
+        onSuccess: (dto) => {
+          setConfirm(null);
+          rebasing.rebaseFromSent(serverValues(dto), structuredClone(baseline.initial));
+          toast.show({ kind: 'success', title: 'Đã gỡ bài viết' });
+        },
+        onError: (error) => {
+          setConfirm(null);
+          handleWriteError(error, 'Bài chưa gỡ được', baseline.initial.content);
+        },
+      },
+    );
+  };
+
+  const onDelete = () => {
+    if (postId === null) return;
+    remove.mutate(
+      { id: postId, version: baseline.version },
+      {
+        onSuccess: () => {
+          setConfirm(null);
+          toast.show({ kind: 'success', title: 'Đã xoá bài viết' });
+          setLeaving(true);
+        },
+        onError: (error) => {
+          setConfirm(null);
+          handleWriteError(error, 'Bài chưa xoá được', baseline.initial.content);
+        },
+      },
+    );
+  };
 
   const set = <K extends keyof PostForm>(name: K, value: PostForm[K]) => {
     // Typed through the path of a top-level key; RHF's path types do not narrow on K.
@@ -283,28 +495,16 @@ function PostEditor({
   const errors = form.formState.errors;
   const message = (name: keyof PostForm) => errors[name]?.message;
 
-  const api: PostEditorApi = {
-    id,
-    post: live,
-    form,
-    baseline,
-    flush: async () => {
-      await editorRef.current?.flush();
-      return form.getValues();
-    },
-    onConflict: rebasing.onConflict,
-    rebaseFromSent: rebasing.rebaseFromSent,
-    resetTo: rebasing.resetTo,
-    localImages: local.registry,
-    focusBlock: (blockId) => {
-      editorRef.current?.focusBlock(blockId);
-    },
-    dirty,
-    readOnly,
-  };
-
   if (gone) return <PostNotFound />;
-  const status = live?.status ?? 'draft';
+  const status = current?.status ?? 'draft';
+  const writeDenied = readOnly
+    ? id === null
+      ? 'Bạn không có quyền tạo bài'
+      : 'Bạn không có quyền sửa bài'
+    : null;
+  const { step, uploaded, total } = save.state;
+  const postTitle = current?.title.trim() ?? '';
+  const named = postTitle === '' ? 'này' : postTitle;
   return (
     <div className={styles.page}>
       <header className={styles.bar}>
@@ -314,20 +514,42 @@ function PostEditor({
             Bài đăng
           </Link>
           <span className={styles.divider} aria-hidden="true" />
-          <span className="lb-label">{id === null ? 'Bài mới' : 'Sửa bài'}</span>
+          <span className="lb-label">{postId === null ? 'Bài mới' : 'Sửa bài'}</span>
           <Badge tone={status === 'published' ? 'success' : 'neutral'}>
             {STATUS_LABEL[status]}
           </Badge>
         </div>
         <div className={styles.barSide}>
           {readOnly ? (
-            <span className="lb-label">
-              {id === null ? 'Bạn không có quyền tạo bài' : 'Bạn không có quyền sửa bài'}
+            <span className="lb-label">{writeDenied}</span>
+          ) : step === 'uploading' ? (
+            <span className="lb-label" role="status">
+              {`Đang tải ảnh ${String(Math.min(uploaded + 1, total))}/${String(total)}`}
             </span>
           ) : dirty ? (
             <span className="lb-label">Có thay đổi chưa lưu</span>
+          ) : savedAt !== null ? (
+            <span className="lb-label">{`Đã lưu · ${formatTime(new Date(savedAt).toISOString())}`}</span>
           ) : null}
-          {Actions ? <Actions api={api} /> : null}
+          <PostActions
+            status={status}
+            saved={postId !== null}
+            dirty={dirty}
+            busy={busy}
+            running={save.state.mode ?? null}
+            writeDenied={writeDenied}
+            canPublish={canPublish}
+            canDelete={canDelete}
+            onSave={(mode) => {
+              void onSave(mode);
+            }}
+            onUnpublish={() => {
+              setConfirm('unpublish');
+            }}
+            onDelete={() => {
+              setConfirm('delete');
+            }}
+          />
         </div>
       </header>
 
@@ -387,6 +609,9 @@ function PostEditor({
             <span className="lb-label">Nội dung</span>
             <WordCount result={seo} />
           </div>
+          {problems && problems.blocks.length > 0 ? (
+            <BlockErrorsBox title={problems.title} items={problems.blocks} onGoTo={focusBlock} />
+          ) : null}
           <BlockEditor
             ref={editorRef}
             initial={opened.content}
@@ -447,6 +672,37 @@ function PostEditor({
         </aside>
       </div>
       {library.picker}
+      <PostErrorsDialog
+        open={otherOpen && problems !== null}
+        title={problems?.title ?? ''}
+        errors={problems?.other ?? []}
+        onClose={() => {
+          setOtherOpen(false);
+        }}
+      />
+      <ConfirmDialog
+        open={confirm === 'unpublish'}
+        title={`Gỡ bài ${named}?`}
+        body="Bài sẽ không còn hiện trên website. Bạn có thể xuất bản lại sau."
+        confirmLabel="Gỡ xuất bản"
+        busy={unpublish.isPending}
+        onConfirm={onUnpublish}
+        onCancel={() => {
+          setConfirm(null);
+        }}
+      />
+      <ConfirmDialog
+        open={confirm === 'delete'}
+        title={`Xoá bài ${named}?`}
+        body="Bài và lịch sử đường dẫn bị xoá hẳn, không lấy lại được."
+        confirmLabel="Xoá"
+        tone="danger"
+        busy={remove.isPending}
+        onConfirm={onDelete}
+        onCancel={() => {
+          setConfirm(null);
+        }}
+      />
       {guard}
     </div>
   );

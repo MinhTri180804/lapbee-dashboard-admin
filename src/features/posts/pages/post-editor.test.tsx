@@ -1,159 +1,24 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http as mock, HttpResponse } from 'msw';
-import { useImperativeHandle, useState, type ComponentType } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { categoriesFixture } from '@/test/fixtures/categories';
 import { postDetail, postId } from '@/test/fixtures/posts';
 import { problem } from '@/test/msw/problem';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
-import { isProblem } from '@/shared/api/errors';
-import type { BlockEditorProps } from '../components/editor/BlockEditor';
-import { useUpdatePost } from '../hooks/use-post-mutations';
-import { diffPostForm, postKeys, toPostForm, type PostDto } from '../model/adapters';
-import type { Block, EditorDoc } from '../model/blocks';
-import { PostEditorPage, type PostEditorApi } from './PostEditorPage';
+import { postKeys, type PostDto } from '../model/adapters';
+import type { EditorDoc } from '../model/blocks';
+import { fake, resetFake } from './fake-block-editor';
+import { PostEditorPage } from './PostEditorPage';
 
 const BASE = 'http://localhost/admin/v1';
 const ID = postId(1);
 
-/** What the fake editor saw: its props and every `render` call. */
-const fake = vi.hoisted(() => ({
-  initial: [] as unknown[],
-  readOnly: [] as boolean[],
-  renders: [] as unknown[],
-}));
-
-/**
- * Editor.js saves a doc a little differently from the one it loaded (task 3 review): the fake
- * marks every block it saves, so a page that compared with the loaded doc would look dirty.
- */
-function normalise(doc: EditorDoc): EditorDoc {
-  return {
-    time: 1,
-    version: '2.31.0',
-    blocks: doc.blocks.map((b) => ({ ...b, data: { ...b.data, saved: true } }) as unknown as Block),
-  };
-}
-
-vi.mock('../components/editor/BlockEditor', () => ({
-  BlockEditor: function FakeBlockEditor({
-    initial,
-    readOnly,
-    onChange,
-    onTouched,
-    onSettled,
-    ref,
-  }: BlockEditorProps) {
-    const [doc, setDoc] = useState(initial);
-    const [last, setLast] = useState(() => JSON.stringify(normalise(initial).blocks));
-    fake.readOnly.push(readOnly);
-    if (fake.initial.at(-1) !== initial) fake.initial.push(initial);
-    useImperativeHandle(ref, () => ({
-      render(next) {
-        fake.renders.push(next);
-        setDoc(next);
-        setLast(JSON.stringify(normalise(next).blocks));
-        return Promise.resolve();
-      },
-      flush() {
-        if (readOnly) return Promise.resolve(null);
-        const saved = normalise(doc);
-        const blocks = JSON.stringify(saved.blocks);
-        if (blocks !== last) {
-          setLast(blocks);
-          onChange(saved, { settled: true });
-        }
-        return Promise.resolve(saved);
-      },
-      focusBlock: () => undefined,
-    }));
-    /** An edit as Editor.js reports it: touched at once, then the saved doc. */
-    const edit = (blocks: Block[]) => {
-      onTouched?.();
-      const next = { ...doc, blocks };
-      setDoc(next);
-      const saved = normalise(next);
-      setLast(JSON.stringify(saved.blocks));
-      onChange(saved, { settled: true });
-    };
-    return (
-      <div data-testid="block-editor" data-readonly={String(readOnly)}>
-        <output aria-label="Khối trong editor">{doc.blocks.map((b) => b.id).join(',')}</output>
-        <button
-          type="button"
-          disabled={readOnly}
-          onClick={() => {
-            edit([
-              ...doc.blocks,
-              { id: `n${String(doc.blocks.length)}`, type: 'paragraph', data: { text: 'Mới' } },
-            ]);
-          }}
-        >
-          Thêm khối (giả)
-        </button>
-        <button
-          type="button"
-          disabled={readOnly}
-          onClick={() => {
-            // Typed and deleted within the debounce: the saved doc did not change.
-            onTouched?.();
-            setTimeout(() => onSettled?.(), 10);
-          }}
-        >
-          Gõ rồi xoá (giả)
-        </button>
-        <button
-          type="button"
-          disabled={readOnly}
-          onClick={() => {
-            // A save that started before a newer edit: its doc is not the last word.
-            onTouched?.();
-            onChange(normalise(doc), { settled: false });
-          }}
-        >
-          Gõ trong lúc lưu (giả)
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            onSettled?.();
-          }}
-        >
-          Lưu tự động xong (giả)
-        </button>
-        <button
-          type="button"
-          disabled={readOnly}
-          onClick={() => {
-            edit(doc.blocks.slice(0, -1));
-          }}
-        >
-          Bỏ khối cuối (giả)
-        </button>
-        <button
-          type="button"
-          disabled={readOnly}
-          onClick={() => {
-            edit(
-              doc.blocks.map((b, i) =>
-                i === 0 ? ({ ...b, data: { ...b.data, text: 'Đã sửa' } } as Block) : b,
-              ),
-            );
-          }}
-        >
-          Sửa khối đầu (giả)
-        </button>
-      </div>
-    );
-  },
-}));
+vi.mock('../components/editor/BlockEditor', () => import('./fake-block-editor'));
 
 beforeEach(() => {
-  fake.initial.length = 0;
-  fake.readOnly.length = 0;
-  fake.renders.length = 0;
+  resetFake();
 });
 
 afterEach(() => {
@@ -173,57 +38,8 @@ function servePost(initial: PostDto = postDetail(1)) {
   return state;
 }
 
-/** Task 6 adds the real buttons; this one saves the way it will: flush, diff, baseline version. */
-function TestSave({ api }: { api: PostEditorApi }) {
-  const update = useUpdatePost();
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        void api.flush().then((values) => {
-          const body = {
-            ...diffPostForm(api.baseline.initial, values),
-            version: api.baseline.version,
-          };
-          update.mutate(
-            { id: ID, body },
-            {
-              onSuccess: (dto) => {
-                api.rebaseFromSent({ values: toPostForm(dto), version: dto.version }, values);
-              },
-              onError: (error) => {
-                if (isProblem(error, 'VERSION_CONFLICT')) api.onConflict();
-              },
-            },
-          );
-        });
-      }}
-    >
-      Lưu thử
-    </button>
-  );
-}
-
-/** Puts a server error under the title, as Task 6 will for `POST_INVALID`. */
-function TitleError({ api }: { api: PostEditorApi }) {
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        api.form.setError('title', { message: 'Cần tiêu đề.' });
-      }}
-    >
-      Lỗi tiêu đề
-    </button>
-  );
-}
-
-function renderEditor(
-  route = `/posts/${ID}`,
-  permissions: string[] = ['*'],
-  Actions?: ComponentType<{ api: PostEditorApi }>,
-) {
-  const page = <PostEditorPage {...(Actions ? { Actions } : {})} />;
+function renderEditor(route = `/posts/${ID}`, permissions: string[] = ['*']) {
+  const page = <PostEditorPage />;
   return renderWithProviders(<p>Danh sách bài</p>, {
     route,
     session: { permissions },
@@ -417,10 +233,10 @@ describe('PostEditorPage', () => {
       }),
     );
     const user = userEvent.setup();
-    renderEditor(`/posts/${ID}`, ['*'], TestSave);
+    renderEditor();
     await loaded();
     await user.click(screen.getByRole('button', { name: 'Thêm khối (giả)' }));
-    await user.click(screen.getByRole('button', { name: 'Lưu thử' }));
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
     await waitFor(() => {
       expect(fake.renders).toHaveLength(1);
     });
@@ -434,10 +250,19 @@ describe('PostEditorPage', () => {
 
   it('links the title error to the title field', async () => {
     servePost();
+    server.use(
+      mock.patch(`${BASE}/posts/${ID}`, () =>
+        problem(400, 'VALIDATION_FAILED', { errors: [{ path: 'title', message: 'Cần tiêu đề.' }] }),
+      ),
+    );
     const user = userEvent.setup();
-    renderEditor(`/posts/${ID}`, ['*'], TitleError);
+    renderEditor();
     await loaded();
-    await user.click(screen.getByRole('button', { name: 'Lỗi tiêu đề' }));
+    await user.type(titleField(), ' mới');
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+    await waitFor(() => {
+      expect(titleField()).toHaveAttribute('aria-invalid', 'true');
+    });
     expect(titleField()).toHaveAttribute('aria-invalid', 'true');
     expect(titleField()).toHaveAccessibleDescription('Cần tiêu đề.');
   });
@@ -464,10 +289,10 @@ describe('PostEditorPage', () => {
       }),
     );
     const user = userEvent.setup();
-    renderEditor(`/posts/${ID}`, ['*'], TestSave);
+    renderEditor();
     await loaded();
     await user.click(screen.getByRole('button', { name: 'Thêm khối (giả)' }));
-    await user.click(screen.getByRole('button', { name: 'Lưu thử' }));
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
     await waitFor(() => {
       expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
     });
@@ -518,10 +343,10 @@ describe('PostEditorPage', () => {
     it('Tải lại keeps the typed title, loads the server content when it was not edited', async () => {
       const { state, bodies } = serveConflict();
       const user = userEvent.setup();
-      const { queryClient } = renderEditor(`/posts/${ID}`, ['*'], TestSave);
+      const { queryClient } = renderEditor();
       await loaded();
       await user.type(titleField(), ' mới');
-      await user.click(screen.getByRole('button', { name: 'Lưu thử' }));
+      await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
       await waitFor(() => {
         expect(bodies).toHaveLength(1);
       });
@@ -539,7 +364,7 @@ describe('PostEditorPage', () => {
       expect(titleField()).toHaveValue('Bài viết số 1 mới');
       expect(screen.getByLabelText('Tóm tắt')).toHaveValue('Tóm tắt của người khác');
       expect(queryClient.getQueryData(postKeys.detail(ID))).toEqual(state.current);
-      await user.click(screen.getByRole('button', { name: 'Lưu thử' }));
+      await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
       await waitFor(() => {
         expect(bodies).toHaveLength(2);
       });
@@ -550,10 +375,10 @@ describe('PostEditorPage', () => {
     it('Tải lại keeps the edited content whole and does not render the server copy', async () => {
       const { state, bodies } = serveConflict();
       const user = userEvent.setup();
-      const { queryClient } = renderEditor(`/posts/${ID}`, ['*'], TestSave);
+      const { queryClient } = renderEditor();
       await loaded();
       await user.click(screen.getByRole('button', { name: 'Sửa khối đầu (giả)' }));
-      await user.click(screen.getByRole('button', { name: 'Lưu thử' }));
+      await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
       await waitFor(() => {
         expect(bodies).toHaveLength(1);
       });
@@ -577,7 +402,7 @@ describe('PostEditorPage', () => {
       });
       expect(fake.renders).toHaveLength(0);
       expect(screen.getByLabelText('Khối trong editor')).toHaveTextContent('b1,b2,b3');
-      await user.click(screen.getByRole('button', { name: 'Lưu thử' }));
+      await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
       await waitFor(() => {
         expect(bodies).toHaveLength(2);
       });

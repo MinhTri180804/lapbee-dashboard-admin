@@ -53,3 +53,9 @@ export function formatDateTime(iso: string): string {
   const { hour, minute, day, month, year } = zonedParts(iso);
   return `${hour}:${minute} · ${day}.${month}.${year}`;
 }
+
+/** Returns `HH:MM` (24-hour clock, Asia/Ho_Chi_Minh). */
+export function formatTime(iso: string): string {
+  const { hour, minute } = zonedParts(iso);
+  return `${hour}:${minute}`;
+}
