@@ -6,7 +6,7 @@ import type {
 } from '@editorjs/editorjs';
 import { EMBED_SERVICES, type EmbedData, type EmbedService } from '../../../model/blocks';
 import { fieldSanitize, type FieldSanitize, h, INLINE_SANITIZE, inlineField } from './dom';
-import { detectEmbed, type DetectedEmbed } from './embed-services';
+import { detectEmbed, type DetectedEmbed } from '../../../model/embed-services';
 
 const ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><rect width="16" height="12" x="4" y="6" stroke="currentColor" stroke-width="2" rx="2"/><path fill="currentColor" d="M10 9.5v5l4-2.5-4-2.5z"/></svg>';

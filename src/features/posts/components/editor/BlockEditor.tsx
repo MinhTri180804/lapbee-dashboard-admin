@@ -30,13 +30,17 @@ export type BlockEditorProps = ImageCallbacks & {
   /** Read once, when the editor is created; later docs go through `render`. */
   initial: EditorDoc;
   readOnly: boolean;
-  /** The saved doc, 300 ms after the last change; never called for an unchanged doc. */
-  onChange: (doc: EditorDoc) => void;
+  /**
+   * The saved doc, 300 ms after the last change; never called for an unchanged doc. `settled` is
+   * false when another edit came in while it was being saved (its own save follows).
+   */
+  onChange: (doc: EditorDoc, info: { settled: boolean }) => void;
   /** Called as soon as Editor.js reports an edit, before the debounced `onChange`. */
   onTouched?: () => void;
   /**
    * The doc saved after an edit equals the last one reported (typed then deleted, a no-op
-   * change): `onChange` is not called, so a pending `onTouched` ends here.
+   * change) and no newer edit came in meanwhile: `onChange` is not called, so a pending
+   * `onTouched` ends here.
    */
   onSettled?: () => void;
   ref?: Ref<BlockEditorHandle>;
@@ -116,6 +120,8 @@ export function BlockEditor({
     let timer: ReturnType<typeof setTimeout> | undefined;
     /** Blocks of the last doc given to `onChange` (or loaded): equal saves are not reported. */
     let lastBlocks: string | null = null;
+    /** Edits reported so far: a save that started before the latest one does not settle it. */
+    let touches = 0;
 
     const save = async (): Promise<EditorDoc | null> => {
       if (disposed || rendering || editor.readOnly.isEnabled) return null;
@@ -126,13 +132,15 @@ export function BlockEditor({
       }
     };
     const emit = async (): Promise<EditorDoc | null> => {
+      const at = touches;
       const doc = await save();
       if (!doc || disposed || rendering) return null;
       const blocks = stableJson(doc.blocks);
+      const settled = touches === at;
       if (blocks !== lastBlocks) {
         lastBlocks = blocks;
-        latest.current.onChange(doc);
-      } else {
+        latest.current.onChange(doc, { settled });
+      } else if (settled) {
         latest.current.onSettled?.();
       }
       return doc;
@@ -154,6 +162,7 @@ export function BlockEditor({
         },
         onChange: (_api, events) => {
           if (disposed || rendering || isStale(events)) return;
+          touches += 1;
           latest.current.onTouched?.();
           clearTimeout(timer);
           timer = setTimeout(() => {

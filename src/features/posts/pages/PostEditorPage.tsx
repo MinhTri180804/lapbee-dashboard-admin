@@ -40,6 +40,7 @@ import {
   type PostForm,
 } from '../model/adapters';
 import { blocksToMarkdown } from '../model/blocks-to-markdown';
+import { sameContent } from '../model/content-projection';
 import type { EditorDoc } from '../model/blocks';
 import { analyze, slugify } from '../model/seo';
 import styles from './PostEditorPage.module.css';
@@ -215,10 +216,14 @@ function PostEditor({
         void editorRef.current?.flush();
         return;
       }
-      if (fromSent && !hasLocalImages({ ...since, cover: null })) {
-        // A save: the server stored the doc the editor still shows (only spelt the way the
-        // server reads it back), so the editor keeps its caret and undo history. A save that
-        // swapped local images for their media does render, below.
+      if (
+        fromSent &&
+        !hasLocalImages({ ...since, cover: null }) &&
+        sameContent(since.content, next.content)
+      ) {
+        // A save the server stored as sent (only spelt the way it reads back): the editor keeps
+        // showing it, with its caret and undo history. A doc the server changed (sanitised
+        // markup, links) or whose local images became media is rendered, below.
         setBaselineValues((b) => ({ ...b, content: since.content }));
         form.setValue('content', since.content);
         return;
@@ -389,9 +394,10 @@ function PostEditor({
             onTouched={() => {
               setPendingEdit(true);
             }}
-            onChange={(doc: EditorDoc) => {
+            onChange={(doc: EditorDoc, { settled }) => {
               form.setValue('content', doc, { shouldDirty: true });
-              setPendingEdit(false);
+              // Not settled: a newer edit is still on its way.
+              if (settled) setPendingEdit(false);
             }}
             onSettled={() => {
               setPendingEdit(false);

@@ -63,7 +63,7 @@ vi.mock('../components/editor/BlockEditor', () => ({
         const blocks = JSON.stringify(saved.blocks);
         if (blocks !== last) {
           setLast(blocks);
-          onChange(saved);
+          onChange(saved, { settled: true });
         }
         return Promise.resolve(saved);
       },
@@ -76,7 +76,7 @@ vi.mock('../components/editor/BlockEditor', () => ({
       setDoc(next);
       const saved = normalise(next);
       setLast(JSON.stringify(saved.blocks));
-      onChange(saved);
+      onChange(saved, { settled: true });
     };
     return (
       <div data-testid="block-editor" data-readonly={String(readOnly)}>
@@ -103,6 +103,25 @@ vi.mock('../components/editor/BlockEditor', () => ({
           }}
         >
           Gõ rồi xoá (giả)
+        </button>
+        <button
+          type="button"
+          disabled={readOnly}
+          onClick={() => {
+            // A save that started before a newer edit: its doc is not the last word.
+            onTouched?.();
+            onChange(normalise(doc), { settled: false });
+          }}
+        >
+          Gõ trong lúc lưu (giả)
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            onSettled?.();
+          }}
+        >
+          Lưu tự động xong (giả)
         </button>
         <button
           type="button"
@@ -359,6 +378,55 @@ describe('PostEditorPage', () => {
     await loaded();
     await user.click(screen.getByRole('button', { name: 'Gõ rồi xoá (giả)' }));
     expect(screen.getByText('Có thay đổi chưa lưu')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
+    });
+  });
+
+  it('stays dirty while an edit newer than the save is pending', async () => {
+    servePost();
+    const user = userEvent.setup();
+    renderEditor();
+    await loaded();
+    await user.click(screen.getByRole('button', { name: 'Gõ trong lúc lưu (giả)' }));
+    expect(screen.getByText('Có thay đổi chưa lưu')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Lưu tự động xong (giả)' }));
+    expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
+  });
+
+  it('renders the server doc when the save came back changed (sanitised)', async () => {
+    const state = servePost();
+    server.use(
+      mock.patch(`${BASE}/posts/${ID}`, async ({ request }) => {
+        const body = (await request.json()) as { content: EditorDoc };
+        // The backend dropped the new block's text markup and an unsafe link.
+        const blocks = body.content.blocks.map((b) => ({
+          id: b.id ?? '',
+          type: b.type,
+          data:
+            b.id === 'n3'
+              ? { text: 'Đã làm sạch' }
+              : Object.fromEntries(Object.entries(b.data).filter(([key]) => key !== 'saved')),
+        }));
+        state.current = {
+          ...state.current,
+          version: 2,
+          content: { ...state.current.content, blocks },
+        };
+        return HttpResponse.json(state.current);
+      }),
+    );
+    const user = userEvent.setup();
+    renderEditor(`/posts/${ID}`, ['*'], TestSave);
+    await loaded();
+    await user.click(screen.getByRole('button', { name: 'Thêm khối (giả)' }));
+    await user.click(screen.getByRole('button', { name: 'Lưu thử' }));
+    await waitFor(() => {
+      expect(fake.renders).toHaveLength(1);
+    });
+    expect(fake.renders[0]).toEqual(
+      expect.objectContaining({ blocks: state.current.content.blocks }),
+    );
     await waitFor(() => {
       expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
     });

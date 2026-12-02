@@ -2,7 +2,7 @@
  * Copied from lapbee-backend/src/modules/content/domain/blocks/embed-services.ts (the id regexes,
  * hosts and embed URLs), so the editor accepts exactly the links the backend will.
  */
-import { EMBED_SERVICES, type EmbedService } from '../../../model/blocks';
+import { EMBED_SERVICES, type EmbedService } from './blocks';
 
 const YT_ID = /^[A-Za-z0-9_-]{11}$/;
 const DIGITS = /^[0-9]{1,20}$/;
@@ -94,6 +94,11 @@ function embedUrl(service: EmbedService, id: string): string {
     case 'codesandbox':
       return `https://codesandbox.io/embed/${id}`;
   }
+}
+
+/** The id `service` finds in `source` (backend `extractEmbedId`), or null. */
+export function extractEmbedId(service: EmbedService, source: string): string | null {
+  return EXTRACTORS[service](source);
 }
 
 export type DetectedEmbed = { service: EmbedService; id: string; embed: string };

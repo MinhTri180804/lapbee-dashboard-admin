@@ -4,7 +4,7 @@
  * allowed tags itself and never assigns `innerHTML` on the live document.
  */
 import type { SanitizerConfig } from '@editorjs/editorjs';
-import { safeHref } from '../../../model/inline-html';
+import { inlineNodes } from '../../../model/inline-html';
 import styles from './tools.module.css';
 
 /** A class of tools.module.css (the name itself when the module is not processed, as in tests). */
@@ -41,20 +41,6 @@ export function button(
   return el;
 }
 
-/** The inline tags the backend keeps (lapbee-backend inline-html.ts `ALLOWED_TAGS`). */
-const INLINE_TAGS = new Set(['b', 'strong', 'i', 'em', 'u', 's', 'a', 'mark', 'code', 'br']);
-
-/** Elements dropped with their contents (backend `nonTextTags`). */
-const DROPPED = new Set([
-  'script',
-  'style',
-  'textarea',
-  'option',
-  'noscript',
-  'template',
-  'iframe',
-]);
-
 /** Editor.js sanitizer rules for an inline HTML field: the same tags, `href` only on links. */
 export const INLINE_SANITIZE: SanitizerConfig = {
   b: true,
@@ -79,32 +65,13 @@ export function fieldSanitize(rules: Record<string, true | SanitizerConfig>): Fi
   return rules as FieldSanitize;
 }
 
-function rebuild(node: Node): Node[] {
-  if (node.nodeType === Node.TEXT_NODE) return [document.createTextNode(node.textContent ?? '')];
-  if (node.nodeType !== Node.ELEMENT_NODE) return [];
-  const source = node as Element;
-  const tag = source.tagName.toLowerCase();
-  if (DROPPED.has(tag)) return [];
-  const children = Array.from(source.childNodes).flatMap(rebuild);
-  if (!INLINE_TAGS.has(tag)) return children;
-  const el = document.createElement(tag);
-  if (tag === 'a') {
-    const raw = source.getAttribute('href');
-    const href = raw === null ? null : safeHref(raw);
-    if (href !== null) el.setAttribute('href', href);
-  }
-  el.append(...children);
-  return [el];
-}
-
 /**
  * Fills `target` with inline HTML (block data from the backend or Editor.js): parsed in a detached
  * document, then only the allowed tags and safe links are recreated, so no attribute or element
  * outside the backend's list ever reaches the page.
  */
 export function setInlineHtml(target: HTMLElement, html: string): void {
-  const parsed = new DOMParser().parseFromString(html, 'text/html');
-  target.replaceChildren(...Array.from(parsed.body.childNodes).flatMap(rebuild));
+  target.replaceChildren(...inlineNodes(html, target.ownerDocument));
 }
 
 /** A contenteditable inline HTML field (captions, callout message). */

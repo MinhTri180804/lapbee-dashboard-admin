@@ -53,6 +53,7 @@ it('sends the saved doc after an edit, debounced', async () => {
             expect.objectContaining({ type: 'code', data: { code: 'echo 1', language: 'bash' } }),
           ],
         }),
+        { settled: true },
       );
     },
     { timeout: 3000 },
@@ -89,7 +90,7 @@ it('flushes the last edit at once', async () => {
     expect.objectContaining({ type: 'code', data: { code: 'echo 1', language: 'bash' } }),
   ]);
   expect(onChange).toHaveBeenCalledTimes(1);
-  expect(onChange).toHaveBeenLastCalledWith(doc);
+  expect(onChange).toHaveBeenLastCalledWith(doc, { settled: true });
   await waitFor(() => {
     expect(onTouched).toHaveBeenCalled();
   });
