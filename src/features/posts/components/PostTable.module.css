@@ -37,6 +37,9 @@
   color: var(--fg-1);
   vertical-align: middle;
 }
+.row {
+  cursor: pointer;
+}
 .row:hover .td {
   background: var(--surface-sunken);
 }
@@ -53,8 +56,15 @@
   white-space: nowrap;
 }
 .title {
+  color: inherit;
   font-size: 15px;
   font-weight: var(--fw-semibold);
+  text-decoration: none;
+}
+.title:hover,
+.title:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .excerpt {
   color: var(--fg-2);
