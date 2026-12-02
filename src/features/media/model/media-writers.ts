@@ -7,7 +7,7 @@ import { mediaKeys } from './adapters';
 export type UploadedMedia = { mediaId: string; url: string; width: number; height: number };
 
 export type MediaWriters = {
-  /** Id of the last folder in the path; missing folders are created, matched by trimmed name. */
+  /** Id of the last folder in the path; missing folders are created, matched as the backend keys names. */
   ensureFolderPath: (names: string[]) => Promise<string>;
   uploadMediaFile: (
     file: File,
@@ -16,8 +16,15 @@ export type MediaWriters = {
   ) => Promise<UploadedMedia>;
 };
 
+/** The backend's `normalizeKey` (folder names are unique by it): NFD, no marks, đ → d, lower case. */
 function norm(name: string): string {
-  return name.trim().toLocaleLowerCase('vi');
+  return name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[đĐ]/g, 'd')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 function fetchFolders(qc: QueryClient): Promise<FolderDto[]> {

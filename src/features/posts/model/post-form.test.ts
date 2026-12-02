@@ -1,10 +1,14 @@
+import { act, renderHook } from '@testing-library/react';
+import { useForm } from 'react-hook-form';
 import { describe, expect, it } from 'vitest';
+import { useRebasingForm } from '@/shared/form/use-rebasing-form';
 import { ProblemError } from '@/shared/api/errors';
 import { postDetail } from '@/test/fixtures/posts';
 import {
   diffPostForm,
   hasLocalImages,
   isPostFormDirty,
+  POST_FORM_LEAVES,
   postErrorPaths,
   toPostForm,
   type PostForm,
@@ -327,5 +331,33 @@ describe('replaceLocalImages', () => {
       new Map([['a', { mediaId: 'm-a', url: 'u', width: 1, height: 1 }]]),
     );
     expect(diffPostForm(initial, next)).toHaveProperty('content');
+  });
+});
+
+describe('POST_FORM_LEAVES', () => {
+  it('keeps a cover picked while a save ran, whole, when the save swapped the sent one', () => {
+    const img1 = localImage('img1');
+    const img2 = localImage('img2');
+    const sent: PostForm = { ...base(), cover: { kind: 'local', image: img1 } };
+    const { result } = renderHook(() => {
+      const form = useForm<PostForm>({ defaultValues: structuredClone(sent) });
+      const rebasing = useRebasingForm({ form, server: null, leaves: POST_FORM_LEAVES });
+      return { form, ...rebasing };
+    });
+    act(() => {
+      result.current.form.setValue('cover', { kind: 'local', image: img2 });
+    });
+    const stored: PostForm = {
+      ...sent,
+      cover: { kind: 'media', mediaId: 'm1', url: 'https://cdn.example/m1.jpg' },
+    };
+    act(() => {
+      result.current.rebaseFromSent({ values: stored, version: 2 }, sent);
+    });
+    // By key and preview: jsdom's structuredClone drops the File (the page reads its registry).
+    expect(result.current.form.getValues('cover')).toEqual({
+      kind: 'local',
+      image: { key: 'img2', file: expect.anything() as unknown, previewUrl: img2.previewUrl },
+    });
   });
 });

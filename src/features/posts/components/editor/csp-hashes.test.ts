@@ -49,7 +49,12 @@ it('lists the hash of every <style> the editor injects', async () => {
       holder,
       data: ALL_BLOCKS,
       readOnly: false,
-      callbacks: { pickFromLibrary: () => Promise.resolve(null), addLocalImage: () => 'x' },
+      callbacks: {
+        pickFromLibrary: () => Promise.resolve(null),
+        addLocalImage: () => 'x',
+        canUpload: () => true,
+        canPick: () => true,
+      },
       onChange: () => undefined,
     }),
   );

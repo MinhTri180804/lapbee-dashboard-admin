@@ -35,6 +35,7 @@ import {
   emptyPostForm,
   hasLocalImages,
   isPostFormDirty,
+  POST_FORM_LEAVES,
   postErrorPaths,
   sameBlocks,
   STATUS_LABEL,
@@ -194,6 +195,9 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
   const canCreate = useCan('post.create');
   const readOnly = id === null ? !canCreate : !canUpdate;
   const categories = useCategories(useCan('category.read'));
+  // "Tải ảnh từ máy" uploads into the post's folders, which it may have to create.
+  const canUpload = useCan(['media.upload', 'media.update']);
+  const canPick = useCan('media.read');
 
   const [opened] = useState(() => (live ? toPostForm(live) : emptyPostForm()));
   const form = useForm<PostForm>({ defaultValues: opened });
@@ -220,7 +224,7 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
   const rebasing = useRebasingForm({
     form,
     server,
-    leaves: ['content'],
+    leaves: POST_FORM_LEAVES,
     onGone: () => {
       setGone(true);
     },
@@ -302,10 +306,16 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
   });
   const unpublish = useUnpublishPost();
   const remove = useDeletePost();
-  const busy = save.state.step !== 'idle' || unpublish.isPending || remove.isPending;
+  const saving = save.state.step !== 'idle';
+  const busy = saving || unpublish.isPending || remove.isPending;
 
   const dirty = isPostFormDirty(baseline.initial, values) || pending;
-  const guard = useUnsavedGuard(dirty && !gone && !leaving);
+  const guard = useUnsavedGuard(dirty && !gone && !leaving, {
+    hold: saving,
+    onHeld: () => {
+      toast.show({ kind: 'info', title: 'Đang lưu bài, vui lòng đợi.' });
+    },
+  });
 
   const focusBlock = (blockId: string) => {
     editorRef.current?.focusBlock(blockId);
@@ -338,6 +348,21 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
   useEffect(() => {
     if (leaving) void navigate('/posts', { replace: true });
   }, [leaving, navigate]);
+
+  /** "Khối {n}: {message}" for a block of the editor, by id; the message alone once it is gone. */
+  const showBlockProblem = (title: string, blockId: string | null, message: string) => {
+    const at =
+      blockId === null ? -1 : form.getValues('content').blocks.findIndex((b) => b.id === blockId);
+    if (at < 0) {
+      toast.show({ kind: 'error', title: message });
+      return;
+    }
+    showProblems({
+      title,
+      blocks: [{ blockId, text: `Khối ${String(at + 1)}: ${message}` }],
+      other: [],
+    });
+  };
 
   /** "Khối {n}" of a backend block index into `doc` (what was sent or stored). */
   const blockItems = (
@@ -417,15 +442,15 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
           form.setError('cover', { type: 'server', message });
           return;
         }
-        const blocks = form.getValues('content').blocks;
-        const at = blocks.findIndex((b) => b.type === 'image' && localKey(b.data.file) === key);
-        showProblems({
-          title,
-          blocks: [{ blockId: blocks[at]?.id ?? null, text: `Khối ${String(at + 1)}: ${message}` }],
-          other: [],
-        });
+        const block = form
+          .getValues('content')
+          .blocks.find((b) => b.type === 'image' && localKey(b.data.file) === key);
+        showBlockProblem(title, block?.id ?? null, message);
         return;
       }
+      case 'missing-image':
+        showBlockProblem(title, result.blockId, result.message);
+        return;
       case 'save':
         handleWriteError(result.error, title, result.sent.content);
         return;
@@ -559,6 +584,9 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
             value={values.cover}
             alt={values.alt}
             readOnly={readOnly}
+            canUpload={canUpload}
+            canPick={canPick}
+            busy={busy}
             error={message('cover')}
             altError={message('alt')}
             onChange={(cover) => {
@@ -628,6 +656,8 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
               setPendingEdit(false);
             }}
             pickFromLibrary={library.pick}
+            canUpload={canUpload}
+            canPick={canPick}
             addLocalImage={(file) => validateImageFile(file) ?? local.add(file)}
           />
         </div>

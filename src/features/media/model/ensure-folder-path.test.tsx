@@ -71,6 +71,48 @@ describe('ensureFolderPath', () => {
     expect(lists).toBe(2);
   });
 
+  it('matches an existing folder the way the backend keys names (no accents, đ → d)', async () => {
+    let posted = false;
+    server.use(
+      mock.get(`${BASE}/media/folders`, () =>
+        HttpResponse.json({
+          items: [folder('p1', 'Bai viet', null), folder('c1', 'Do  Dung', 'p1')],
+        }),
+      ),
+      mock.post(`${BASE}/media/folders`, () => {
+        posted = true;
+        return HttpResponse.json({}, { status: 201 });
+      }),
+    );
+    const { writers } = setup();
+    expect(await writers.ensureFolderPath(['Bài viết', 'Đồ dùng'])).toBe('c1');
+    expect(posted).toBe(false);
+  });
+
+  it('reuses the existing folder on FOLDER_NAME_TAKEN for a later path segment', async () => {
+    let lists = 0;
+    const posts: unknown[] = [];
+    server.use(
+      mock.get(`${BASE}/media/folders`, () => {
+        lists += 1;
+        return HttpResponse.json({
+          items:
+            lists === 1
+              ? [folder('p1', 'Bài viết', null)]
+              : [folder('p1', 'Bài viết', null), folder('c1', 'cach-ve-sinh', 'p1')],
+        });
+      }),
+      mock.post(`${BASE}/media/folders`, async ({ request }) => {
+        posts.push(await request.json());
+        return problem(409, 'FOLDER_NAME_TAKEN');
+      }),
+    );
+    const { writers } = setup();
+    expect(await writers.ensureFolderPath(['Bài viết', 'cach-ve-sinh'])).toBe('c1');
+    expect(posts).toEqual([{ name: 'cach-ve-sinh', parentId: 'p1' }]);
+    expect(lists).toBe(2);
+  });
+
   it('rethrows FOLDER_NAME_TAKEN when the reload still has no match', async () => {
     server.use(
       mock.get(`${BASE}/media/folders`, () => HttpResponse.json({ items: [] })),

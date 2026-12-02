@@ -9,13 +9,13 @@ import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import { postKeys, type PostDto } from '../model/adapters';
 import type { EditorDoc } from '../model/blocks';
-import { fake, resetFake } from './fake-block-editor';
+import { fake, resetFake } from '@/test/fake-block-editor';
 import { PostEditorPage } from './PostEditorPage';
 
 const BASE = 'http://localhost/admin/v1';
 const ID = postId(1);
 
-vi.mock('../components/editor/BlockEditor', () => import('./fake-block-editor'));
+vi.mock('../components/editor/BlockEditor', () => import('@/test/fake-block-editor'));
 
 beforeEach(() => {
   resetFake();

@@ -148,7 +148,8 @@ export function useRebasingForm<T extends FieldValues>({
       }
       return;
     }
-    if (now.version === b.version) return;
+    // A copy older than the baseline is one the cache still held when a write answered newer.
+    if (now.version <= b.version) return;
     if (followServerWhenClean && !isDirty) {
       resetTo(now);
     } else if (waiting.current && now.version !== skipVersion.current) {
@@ -159,7 +160,8 @@ export function useRebasingForm<T extends FieldValues>({
   const onConflict = useCallback(() => {
     const b = baselineRef.current;
     const now = latest.current.server;
-    if (b && now && now.version !== b.version) {
+    // Only a newer copy: right after a save the cache may still hold the version it replaced.
+    if (b && now && now.version > b.version) {
       rebase(now, b.initial);
     } else {
       waiting.current = true;

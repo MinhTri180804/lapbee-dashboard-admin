@@ -14,12 +14,20 @@ export type CoverFieldProps = {
   onPickLocal: (file: File) => void;
   onAltChange: (alt: string) => void;
   readOnly: boolean;
+  /** `media.upload` and `media.update` (the post's folders), for "Tải ảnh từ máy". */
+  canUpload: boolean;
+  /** `media.read`, for "Chọn từ thư viện". */
+  canPick: boolean;
+  /** A save is running: the cover cannot change under it (the alt text can). */
+  busy?: boolean;
   /** `coverMediaId` / `alt` errors from the server. */
   error?: string | undefined;
   altError?: string | undefined;
 };
 
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
+const NO_UPLOAD = 'Bạn không có quyền tải ảnh lên';
+const NO_PICK = 'Bạn không có quyền xem thư viện ảnh';
 
 /** Cover image (P4b-7): two sources, a 16:9 preview, `Đổi ảnh` and `Bỏ ảnh`, and its alt text. */
 export function CoverField({
@@ -29,9 +37,13 @@ export function CoverField({
   onPickLocal,
   onAltChange,
   readOnly,
+  canUpload,
+  canPick,
+  busy = false,
   error,
   altError,
 }: CoverFieldProps) {
+  const locked = readOnly || busy;
   const fileRef = useRef<HTMLInputElement>(null);
   const [choosing, setChoosing] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -59,7 +71,8 @@ export function CoverField({
         variant="secondary"
         size="sm"
         icon={ImageUp}
-        disabled={readOnly}
+        disabled={locked || !canUpload}
+        title={canUpload ? undefined : NO_UPLOAD}
         onClick={() => fileRef.current?.click()}
       >
         Tải ảnh từ máy
@@ -68,7 +81,8 @@ export function CoverField({
         variant="secondary"
         size="sm"
         icon={Images}
-        disabled={readOnly}
+        disabled={locked || !canPick}
+        title={canPick ? undefined : NO_PICK}
         onClick={() => {
           setPickerOpen(true);
         }}
@@ -106,7 +120,7 @@ export function CoverField({
             <Button
               variant="ghost"
               size="sm"
-              disabled={readOnly}
+              disabled={locked}
               aria-expanded={choosing}
               onClick={() => {
                 setChoosing((c) => !c);
@@ -117,7 +131,7 @@ export function CoverField({
             <Button
               variant="ghost"
               size="sm"
-              disabled={readOnly}
+              disabled={locked}
               onClick={() => {
                 setChoosing(false);
                 setFileError(null);
@@ -137,7 +151,7 @@ export function CoverField({
         tabIndex={-1}
         accept={ACCEPT}
         aria-label="Tải ảnh từ máy"
-        disabled={readOnly}
+        disabled={locked || !canUpload}
         onChange={(e) => {
           onFile(e.target.files?.[0]);
           e.target.value = '';

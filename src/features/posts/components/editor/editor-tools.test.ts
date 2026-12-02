@@ -43,6 +43,8 @@ describe('editor config', () => {
   const callbacks: ImageCallbacks = {
     pickFromLibrary: () => Promise.resolve(null),
     addLocalImage: () => 'x',
+    canUpload: () => true,
+    canPick: () => true,
   };
 
   it('enables exactly the 10 block tools the backend accepts', () => {
@@ -203,6 +205,8 @@ describe('image tool', () => {
         const error = validateImageFile(file);
         return error ?? { key: 'k1', file, previewUrl: 'blob:http://localhost/k1' };
       }),
+      canUpload: () => true,
+      canPick: () => true,
       ...over,
     };
   }
@@ -298,6 +302,29 @@ describe('image tool', () => {
     expect(view.getByRole('img')).not.toHaveAttribute('src');
   });
 
+  it('disables the sources the media permissions do not allow, with a tooltip', () => {
+    const { view } = mount(
+      ImageTool,
+      {},
+      callbacks({ canUpload: () => false, canPick: () => false }),
+    );
+    const local = view.getByRole('button', { name: 'Tải ảnh từ máy' });
+    const library = view.getByRole('button', { name: 'Chọn từ thư viện' });
+    expect(local).toBeDisabled();
+    expect(local).toHaveAttribute('title', 'Bạn không có quyền tải ảnh lên');
+    expect(library).toBeDisabled();
+    expect(library).toHaveAttribute('title', 'Bạn không có quyền xem thư viện ảnh');
+  });
+
+  it('enables both sources when allowed', () => {
+    const { view } = mount(ImageTool, {}, callbacks());
+    for (const name of ['Tải ảnh từ máy', 'Chọn từ thư viện']) {
+      const el = view.getByRole('button', { name });
+      expect(el).toBeEnabled();
+      expect(el).not.toHaveAttribute('title');
+    }
+  });
+
   it('shows no buttons when read-only', () => {
     const data = {
       file: { mediaId: 'm-2', url: 'https://cdn/c.webp', width: 1, height: 1 },
@@ -358,7 +385,12 @@ describe('tools inside Editor.js', () => {
         holder,
         data: doc,
         readOnly: false,
-        callbacks: { pickFromLibrary: () => Promise.resolve(null), addLocalImage: () => 'x' },
+        callbacks: {
+          pickFromLibrary: () => Promise.resolve(null),
+          addLocalImage: () => 'x',
+          canUpload: () => true,
+          canPick: () => true,
+        },
         onChange: () => undefined,
       }),
     );

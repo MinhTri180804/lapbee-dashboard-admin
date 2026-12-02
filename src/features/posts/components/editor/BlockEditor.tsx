@@ -26,7 +26,11 @@ export type BlockEditorHandle = {
   focusBlock(blockId: string): void;
 };
 
-export type BlockEditorProps = ImageCallbacks & {
+export type BlockEditorProps = Pick<ImageCallbacks, 'pickFromLibrary' | 'addLocalImage'> & {
+  /** The image block's "Tải ảnh từ máy" (`media.upload` and `media.update`). */
+  canUpload: boolean;
+  /** The image block's "Chọn từ thư viện" (`media.read`). */
+  canPick: boolean;
   /** Read once, when the editor is created; later docs go through `render`. */
   initial: EditorDoc;
   readOnly: boolean;
@@ -85,6 +89,8 @@ export function BlockEditor({
   onSettled,
   pickFromLibrary,
   addLocalImage,
+  canUpload,
+  canPick,
   ref,
 }: BlockEditorProps) {
   const holderRef = useRef<HTMLDivElement>(null);
@@ -97,6 +103,8 @@ export function BlockEditor({
     onSettled,
     pickFromLibrary,
     addLocalImage,
+    canUpload,
+    canPick,
   });
   useEffect(() => {
     latest.current = {
@@ -107,6 +115,8 @@ export function BlockEditor({
       onSettled,
       pickFromLibrary,
       addLocalImage,
+      canUpload,
+      canPick,
     };
   });
 
@@ -159,6 +169,8 @@ export function BlockEditor({
         callbacks: {
           pickFromLibrary: () => latest.current.pickFromLibrary(),
           addLocalImage: (file) => latest.current.addLocalImage(file),
+          canUpload: () => latest.current.canUpload,
+          canPick: () => latest.current.canPick,
         },
         onChange: (_api, events) => {
           if (disposed || rendering || isStale(events)) return;

@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { uploadErrorText, useMediaWriters, type UploadedMedia } from '@/features/media';
 import { diffPostForm, toPostForm, type PostDto, type PostForm } from '../model/adapters';
-import { localImagesIn, replaceLocalImages, type LocalImage } from '../model/local-images';
+import {
+  localImagesIn,
+  MissingLocalImageError,
+  replaceLocalImages,
+  type LocalImage,
+} from '../model/local-images';
 import { slugify } from '../model/seo';
 import { useCreatePost, usePublishPost, useUpdatePost } from './use-post-mutations';
 
@@ -30,6 +35,8 @@ export type SaveResult = {
   | { ok: false; stage: 'folder-name' }
   | { ok: false; stage: 'folder'; error: unknown }
   | { ok: false; stage: 'upload'; key: string; message: string }
+  /** An image block holds a local image whose file is gone; nothing was sent. */
+  | { ok: false; stage: 'missing-image'; blockId: string | null; message: string }
   /** `sent`: the values the request carried (local images already swapped for media). */
   | { ok: false; stage: 'save'; error: unknown; sent: PostForm }
   /** `saved`: the save before it, when there was one; the form is rebased on it. */
@@ -54,6 +61,22 @@ const ROOT_FOLDER = 'Bài viết';
 const COVER_FOLDER = 'Ảnh bìa';
 
 const IDLE: SaveState = { step: 'idle', uploaded: 0, total: 0 };
+
+/** The backend's `FOLDER_NAME_MAX` (lapbee-backend media/domain/limits.ts). */
+const FOLDER_NAME_MAX = 100;
+
+const MISSING_IMAGE = 'Ảnh không còn, hãy chọn lại.';
+
+/** `slug` as a folder name: at most `FOLDER_NAME_MAX` characters, cut after a whole word. */
+export function folderName(slug: string): string {
+  const name = slug.trim();
+  if (name.length <= FOLDER_NAME_MAX) return name;
+  // One character more, so a `-` right after the limit keeps the word before it.
+  const head = name.slice(0, FOLDER_NAME_MAX + 1);
+  const at = head.lastIndexOf('-');
+  const cut = at > 0 ? head.slice(0, at) : name.slice(0, FOLDER_NAME_MAX);
+  return cut.replace(/-+$/, '');
+}
 
 /** The server copy as the form's next baseline. */
 function serverValues(dto: PostDto): { values: PostForm; version: number } {
@@ -91,7 +114,14 @@ export function useSavePost(deps: SavePostDeps): {
   const release = useCallback(
     (images: LocalImage[]) => {
       const { form, localImages } = latest.current;
-      const left = localImagesIn(form.getValues(), localImages);
+      let left: ReturnType<typeof localImagesIn>;
+      try {
+        left = localImagesIn(form.getValues(), localImages);
+      } catch (error) {
+        // A block lost its file meanwhile: keep every preview, the next save reports the block.
+        if (error instanceof MissingLocalImageError) return;
+        throw error;
+      }
       const shown = new Set(
         [...left.content, ...(left.cover ? [left.cover] : [])].map((i) => i.key),
       );
@@ -116,13 +146,20 @@ export function useSavePost(deps: SavePostDeps): {
       const values = structuredClone(form.getValues());
 
       // 1–2. Folders and uploads, for the local images still in the form.
-      const found = localImagesIn(values, localImages);
+      let found: ReturnType<typeof localImagesIn>;
+      try {
+        found = localImagesIn(values, localImages);
+      } catch (error) {
+        if (!(error instanceof MissingLocalImageError)) throw error;
+        const { blockId } = error;
+        return { ok: false, stage: 'missing-image', blockId, message: MISSING_IMAGE, created };
+      }
       // The registry's entry: a cloned form value may hold a copy of the file, not the file.
       const cover = found.cover ? (localImages.get(found.cover.key) ?? found.cover) : null;
       const images = [...found.content, ...(cover ? [cover] : [])];
       const waiting = images.filter((image) => !uploaded.has(image.key));
       if (waiting.length > 0) {
-        const name = (values.slugLocked ? values.slug : slugify(values.title)).trim();
+        const name = folderName(values.slugLocked ? values.slug : slugify(values.title));
         if (name === '') return { ok: false, stage: 'folder-name', created };
         const coverKey = cover?.key ?? null;
         const total = waiting.length;

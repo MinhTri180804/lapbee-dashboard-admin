@@ -100,6 +100,12 @@ export type PostForm = {
   noindex: boolean;
 };
 
+/**
+ * Keys a rebase takes whole (`useRebasingForm` `leaves`): the content (P4b-8), and the cover,
+ * whose variants share no shape, so merging them key by key would mix two pictures.
+ */
+export const POST_FORM_LEAVES = ['content', 'cover'] as const satisfies readonly (keyof PostForm)[];
+
 export function toPostForm(dto: PostDto): PostForm {
   const { time, version, blocks } = dto.content;
   return {

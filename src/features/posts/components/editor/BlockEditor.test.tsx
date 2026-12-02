@@ -23,6 +23,8 @@ function setup(props: { readOnly?: boolean; initial?: EditorDoc } = {}) {
         onTouched={onTouched}
         onSettled={onSettled}
         pickFromLibrary={() => Promise.resolve(null)}
+        canUpload
+        canPick
         addLocalImage={() => 'x'}
       />
     </StrictMode>,
@@ -143,6 +145,8 @@ it('toggles read-only', async () => {
         readOnly={false}
         onChange={onChange}
         pickFromLibrary={() => Promise.resolve(null)}
+        canUpload
+        canPick
         addLocalImage={() => 'x'}
       />
     </StrictMode>,

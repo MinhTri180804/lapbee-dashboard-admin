@@ -3,9 +3,11 @@
  * renders buttons that edit the doc the way Editor.js reports edits, and records what it saw.
  */
 import { useImperativeHandle, useRef, useState } from 'react';
-import type { BlockEditorProps } from '../components/editor/BlockEditor';
-import type { Block, EditorDoc } from '../model/blocks';
-import { localMediaId } from '../model/local-images';
+/* eslint-disable no-restricted-imports -- a stand-in for a module inside the posts feature */
+import type { BlockEditorProps } from '@/features/posts/components/editor/BlockEditor';
+import type { Block, EditorDoc } from '@/features/posts/model/blocks';
+import { localMediaId } from '@/features/posts/model/local-images';
+/* eslint-enable no-restricted-imports */
 
 /** What the fake editor saw: its props, every `render` call and every focused block. */
 export const fake = {
@@ -43,6 +45,8 @@ export function BlockEditor({
   onTouched,
   onSettled,
   addLocalImage,
+  canUpload,
+  canPick,
   ref,
 }: BlockEditorProps) {
   const [doc, setShownDoc] = useState(initial);
@@ -90,7 +94,12 @@ export function BlockEditor({
     onChange(saved, { settled: true });
   };
   return (
-    <div data-testid="block-editor" data-readonly={String(readOnly)}>
+    <div
+      data-testid="block-editor"
+      data-readonly={String(readOnly)}
+      data-can-upload={String(canUpload)}
+      data-can-pick={String(canPick)}
+    >
       <output aria-label="Khối trong editor">{doc.blocks.map((b) => b.id).join(',')}</output>
       <button
         type="button"
@@ -130,6 +139,29 @@ export function BlockEditor({
         }}
       >
         Thêm ảnh từ máy (giả)
+      </button>
+      <button
+        type="button"
+        disabled={readOnly}
+        onClick={() => {
+          // A local image whose file the page no longer holds (a bug the save must survive).
+          edit([
+            ...doc.blocks,
+            {
+              id: `lost${String(doc.blocks.length)}`,
+              type: 'image',
+              data: {
+                file: { mediaId: localMediaId('khong-co'), url: 'blob:preview-lost' },
+                caption: '',
+                withBorder: false,
+                stretched: false,
+                withBackground: false,
+              },
+            },
+          ]);
+        }}
+      >
+        Thêm ảnh mất tệp (giả)
       </button>
       <button
         type="button"

@@ -135,6 +135,7 @@ function MoreMenu({
         size="sm"
         aria-haspopup="menu"
         aria-expanded={open}
+        disabled={busy}
         aria-controls={open ? menuId : undefined}
         onClick={() => {
           setOpen((v) => !v);

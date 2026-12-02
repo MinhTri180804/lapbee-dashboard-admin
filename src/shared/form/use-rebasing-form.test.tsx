@@ -251,6 +251,28 @@ describe('useRebasingForm', () => {
     expect(result.current.baseline.version).toBe(8);
   });
 
+  it('a conflict right after rebaseFromSent never rebases onto an older cached copy', () => {
+    // The cache still holds version 7 (the page has not re-rendered since the save answered 8).
+    const { result, rerender } = setup();
+    type(result.current.form, '1900 9999');
+    const sent = structuredClone(result.current.form.getValues());
+    act(() => {
+      result.current.rebaseFromSent({ values: sent, version: 8 }, sent);
+    });
+    act(() => {
+      result.current.onConflict();
+    });
+    expect(result.current.baseline.version).toBe(8);
+    expect(result.current.form.getValues('phone')).toBe('1900 9999');
+    // The save's own version reaching the cache is not the next one either.
+    rerender({ server: { values: sent, version: 8 } });
+    expect(result.current.baseline.version).toBe(8);
+    rerender({ server: { values: { ...sent, email: 'new@lapbee.test' }, version: 9 } });
+    expect(result.current.baseline.version).toBe(9);
+    expect(result.current.form.getValues('phone')).toBe('1900 9999');
+    expect(result.current.form.getValues('email')).toBe('new@lapbee.test');
+  });
+
   it('resetTo replaces the values and leaves the form clean', () => {
     const { result } = setup();
     type(result.current.form, '1900 9999');

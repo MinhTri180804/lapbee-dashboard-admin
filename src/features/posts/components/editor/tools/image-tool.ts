@@ -27,7 +27,23 @@ export type ImageToolConfig = {
   pickFromLibrary: () => Promise<LibraryImage | null>;
   /** Keeps a file from the computer until the post is saved, or the `validateImageFile` message. */
   addLocalImage: (file: File) => LocalImage | string;
+  /** `media.upload` and `media.update` (its folders); read when the choices are drawn. */
+  canUpload: () => boolean;
+  /** `media.read`. */
+  canPick: () => boolean;
 };
+
+const NO_UPLOAD = 'Bạn không có quyền tải ảnh lên';
+const NO_PICK = 'Bạn không có quyền xem thư viện ảnh';
+
+/** A missing permission: the button stays, disabled, with the reason as its tooltip. */
+function deny(el: HTMLButtonElement, allowed: boolean, reason: string): HTMLButtonElement {
+  if (!allowed) {
+    el.disabled = true;
+    el.title = reason;
+  }
+  return el;
+}
 
 type Flags = Pick<ImageData, 'withBorder' | 'stretched' | 'withBackground'>;
 
@@ -74,7 +90,7 @@ export class ImageTool implements BlockTool {
   }: BlockToolConstructorOptions<Partial<ImageData>, ImageToolConfig>) {
     this.block = block;
     this.readOnly = readOnly;
-    if (!config) throw new Error('ImageTool needs pickFromLibrary and addLocalImage');
+    if (!config) throw new Error('ImageTool needs its ImageToolConfig');
     this.config = config;
     this.file = data.file && typeof data.file.mediaId === 'string' ? data.file : null;
     this.initialCaption = typeof data.caption === 'string' ? data.caption : '';
@@ -146,12 +162,20 @@ export class ImageTool implements BlockTool {
       if (picked) this.useLocal(picked);
     });
     const actions = [
-      button('Tải ảnh từ máy', () => {
-        input.click();
-      }),
-      button('Chọn từ thư viện', () => {
-        void this.useLibrary();
-      }),
+      deny(
+        button('Tải ảnh từ máy', () => {
+          input.click();
+        }),
+        this.config.canUpload(),
+        NO_UPLOAD,
+      ),
+      deny(
+        button('Chọn từ thư viện', () => {
+          void this.useLibrary();
+        }),
+        this.config.canPick(),
+        NO_PICK,
+      ),
     ];
     if (this.changing) {
       actions.push(

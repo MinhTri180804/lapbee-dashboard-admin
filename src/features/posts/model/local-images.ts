@@ -31,9 +31,21 @@ export function hasLocalImages(form: PostForm): boolean {
   );
 }
 
+/** An image block holds a local image whose file the page no longer has. */
+export class MissingLocalImageError extends Error {
+  constructor(
+    readonly key: string,
+    readonly blockId: string | null,
+  ) {
+    super(`Local image ${key} is not in the registry`);
+    this.name = 'MissingLocalImageError';
+  }
+}
+
 /**
  * The local images still to upload: those of image blocks in order of appearance (each once), and
- * the cover. A key missing from `registry` is a bug (the block outlived its file), so it throws.
+ * the cover. A key missing from `registry` (the block outlived its file) throws
+ * `MissingLocalImageError`, naming the block.
  */
 export function localImagesIn(
   form: PostForm,
@@ -46,7 +58,7 @@ export function localImagesIn(
     const key = localKey(block.data.file);
     if (key === null || seen.has(key)) continue;
     const image = registry.get(key);
-    if (!image) throw new Error(`Local image ${key} is not in the registry`);
+    if (!image) throw new MissingLocalImageError(key, block.id ?? null);
     seen.add(key);
     content.push(image);
   }

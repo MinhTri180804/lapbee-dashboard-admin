@@ -10,14 +10,14 @@ import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
 import type { PostDto } from '../model/adapters';
 import type { Block, EditorDoc } from '../model/blocks';
-import { fake, resetFake } from './fake-block-editor';
+import { fake, resetFake } from '@/test/fake-block-editor';
 import { PostEditorPage } from './PostEditorPage';
 
 const BASE = 'http://localhost/admin/v1';
 const ID = postId(1);
 const NEW_ID = postId(9);
 
-vi.mock('../components/editor/BlockEditor', () => import('./fake-block-editor'));
+vi.mock('../components/editor/BlockEditor', () => import('@/test/fake-block-editor'));
 
 let blobs = 0;
 const revoked: string[] = [];
@@ -353,6 +353,59 @@ describe('post editor actions', () => {
     expect(log.patches).toHaveLength(0);
   });
 
+  it('PATCH saved, publish VERSION_CONFLICT: clean at the PATCH version, dialog, nothing resent', async () => {
+    const log = servePost(postDetail(1), { publish: () => problem(409, 'VERSION_CONFLICT') });
+    const user = userEvent.setup();
+    renderEditor(`/posts/${ID}`, ['*'], createQueryClient());
+    await loaded();
+    await user.type(titleField(), ' mới');
+    await user.click(button('Xuất bản'));
+    expect(
+      await screen.findByRole('dialog', { name: 'Dữ liệu đã thay đổi ở nơi khác' }),
+    ).toBeInTheDocument();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(log.patches).toEqual([{ version: 1, title: 'Bài viết số 1 mới' }]);
+    expect(log.publishes).toEqual([{ version: 2 }]);
+    clean();
+    expect(titleField()).toHaveValue('Bài viết số 1 mới');
+    expect(screen.getByText(/^Đã lưu · \d\d:\d\d$/)).toBeInTheDocument();
+  });
+
+  it('gates the image sources on the media permissions, with a tooltip', async () => {
+    servePost();
+    const base = ['post.read', 'post.create', 'post.update', 'category.read'];
+    const cases = [
+      { perms: ['media.read', 'media.update'], upload: false, pick: true },
+      { perms: ['media.read', 'media.upload'], upload: false, pick: true },
+      { perms: ['media.upload', 'media.update'], upload: true, pick: false },
+      { perms: ['media.read', 'media.upload', 'media.update'], upload: true, pick: true },
+    ];
+    for (const { perms, upload, pick } of cases) {
+      const { unmount } = renderEditor('/posts/new', [...base, ...perms]);
+      expect(await screen.findByText('Bài mới')).toBeInTheDocument();
+      const local = button('Tải ảnh từ máy');
+      const library = button('Chọn từ thư viện');
+      if (upload) {
+        expect(local).toBeEnabled();
+        expect(local).not.toHaveAttribute('title');
+      } else {
+        expect(local).toBeDisabled();
+        expect(local).toHaveAttribute('title', 'Bạn không có quyền tải ảnh lên');
+      }
+      if (pick) {
+        expect(library).toBeEnabled();
+        expect(library).not.toHaveAttribute('title');
+      } else {
+        expect(library).toBeDisabled();
+        expect(library).toHaveAttribute('title', 'Bạn không có quyền xem thư viện ảnh');
+      }
+      const editor = screen.getByTestId('block-editor');
+      expect(editor).toHaveAttribute('data-can-upload', String(upload));
+      expect(editor).toHaveAttribute('data-can-pick', String(pick));
+      unmount();
+    }
+  });
+
   it('a published post shows Lưu and Gỡ xuất bản; Lưu only PATCHes', async () => {
     const log = servePost(
       postDetail(1, { status: 'published', publishedAt: '2026-11-20T03:00:00.000Z' }),
@@ -436,7 +489,13 @@ describe('post editor actions', () => {
     function serveMedia({ failSecond = false }: { failSecond?: boolean } = {}) {
       const folders: Body[] = [];
       const uploads: Upload[] = [];
-      const state = { failSecond, n: 0, release: null as (() => void) | null, hold: false };
+      const state = {
+        failSecond,
+        failAll: false,
+        n: 0,
+        release: null as (() => void) | null,
+        hold: false,
+      };
       let list: { id: string; parentId: string | null; name: string; depth: number }[] = [
         { id: 'f-root', parentId: null, name: 'Bài viết', depth: 1 },
       ];
@@ -468,7 +527,9 @@ describe('post editor actions', () => {
               state.release = r;
             });
           }
-          if (state.failSecond && uploads.length === 2) return problem(413, 'MEDIA_TOO_LARGE');
+          if (state.failAll || (state.failSecond && uploads.length === 2)) {
+            return problem(413, 'MEDIA_TOO_LARGE');
+          }
           state.n += 1;
           const id = `00000000-0000-4000-8000-0000000000${String(state.n).padStart(2, '0')}`;
           return HttpResponse.json(
@@ -601,6 +662,113 @@ describe('post editor actions', () => {
       );
       expect(log.requests.slice(before)).toEqual([]);
     });
+
+    it('cuts a long slug to a folder name of at most 100 characters, at a word', async () => {
+      servePost();
+      const media = serveMedia();
+      const user = userEvent.setup();
+      renderEditor('/posts/new');
+      expect(await screen.findByText('Bài mới')).toBeInTheDocument();
+      await user.type(
+        titleField(),
+        'Cách vệ sinh laptop đúng cách tại nhà cho người mới bắt đầu với những dụng cụ đơn giản và rẻ nhất hiện nay',
+      );
+      await user.click(button('Thêm ảnh từ máy (giả)'));
+      await user.click(button('Lưu nháp'));
+      expect(await screen.findByText('Đã lưu bản nháp')).toBeInTheDocument();
+      const name =
+        'cach-ve-sinh-laptop-dung-cach-tai-nha-cho-nguoi-moi-bat-dau-voi-nhung-dung-cu-don-gian-va-re-nhat';
+      expect(media.folders).toEqual([{ name, parentId: 'f-root' }]);
+      expect(name.length).toBeLessThanOrEqual(100);
+    });
+
+    it('a local image whose file is gone is named on its block, nothing is sent', async () => {
+      const log = servePost();
+      serveMedia();
+      const user = userEvent.setup();
+      renderEditor();
+      await loaded();
+      await user.click(button('Thêm ảnh mất tệp (giả)'));
+      const before = log.requests.length;
+      await user.click(button('Lưu nháp'));
+      const box = await screen.findByRole('alert', { name: 'Bài chưa lưu được' });
+      expect(within(box).getByText('Khối 4: Ảnh không còn, hãy chọn lại.')).toBeInTheDocument();
+      expect(fake.focused).toEqual(['lost3']);
+      expect(log.requests.slice(before)).toEqual([]);
+      expect(button('Lưu nháp')).toBeEnabled();
+    });
+
+    it('a failed upload of an image no longer in the post is shown without a block number', async () => {
+      const log = servePost();
+      const media = serveMedia();
+      media.state.hold = true;
+      media.state.failAll = true;
+      const user = userEvent.setup();
+      renderEditor();
+      await loaded();
+      await user.click(button('Thêm ảnh từ máy (giả)'));
+      await user.click(button('Lưu nháp'));
+      expect(await screen.findByText('Đang tải ảnh 1/1')).toBeInTheDocument();
+      await user.click(button('Bỏ khối cuối (giả)'));
+      media.state.release?.();
+      expect(await screen.findByText('Ảnh vượt quá 10 MB.')).toBeInTheDocument();
+      expect(screen.queryByText(/Khối/)).not.toBeInTheDocument();
+      expect(log.patches).toEqual([]);
+    });
+
+    it('keeps the page while a save runs: navigation is held with a toast, no dialog', async () => {
+      servePost();
+      const media = serveMedia();
+      media.state.hold = true;
+      const user = userEvent.setup();
+      const { router } = renderEditor();
+      await loaded();
+      await user.click(button('Thêm ảnh từ máy (giả)'));
+      await user.click(button('Lưu nháp'));
+      expect(await screen.findByText('Đang tải ảnh 1/1')).toBeInTheDocument();
+      await user.click(screen.getByRole('link', { name: 'Bài đăng' }));
+      expect(await screen.findByText('Đang lưu bài, vui lòng đợi.')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('dialog', { name: 'Bỏ thay đổi chưa lưu?' }),
+      ).not.toBeInTheDocument();
+      expect(router.state.location.pathname).toBe(`/posts/${ID}`);
+      media.state.hold = false;
+      media.state.release?.();
+      expect(await screen.findByText('Đã lưu bản nháp')).toBeInTheDocument();
+      await user.click(screen.getByRole('link', { name: 'Bài đăng' }));
+      expect(await screen.findByRole('heading', { name: 'Danh sách bài' })).toBeInTheDocument();
+    });
+
+    it.each([
+      { status: 'draft' as const, writes: ['Lưu nháp', 'Xuất bản'], done: 'Đã lưu bản nháp' },
+      { status: 'published' as const, writes: ['Lưu', 'Gỡ xuất bản'], done: 'Đã lưu bài viết' },
+    ])(
+      'disables every write control while uploading ($status)',
+      async ({ status, writes, done }) => {
+        servePost(
+          postDetail(1, {
+            status,
+            ...(status === 'published' ? { publishedAt: '2026-11-20T03:00:00.000Z' } : {}),
+          }),
+        );
+        const media = serveMedia();
+        media.state.hold = true;
+        const user = userEvent.setup();
+        renderEditor();
+        await loaded();
+        await user.click(button('Thêm ảnh từ máy (giả)'));
+        await user.click(button(writes[0] ?? ''));
+        expect(await screen.findByText('Đang tải ảnh 1/1')).toBeInTheDocument();
+        for (const name of [...writes, 'Thao tác khác', 'Đổi ảnh', 'Bỏ ảnh']) {
+          expect(button(name)).toBeDisabled();
+        }
+        expect(screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' })).toBeDisabled();
+        media.state.hold = false;
+        media.state.release?.();
+        expect(await screen.findByText(done)).toBeInTheDocument();
+        expect(button('Thao tác khác')).toBeEnabled();
+      },
+    );
 
     it('publishes with an image from the computer: upload, PATCH, then publish', async () => {
       const log = servePost();

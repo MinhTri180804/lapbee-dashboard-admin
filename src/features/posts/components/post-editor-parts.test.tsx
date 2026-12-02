@@ -257,6 +257,8 @@ function CoverHarness({
         setCover({ kind: 'local', image: { key: 'k1', file, previewUrl: 'blob:preview-1' } });
       }}
       readOnly={false}
+      canUpload
+      canPick
     />
   );
 }
@@ -324,6 +326,8 @@ describe('CoverField', () => {
       onChange: vi.fn(),
       onPickLocal: vi.fn(),
       readOnly: false,
+      canUpload: true,
+      canPick: true,
     };
     const { rerender } = render(<CoverField value={null} {...props} />);
     expect(screen.getByLabelText('Văn bản thay thế cho ảnh bìa')).toBeInTheDocument();
@@ -398,6 +402,8 @@ describe('CoverField', () => {
         onChange={vi.fn()}
         onPickLocal={vi.fn()}
         readOnly={false}
+        canUpload
+        canPick
       />,
     );
     const alt = screen.getByPlaceholderText('Văn bản thay thế cho ảnh bìa');
@@ -411,6 +417,8 @@ describe('CoverField', () => {
         onChange={vi.fn()}
         onPickLocal={vi.fn()}
         readOnly
+        canUpload
+        canPick
       />,
     );
     expect(screen.getByPlaceholderText('Văn bản thay thế cho ảnh bìa')).toBeDisabled();
