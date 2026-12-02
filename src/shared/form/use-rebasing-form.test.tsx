@@ -299,6 +299,7 @@ describe('useRebasingForm', () => {
     expect(onRebased).toHaveBeenCalledWith(
       result.current.form.getValues(),
       serverChange('new@lapbee.test', 'chiếc'),
+      { since: V7, fromSent: false },
     );
 
     rerender({ server: { values: serverChange('n2@lapbee.test', 'cái'), version: 9 } });
@@ -309,6 +310,17 @@ describe('useRebasingForm', () => {
     expect(result.current.form.getValues('stats')).toEqual(
       serverChange('n2@lapbee.test', 'cái').stats,
     );
+  });
+
+  it('tells onRebased that a rebaseFromSent was measured against the values sent', () => {
+    const onRebased = vi.fn();
+    const { result } = setup({ onRebased });
+    type(result.current.form, '1900 9999');
+    const sent = structuredClone(result.current.form.getValues());
+    act(() => {
+      result.current.rebaseFromSent({ values: sent, version: 8 }, sent);
+    });
+    expect(onRebased).toHaveBeenCalledWith(sent, sent, { since: sent, fromSent: true });
   });
 
   it('setBaselineValues moves the baseline values, not the version or the form', () => {

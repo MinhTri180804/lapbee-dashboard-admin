@@ -73,8 +73,12 @@ export function useRebasingForm<T extends FieldValues>({
    * changed since the baseline, else the server's. Merging blocks one by one could mix two docs.
    */
   leaves?: readonly (keyof T)[];
-  /** After a conflict rebase: the form's new values and the server values under them. */
-  onRebased?: (values: T, next: T) => void;
+  /**
+   * After every rebase (a conflict reload, or `rebaseFromSent` after a save): the form's new
+   * values, the server values under them, and what the edits were measured against (`since`:
+   * the old baseline, or the values sent; `fromSent` tells which).
+   */
+  onRebased?: (values: T, next: T, info: { since: T; fromSent: boolean }) => void;
 }) {
   const baselineRef = useRef<Baseline<T> | null>(null);
   baselineRef.current ??= {
@@ -110,7 +114,7 @@ export function useRebasingForm<T extends FieldValues>({
    * keeps stale `dirtyFields`. The second reset with `keepDefaultValues` recomputes both.
    */
   const rebase = useCallback(
-    (next: { values: T; version: number }, since: T) => {
+    (next: { values: T; version: number }, since: T, fromSent = false) => {
       const current = form.getValues();
       const merged = keepEdits(next.values, since, current);
       for (const key of latest.current.leaves) {
@@ -123,7 +127,10 @@ export function useRebasingForm<T extends FieldValues>({
       skipVersion.current = null;
       form.reset(next.values);
       form.reset(merged, { keepDefaultValues: true });
-      latest.current.onRebased?.(form.getValues(), structuredClone(next.values));
+      latest.current.onRebased?.(form.getValues(), structuredClone(next.values), {
+        since: structuredClone(since),
+        fromSent,
+      });
     },
     [form],
   );
@@ -172,7 +179,7 @@ export function useRebasingForm<T extends FieldValues>({
 
   const rebaseFromSent = useCallback(
     (next: { values: T; version: number }, sent: T) => {
-      rebase(next, sent);
+      rebase(next, sent, true);
     },
     [rebase],
   );

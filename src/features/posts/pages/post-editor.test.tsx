@@ -11,7 +11,7 @@ import { renderWithProviders } from '@/test/render';
 import { isProblem } from '@/shared/api/errors';
 import type { BlockEditorProps } from '../components/editor/BlockEditor';
 import { useUpdatePost } from '../hooks/use-post-mutations';
-import { diffPostForm, postKeys, type PostDto } from '../model/adapters';
+import { diffPostForm, postKeys, toPostForm, type PostDto } from '../model/adapters';
 import type { Block, EditorDoc } from '../model/blocks';
 import { PostEditorPage, type PostEditorApi } from './PostEditorPage';
 
@@ -43,6 +43,7 @@ vi.mock('../components/editor/BlockEditor', () => ({
     readOnly,
     onChange,
     onTouched,
+    onSettled,
     ref,
   }: BlockEditorProps) {
     const [doc, setDoc] = useState(initial);
@@ -91,6 +92,17 @@ vi.mock('../components/editor/BlockEditor', () => ({
           }}
         >
           Thêm khối (giả)
+        </button>
+        <button
+          type="button"
+          disabled={readOnly}
+          onClick={() => {
+            // Typed and deleted within the debounce: the saved doc did not change.
+            onTouched?.();
+            setTimeout(() => onSettled?.(), 10);
+          }}
+        >
+          Gõ rồi xoá (giả)
         </button>
         <button
           type="button"
@@ -157,6 +169,9 @@ function TestSave({ api }: { api: PostEditorApi }) {
           update.mutate(
             { id: ID, body },
             {
+              onSuccess: (dto) => {
+                api.rebaseFromSent({ values: toPostForm(dto), version: dto.version }, values);
+              },
               onError: (error) => {
                 if (isProblem(error, 'VERSION_CONFLICT')) api.onConflict();
               },
@@ -166,6 +181,20 @@ function TestSave({ api }: { api: PostEditorApi }) {
       }}
     >
       Lưu thử
+    </button>
+  );
+}
+
+/** Puts a server error under the title, as Task 6 will for `POST_INVALID`. */
+function TitleError({ api }: { api: PostEditorApi }) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        api.form.setError('title', { message: 'Cần tiêu đề.' });
+      }}
+    >
+      Lỗi tiêu đề
     </button>
   );
 }
@@ -206,7 +235,7 @@ describe('PostEditorPage', () => {
     expect(state.gets).toBe(1);
     expect(screen.getByText('Sửa bài')).toBeInTheDocument();
     expect(screen.getByText('Bản nháp')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Bài đăng' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Bài đăng' })).toHaveAttribute('href', '/posts');
     expect(titleField()).toHaveValue('Bài viết số 1');
     // Unlocked slug: the auto slug of the title.
     expect(screen.getByLabelText('Đường dẫn')).toHaveValue('bai-viet-so-1');
@@ -290,11 +319,11 @@ describe('PostEditorPage', () => {
     const { router } = renderEditor();
     await loaded();
     await user.type(titleField(), ' mới');
-    await user.click(screen.getByRole('button', { name: 'Bài đăng' }));
+    await user.click(screen.getByRole('link', { name: 'Bài đăng' }));
     const dialog = await screen.findByRole('dialog', { name: 'Bỏ thay đổi chưa lưu?' });
     await user.click(within(dialog).getByRole('button', { name: 'Ở lại' }));
     expect(router.state.location.pathname).toBe(`/posts/${ID}`);
-    await user.click(screen.getByRole('button', { name: 'Bài đăng' }));
+    await user.click(screen.getByRole('link', { name: 'Bài đăng' }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: 'Bỏ thay đổi' }),
     );
@@ -308,7 +337,7 @@ describe('PostEditorPage', () => {
     const user = userEvent.setup();
     const { router } = renderEditor();
     await loaded();
-    await user.click(screen.getByRole('button', { name: 'Bài đăng' }));
+    await user.click(screen.getByRole('link', { name: 'Bài đăng' }));
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/posts');
     });
@@ -321,6 +350,61 @@ describe('PostEditorPage', () => {
     await loaded();
     await user.click(screen.getByRole('button', { name: 'Thêm khối (giả)' }));
     expect(screen.getByText('Có thay đổi chưa lưu')).toBeInTheDocument();
+  });
+
+  it('is clean again when an edit settles without changing the doc', async () => {
+    servePost();
+    const user = userEvent.setup();
+    renderEditor();
+    await loaded();
+    await user.click(screen.getByRole('button', { name: 'Gõ rồi xoá (giả)' }));
+    expect(screen.getByText('Có thay đổi chưa lưu')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
+    });
+  });
+
+  it('links the title error to the title field', async () => {
+    servePost();
+    const user = userEvent.setup();
+    renderEditor(`/posts/${ID}`, ['*'], TitleError);
+    await loaded();
+    await user.click(screen.getByRole('button', { name: 'Lỗi tiêu đề' }));
+    expect(titleField()).toHaveAttribute('aria-invalid', 'true');
+    expect(titleField()).toHaveAccessibleDescription('Cần tiêu đề.');
+  });
+
+  it('keeps the editor as it is after a save that echoes the sent content', async () => {
+    const state = servePost();
+    const bodies: Record<string, unknown>[] = [];
+    server.use(
+      mock.patch(`${BASE}/posts/${ID}`, async ({ request }) => {
+        const body = (await request.json()) as { content: EditorDoc };
+        bodies.push(body);
+        // The server's copy of the doc reads back without what the editor adds on save.
+        const blocks = body.content.blocks.map((b) => ({
+          id: b.id ?? '',
+          type: b.type,
+          data: Object.fromEntries(Object.entries(b.data).filter(([key]) => key !== 'saved')),
+        }));
+        state.current = {
+          ...state.current,
+          version: 2,
+          content: { ...state.current.content, blocks },
+        };
+        return HttpResponse.json(state.current);
+      }),
+    );
+    const user = userEvent.setup();
+    renderEditor(`/posts/${ID}`, ['*'], TestSave);
+    await loaded();
+    await user.click(screen.getByRole('button', { name: 'Thêm khối (giả)' }));
+    await user.click(screen.getByRole('button', { name: 'Lưu thử' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
+    });
+    expect(bodies).toHaveLength(1);
+    expect(fake.renders).toHaveLength(0);
   });
 
   it('is clean again once an editor edit is undone', async () => {

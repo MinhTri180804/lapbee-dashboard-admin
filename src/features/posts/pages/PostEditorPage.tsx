@@ -1,14 +1,22 @@
 import { ArrowLeft } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react';
 import { useForm, useWatch, type UseFormReturn } from 'react-hook-form';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { useCategories } from '@/features/categories';
 import { MediaPicker, validateImageFile } from '@/features/media';
 import { isProblem } from '@/shared/api/errors';
 import { useCan } from '@/shared/auth/permissions';
 import { useRebasingForm, type Server } from '@/shared/form/use-rebasing-form';
 import { useUnsavedGuard } from '@/shared/form/use-unsaved-guard';
-import { Badge, Button, Spinner } from '@/shared/ui';
+import { Badge, buttonClass, Spinner } from '@/shared/ui';
 import { CoverField } from '../components/CoverField';
 import {
   BlockEditor,
@@ -22,6 +30,7 @@ import { SlugField } from '../components/SlugField';
 import { usePost } from '../hooks/use-post';
 import {
   emptyPostForm,
+  hasLocalImages,
   isPostFormDirty,
   sameBlocks,
   STATUS_LABEL,
@@ -121,32 +130,37 @@ function useLocalImages() {
 
 /** `pickFromLibrary` of the image tool: opens the picker and resolves with the choice. */
 function useLibraryPick() {
-  const [resolve, setResolve] = useState<((m: LibraryImage | null) => void) | null>(null);
+  const resolver = useRef<((m: LibraryImage | null) => void) | null>(null);
+  const [open, setOpen] = useState(false);
   const pick = useCallback(
     () =>
       new Promise<LibraryImage | null>((r) => {
-        setResolve(() => r);
+        // A pick still waiting (another image block) ends without a choice.
+        resolver.current?.(null);
+        resolver.current = r;
+        setOpen(true);
       }),
     [],
   );
   const close = (m: LibraryImage | null) => {
-    resolve?.(m);
-    setResolve(null);
+    const r = resolver.current;
+    resolver.current = null;
+    setOpen(false);
+    r?.(m);
   };
-  const picker =
-    resolve === null ? null : (
-      <MediaPicker
-        open
-        title="Chọn ảnh"
-        allowUpload={false}
-        onClose={() => {
-          close(null);
-        }}
-        onPick={(m) => {
-          close({ mediaId: m.id, url: m.url, width: m.width, height: m.height });
-        }}
-      />
-    );
+  const picker = !open ? null : (
+    <MediaPicker
+      open
+      title="Chọn ảnh"
+      allowUpload={false}
+      onClose={() => {
+        close(null);
+      }}
+      onPick={(m) => {
+        close({ mediaId: m.id, url: m.url, width: m.width, height: m.height });
+      }}
+    />
+  );
   return { pick, picker };
 }
 
@@ -159,7 +173,7 @@ function PostEditor({
   live: PostDto | null;
   Actions: PostEditorPageProps['Actions'];
 }) {
-  const navigate = useNavigate();
+  const titleErrorId = useId();
   const canUpdate = useCan('post.update');
   const canCreate = useCan('post.create');
   const readOnly = id === null ? !canCreate : !canUpdate;
@@ -194,11 +208,19 @@ function PostEditor({
     onGone: () => {
       setGone(true);
     },
-    onRebased: (merged, next) => {
+    onRebased: (merged, next, { since, fromSent }) => {
       // P4b-8: the content is one leaf. Kept when edited (a pending edit included), else the
       // server's doc is loaded into the editor.
       if (pendingRef.current || !sameBlocks(merged.content, next.content)) {
         void editorRef.current?.flush();
+        return;
+      }
+      if (fromSent && !hasLocalImages({ ...since, cover: null })) {
+        // A save: the server stored the doc the editor still shows (only spelt the way the
+        // server reads it back), so the editor keeps its caret and undo history. A save that
+        // swapped local images for their media does render, below.
+        setBaselineValues((b) => ({ ...b, content: since.content }));
+        form.setValue('content', since.content);
         return;
       }
       void editorRef.current?.render(next.content).then(() => adoptRef.current());
@@ -215,6 +237,8 @@ function PostEditor({
     const before = form.getValues('content');
     const doc = await editorRef.current?.flush();
     if (!doc || pendingRef.current) return;
+    // Not when the content moved while the flush ran (an edit, a rebase) or was edited before.
+    if (!sameBlocks(form.getValues('content'), before)) return;
     if (!sameBlocks(before, baseline.initial.content)) return;
     setBaselineValues((b) => ({ ...b, content: doc }));
     // Also re-renders, so the dirty state reads the new baseline.
@@ -280,16 +304,10 @@ function PostEditor({
     <div className={styles.page}>
       <header className={styles.bar}>
         <div className={styles.barSide}>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={ArrowLeft}
-            onClick={() => {
-              void navigate('/posts');
-            }}
-          >
+          <Link to="/posts" className={buttonClass({ variant: 'ghost', size: 'sm' })}>
+            <ArrowLeft size={16} aria-hidden="true" />
             Bài đăng
-          </Button>
+          </Link>
           <span className={styles.divider} aria-hidden="true" />
           <span className="lb-label">{id === null ? 'Bài mới' : 'Sửa bài'}</span>
           <Badge tone={status === 'published' ? 'success' : 'neutral'}>
@@ -336,11 +354,16 @@ function PostEditor({
               maxLength={200}
               disabled={readOnly}
               aria-invalid={message('title') ? true : undefined}
+              aria-describedby={message('title') ? titleErrorId : undefined}
               onChange={(e) => {
                 set('title', e.target.value);
               }}
             />
-            {message('title') ? <p className={styles.error}>{message('title')}</p> : null}
+            {message('title') ? (
+              <p id={titleErrorId} className={styles.error}>
+                {message('title')}
+              </p>
+            ) : null}
             <SlugField
               title={values.title}
               slug={values.slug}
@@ -368,6 +391,9 @@ function PostEditor({
             }}
             onChange={(doc: EditorDoc) => {
               form.setValue('content', doc, { shouldDirty: true });
+              setPendingEdit(false);
+            }}
+            onSettled={() => {
               setPendingEdit(false);
             }}
             pickFromLibrary={library.pick}

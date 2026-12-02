@@ -11,6 +11,7 @@ const DOC: EditorDoc = {
 function setup(props: { readOnly?: boolean; initial?: EditorDoc } = {}) {
   const onChange = vi.fn();
   const onTouched = vi.fn();
+  const onSettled = vi.fn();
   const ref = createRef<BlockEditorHandle>();
   const view = render(
     <StrictMode>
@@ -20,12 +21,13 @@ function setup(props: { readOnly?: boolean; initial?: EditorDoc } = {}) {
         readOnly={props.readOnly ?? false}
         onChange={onChange}
         onTouched={onTouched}
+        onSettled={onSettled}
         pickFromLibrary={() => Promise.resolve(null)}
         addLocalImage={() => 'x'}
       />
     </StrictMode>,
   );
-  return { ...view, onChange, onTouched, ref };
+  return { ...view, onChange, onTouched, onSettled, ref };
 }
 
 it('creates a single editor under StrictMode and removes it on unmount', async () => {
@@ -94,6 +96,20 @@ it('flushes the last edit at once', async () => {
   // The debounced save that follows finds nothing new.
   await new Promise((r) => setTimeout(r, 1000));
   expect(onChange).toHaveBeenCalledTimes(1);
+});
+
+it('settles without onChange when an edit leaves the doc as it was', async () => {
+  const { onChange, onTouched, onSettled } = setup();
+  const code = await screen.findByLabelText('Mã nguồn');
+  await userEvent.type(code, '1{Backspace}');
+  await waitFor(
+    () => {
+      expect(onSettled).toHaveBeenCalled();
+    },
+    { timeout: 3000 },
+  );
+  expect(onTouched).toHaveBeenCalled();
+  expect(onChange).not.toHaveBeenCalled();
 });
 
 it('focuses a block by id', async () => {

@@ -11,6 +11,15 @@ export type ButtonProps = {
   ref?: Ref<HTMLButtonElement>;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
+/** The button's classes, for a link that looks like one (a `Link` that navigates). */
+export function buttonClass({
+  variant,
+  size = 'md',
+  className,
+}: Pick<ButtonProps, 'variant' | 'size' | 'className'>): string {
+  return [styles.btn, styles[variant], styles[size], className].filter(Boolean).join(' ');
+}
+
 export function Button({
   variant,
   size = 'md',
@@ -23,7 +32,7 @@ export function Button({
   ref,
   ...rest
 }: ButtonProps) {
-  const cls = [styles.btn, styles[variant], styles[size], className].filter(Boolean).join(' ');
+  const cls = buttonClass({ variant, size, className });
   return (
     <button
       {...rest}

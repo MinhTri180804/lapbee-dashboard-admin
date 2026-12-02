@@ -34,6 +34,11 @@ export type BlockEditorProps = ImageCallbacks & {
   onChange: (doc: EditorDoc) => void;
   /** Called as soon as Editor.js reports an edit, before the debounced `onChange`. */
   onTouched?: () => void;
+  /**
+   * The doc saved after an edit equals the last one reported (typed then deleted, a no-op
+   * change): `onChange` is not called, so a pending `onTouched` ends here.
+   */
+  onSettled?: () => void;
   ref?: Ref<BlockEditorHandle>;
 };
 
@@ -73,15 +78,32 @@ export function BlockEditor({
   readOnly,
   onChange,
   onTouched,
+  onSettled,
   pickFromLibrary,
   addLocalImage,
   ref,
 }: BlockEditorProps) {
   const holderRef = useRef<HTMLDivElement>(null);
   const instanceRef = useRef<Instance | null>(null);
-  const latest = useRef({ initial, readOnly, onChange, onTouched, pickFromLibrary, addLocalImage });
+  const latest = useRef({
+    initial,
+    readOnly,
+    onChange,
+    onTouched,
+    onSettled,
+    pickFromLibrary,
+    addLocalImage,
+  });
   useEffect(() => {
-    latest.current = { initial, readOnly, onChange, onTouched, pickFromLibrary, addLocalImage };
+    latest.current = {
+      initial,
+      readOnly,
+      onChange,
+      onTouched,
+      onSettled,
+      pickFromLibrary,
+      addLocalImage,
+    };
   });
 
   useEffect(() => {
@@ -110,6 +132,8 @@ export function BlockEditor({
       if (blocks !== lastBlocks) {
         lastBlocks = blocks;
         latest.current.onChange(doc);
+      } else {
+        latest.current.onSettled?.();
       }
       return doc;
     };
