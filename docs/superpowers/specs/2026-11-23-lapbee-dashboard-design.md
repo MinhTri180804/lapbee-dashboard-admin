@@ -153,7 +153,9 @@ Production do Caddy gửi header. Repo cung cấp sẵn giá trị trong `docs/c
 ```
 default-src 'self';
 script-src 'self';
-style-src 'self' 'sha256-…';   (hash các <style> Editor.js chèn, xem ADR 0005)
+style-src 'self' 'sha256-…';   (hash các <style> Editor.js chèn, gồm thẻ rỗng; xem ADR 0005)
+style-src-elem 'self' 'sha256-…';   (cùng danh sách hash)
+style-src-attr 'unsafe-inline';   (chỉ thuộc tính style="", xem ADR 0005, sửa đổi 02.12.2026)
 img-src 'self' data: blob: https://res.cloudinary.com;
 font-src 'self';
 connect-src 'self';

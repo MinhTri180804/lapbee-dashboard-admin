@@ -257,6 +257,25 @@ describe('post editor actions', () => {
     expect(log.patches).toHaveLength(0);
   });
 
+  it('clears the category error once a category is chosen', async () => {
+    servePost(postDetail(1), {
+      publish: () =>
+        problem(422, 'POST_INVALID', {
+          errors: [{ path: 'categoryId', message: 'Chọn chuyên mục trước khi xuất bản.' }],
+        }),
+    });
+    const user = userEvent.setup();
+    renderEditor();
+    await loaded();
+    await user.click(button('Xuất bản'));
+    expect(await screen.findByText('Chọn chuyên mục trước khi xuất bản.')).toBeInTheDocument();
+    await user.selectOptions(
+      screen.getByLabelText('Chuyên mục'),
+      categoriesFixture.items[0]?.id ?? '',
+    );
+    expect(screen.queryByText('Chọn chuyên mục trước khi xuất bản.')).not.toBeInTheDocument();
+  });
+
   it('saves a draft with only the changed fields', async () => {
     const log = servePost();
     const user = userEvent.setup();

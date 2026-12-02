@@ -696,6 +696,8 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
             onChange={(patch) => {
               for (const [key, value] of Object.entries(patch)) {
                 set(key as keyof typeof patch, value as never);
+                // A server "choose a category" error is stale once the category changes.
+                if (key === 'categoryId') form.clearErrors('categoryId');
               }
             }}
           />

@@ -25,3 +25,14 @@ Làm ở giai đoạn 4b:
 - Test `src/features/posts/components/editor/csp-hashes.test.ts` khởi tạo Editor.js với đủ 10 tool trong jsdom, hash mọi thẻ `<style>` được chèn và so với `EDITOR_STYLE_HASHES`; lệch thì test đỏ và in danh sách đúng. Test cũng kiểm `docs/csp.md` có đúng chuỗi `style-src` và `frame-src`.
 - 10 hash: 5 của core Editor.js (gồm tooltip, notifier và paragraph) và 5 của `header`, `list`, `table`, `quote`, `delimiter`. Bốn tool tự viết không chèn `<style>`.
 - Cách cập nhật khi nâng phiên bản: xem mục "Editor bài viết" trong `README.md`.
+
+## Sửa đổi 02.12.2026: cho phép thuộc tính style inline
+Kiểm tra trên trình duyệt thật (`npm run preview`) cuối giai đoạn 4b cho thấy hai điều quyết định ở trên chưa đủ:
+- Editor.js đặt thuộc tính `style=""` inline (toolbar liên kết/inline, popover, khối ảnh và embed). `style-src 'self' 'sha256-…'` chặn chúng vì hash không phủ thuộc tính nếu không có `'unsafe-hashes'`.
+- Mỗi lần mount, Editor.js còn chèn một thẻ `<style>` RỖNG (chèn trước, điền sau). Trình duyệt kiểm hash tại lúc chèn nên cần hash chuỗi rỗng `sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=`. Test cũ chỉ hash nội dung cuối của thẻ nên bỏ sót.
+
+Quyết định của chủ dự án: chỉ cho phép thuộc tính style inline, giữ thẻ `<style>` khoá bằng hash.
+- `style-src 'self' <hash>…; style-src-elem 'self' <hash>…; style-src-attr 'unsafe-inline'`. `style-src` giữ làm dự phòng cho trình duyệt không hỗ trợ `-elem`/`-attr`.
+- Thêm hash chuỗi rỗng vào danh sách (`EDITOR_STYLE_HASHES`, 11 hash).
+- Lý do chấp nhận `'unsafe-inline'` cho thuộc tính: thuộc tính style không chạy được script; rủi ro còn lại là chèn CSS. Thẻ `<style>` vẫn chỉ nhận nội dung đã hash; `script-src 'self'` không đổi.
+- Test hash ghi lại nội dung thẻ `<style>` lúc được chèn (kể cả rỗng) và nội dung cuối; `src/csp-hashes.ts` xuất thêm `STYLE_SRC_ELEM`, `STYLE_SRC_ATTR`; `docs/csp.md` và `vite.config.ts` khớp từng chuỗi.

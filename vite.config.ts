@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
-import { FRAME_SRC, STYLE_SRC } from './src/csp-hashes';
+import { FRAME_SRC, STYLE_SRC, STYLE_SRC_ATTR, STYLE_SRC_ELEM } from './src/csp-hashes';
 
 /**
  * Origin of the backend's local media driver (`MEDIA_PUBLIC_BASE_URL`), whose image URLs are
@@ -12,8 +12,11 @@ const LOCAL_MEDIA_ORIGIN = 'http://localhost:3000';
 const csp = [
   "default-src 'self'",
   "script-src 'self'",
-  // Editor.js injects <style> elements: allowed by hash (ADR 0005, src/csp-hashes.ts).
+  // Editor.js injects <style> elements (allowed by hash) and inline style attributes (allowed
+  // for attributes only): ADR 0005, src/csp-hashes.ts.
   STYLE_SRC,
+  STYLE_SRC_ELEM,
+  STYLE_SRC_ATTR,
   `img-src 'self' data: blob: https://res.cloudinary.com ${LOCAL_MEDIA_ORIGIN}`,
   "font-src 'self'",
   "connect-src 'self'",
