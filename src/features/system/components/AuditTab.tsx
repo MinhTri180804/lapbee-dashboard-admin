@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCan } from '@/shared/auth/permissions';
 import { formatDateTime } from '@/shared/lib/format-date';
@@ -35,23 +35,40 @@ export function AuditTab() {
   const names = useUserNames();
   const users = useUserOptions();
   const [open, setOpen] = useState<AuditItem | null>(null);
+  /** The row button that opened the panel; focus goes back to it on close. */
+  const opener = useRef<HTMLButtonElement | null>(null);
 
-  /** Writes the given filters, keeps the rest of the URL, and starts again on page 1. */
+  const closePanel = () => {
+    setOpen(null);
+    opener.current?.focus();
+    opener.current = null;
+  };
+
+  /**
+   * Writes the given filters, keeps the rest of the URL, and starts again on page 1. Date
+   * changes replace the history entry: a browser fires one per typed digit of the year.
+   */
   const filter = (change: AuditFilterChange) => {
-    setSp((prev) => {
-      const next = new URLSearchParams(prev);
-      for (const key of ['actor', 'action', 'from', 'to'] as const) {
-        if (!(key in change)) continue;
-        const value = change[key];
-        if (value) next.set(key, value);
-        else next.delete(key);
-      }
-      next.delete('page');
-      return next;
-    });
+    setOpen(null);
+    const replace = 'from' in change || 'to' in change;
+    setSp(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const key of ['actor', 'action', 'from', 'to'] as const) {
+          if (!(key in change)) continue;
+          const value = change[key];
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        next.delete('page');
+        return next;
+      },
+      { replace },
+    );
   };
 
   const goPage = (page: number) => {
+    setOpen(null);
     setSp((prev) => {
       const next = new URLSearchParams(prev);
       if (page > 1) next.set('page', String(page));
@@ -80,7 +97,8 @@ export function AuditTab() {
           className={styles.open}
           aria-label={`Xem chi tiết: ${auditActionLabel(item.action)}, ${formatDateTime(item.createdAt)}`}
           aria-expanded={open?.id === item.id}
-          onClick={() => {
+          onClick={(e) => {
+            opener.current = e.currentTarget;
             setOpen(item);
           }}
         >
@@ -165,6 +183,7 @@ export function AuditTab() {
     <div className={styles.root}>
       <AuditFilters
         filters={filters}
+        rawDates={{ from: sp.get('from') ?? '', to: sp.get('to') ?? '' }}
         users={users}
         canReadUsers={canReadUsers}
         rangeError={reversed}
@@ -173,14 +192,7 @@ export function AuditTab() {
       <div className={styles.layout} data-open={open ? 'true' : undefined}>
         <div className={styles.main}>{body}</div>
         {open ? (
-          <AuditDetail
-            key={open.id}
-            item={open}
-            actor={actorOf(open, true)}
-            onClose={() => {
-              setOpen(null);
-            }}
-          />
+          <AuditDetail key={open.id} item={open} actor={actorOf(open, true)} onClose={closePanel} />
         ) : null}
       </div>
     </div>

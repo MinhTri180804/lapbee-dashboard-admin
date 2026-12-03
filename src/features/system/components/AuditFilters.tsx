@@ -16,6 +16,11 @@ export type AuditFilterChange = Partial<Pick<Filters, 'actor' | 'action' | 'from
 
 export type AuditFiltersProps = {
   filters: Filters;
+  /**
+   * The date inputs' raw URL values. A year still being typed (0002-12-03) is kept here so the
+   * input does not reset, while `filters` treats it as no filter.
+   */
+  rawDates: { from: string; to: string };
   /** Users for the actor picker; `null` while unavailable. */
   users: UserOption[] | null;
   canReadUsers: boolean;
@@ -26,6 +31,7 @@ export type AuditFiltersProps = {
 /** P5-6: actor, action and a date range. Every value lives in the URL. */
 export function AuditFilters({
   filters,
+  rawDates,
   users,
   canReadUsers,
   rangeError,
@@ -68,7 +74,7 @@ export function AuditFilters({
           className={styles.date}
           type="date"
           label="Từ ngày"
-          value={filters.from ?? ''}
+          value={rawDates.from}
           max={filters.to ?? undefined}
           onChange={(e) => {
             onChange({ from: e.target.value || null });
@@ -78,7 +84,7 @@ export function AuditFilters({
           className={styles.date}
           type="date"
           label="Đến ngày"
-          value={filters.to ?? ''}
+          value={rawDates.to}
           min={filters.from ?? undefined}
           onChange={(e) => {
             onChange({ to: e.target.value || null });

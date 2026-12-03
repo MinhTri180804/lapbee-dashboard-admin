@@ -90,6 +90,9 @@ describe('auditFiltersFromSearch', () => {
         new URLSearchParams('actor=nope&action=evil.thing&from=2026-02-30&to=03.12.2026&page=-1'),
       ),
     ).toEqual({ actor: null, action: null, from: null, to: null, page: 1 });
+    expect(
+      auditFiltersFromSearch(new URLSearchParams('from=0002-12-03&to=0202-12-03')),
+    ).toMatchObject({ from: null, to: null });
   });
 
   it('labels the range', () => {
@@ -234,6 +237,39 @@ describe('AuditTab', () => {
     await user.click(within(panel).getByRole('button', { name: 'Đóng' }));
     expect(screen.queryByRole('complementary')).toBeNull();
   });
+
+  it('ignores a year still being typed and replaces history for date changes', async () => {
+    const captured = auditHandler();
+    usersHandler();
+    const { router } = renderTab();
+    await screen.findAllByText('post #40000000');
+    const input = screen.getByLabelText('Từ ngày');
+    fireEvent.change(input, { target: { value: '0002-12-03' } });
+    expect(input).toHaveValue('0002-12-03');
+    fireEvent.change(input, { target: { value: '2026-12-03' } });
+    await waitFor(() => {
+      expect(last(captured).get('from')).toBe('2026-12-03T00:00:00+07:00');
+    });
+    expect(captured.calls.some((c) => c.get('from')?.startsWith('0002'))).toBe(false);
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(screen.queryByText(RANGE_ERROR)).toBeNull();
+  });
+
+  it('closes the panel on a filter change and returns focus to the row on close', async () => {
+    auditHandler();
+    usersHandler();
+    const user = userEvent.setup();
+    renderTab();
+    const [opener] = await screen.findAllByRole('button', { name: /Xem chi tiết/ });
+    await user.click(opener as HTMLElement);
+    const panel = screen.getByRole('complementary');
+    await user.click(within(panel).getByRole('button', { name: 'Đóng' }));
+    expect(opener).toHaveFocus();
+    await user.click(opener as HTMLElement);
+    expect(screen.getByRole('complementary')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Hành động'), 'post.deleted');
+    expect(screen.queryByRole('complementary')).toBeNull();
+  });
 });
 
 describe('DataTree', () => {
@@ -246,6 +282,13 @@ describe('DataTree', () => {
     expect(screen.queryByText('k3')).toBeNull();
     expect(screen.getByText('…')).toBeInTheDocument();
     expect(screen.queryByText('bottom')).toBeNull();
+  });
+
+  it('caps each object or array at 200 entries', () => {
+    renderWithProviders(<DataTree value={Array.from({ length: 250 }, (_, i) => i)} />);
+    expect(screen.getByText('[199]')).toBeInTheDocument();
+    expect(screen.queryByText('[200]')).toBeNull();
+    expect(screen.getByText('… (+50)')).toBeInTheDocument();
   });
 
   it('renders primitives and empty containers', () => {

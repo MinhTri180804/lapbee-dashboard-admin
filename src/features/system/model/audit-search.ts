@@ -6,15 +6,19 @@ export const AUDIT_PARAMS = ['actor', 'action', 'from', 'to', 'page'] as const;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-/** openapi caps `page`; above it would be a 400, so it clamps and lands on the past-end state. */
+/** Keeps absurd `page` values out of the request; anything this far out lands on the past-end state. */
 const MAX_PAGE = 100000;
 const KNOWN = new Set(AUDIT_ACTIONS.map((a) => a.action));
 
-/** A real calendar date in `YYYY-MM-DD` (2026-02-30 is not). */
+/** Dates before this are a year still being typed (0002, 0020, 0202…), not a filter. */
+const MIN_YEAR = 2000;
+
+/** A real calendar date in `YYYY-MM-DD` from MIN_YEAR on (2026-02-30 and 0002-12-03 are not). */
 export function isIsoDate(value: string): boolean {
   const m = DATE.exec(value);
   if (!m) return false;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (y < MIN_YEAR) return false;
   const date = new Date(Date.UTC(y, mo - 1, d));
   return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
 }

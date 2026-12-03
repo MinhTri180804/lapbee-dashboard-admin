@@ -2,6 +2,8 @@ import styles from './DataTree.module.css';
 
 /** Containers nested deeper than this show "…" instead of their content. */
 export const MAX_DEPTH = 6;
+/** Entries shown per object or array; the rest are counted as "… (+N)". */
+export const MAX_ENTRIES = 200;
 
 type Entry = { key: string; value: unknown };
 
@@ -31,7 +33,7 @@ function Node({ value, depth }: { value: unknown; depth: number }) {
     }
     return (
       <ul className={styles.list}>
-        {entries.map((e) => (
+        {entries.slice(0, MAX_ENTRIES).map((e) => (
           <li key={e.key} className={styles.item}>
             <span className={styles.key}>{e.key}</span>
             <span className={styles.sep} aria-hidden="true">
@@ -40,6 +42,11 @@ function Node({ value, depth }: { value: unknown; depth: number }) {
             <Node value={e.value} depth={depth + 1} />
           </li>
         ))}
+        {entries.length > MAX_ENTRIES ? (
+          <li className={styles.item}>
+            <span className={styles.scalar}>{`… (+${String(entries.length - MAX_ENTRIES)})`}</span>
+          </li>
+        ) : null}
       </ul>
     );
   }
