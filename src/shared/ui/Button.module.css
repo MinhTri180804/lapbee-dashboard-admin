@@ -9,6 +9,7 @@
   font-weight: var(--fw-semibold);
   cursor: pointer;
   white-space: nowrap;
+  text-decoration: none;
   transition:
     background var(--dur-fast) var(--ease-out),
     transform var(--dur-fast) var(--ease-out);

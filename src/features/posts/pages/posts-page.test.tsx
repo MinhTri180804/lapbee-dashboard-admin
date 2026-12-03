@@ -91,8 +91,24 @@ describe('PostsPage', () => {
     if (!draft) throw new Error('no row');
     expect(within(draft).getByText('Bản nháp')).toBeInTheDocument();
     expect(within(draft).getByText('—')).toBeInTheDocument();
-    expect(row).not.toHaveAttribute('role', 'link');
-    expect(within(row).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('opens a post from its row', async () => {
+    servePosts(() => postListFixture([postItem(1), postItem(2)], { total: 2 }));
+    const user = userEvent.setup();
+    const { router } = renderWithProviders(<PostsPage />, {
+      route: '/posts',
+      session: { permissions: ['*'] },
+      routes: [{ path: '/posts/:id', element: <h1>Trang bài</h1> }],
+    });
+    const link = await screen.findByRole('link', { name: 'Bài viết số 2' });
+    expect(link).toHaveAttribute('href', `/posts/${postItem(2).id}`);
+    const row = screen.getByText('Bài viết số 1').closest('tr');
+    if (!row) throw new Error('no row');
+    // A click anywhere on the row opens it, not only on the title link.
+    await user.click(within(row).getByText('20.11.2026'));
+    expect(await screen.findByRole('heading', { name: 'Trang bài' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/posts/${postItem(1).id}`);
   });
 
   it('labels a post without title, category or date', async () => {
@@ -108,12 +124,22 @@ describe('PostsPage', () => {
     expect(screen.getByText('—')).toBeInTheDocument();
   });
 
-  it('disables "Viết bài mới" with the tooltip "Sắp có"', async () => {
+  it('links "Viết bài mới" to /posts/new', async () => {
     servePosts();
     renderPage();
+    expect(screen.getByRole('link', { name: 'Viết bài mới' })).toHaveAttribute(
+      'href',
+      '/posts/new',
+    );
+    await screen.findByText('Bài viết số 1');
+  });
+
+  it('disables "Viết bài mới" without post.create, with a tooltip', async () => {
+    servePosts();
+    renderPage('/posts', ['post.read', 'category.read']);
     const button = screen.getByRole('button', { name: 'Viết bài mới' });
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', 'Sắp có');
+    expect(button).toHaveAttribute('title', 'Bạn không có quyền tạo bài');
     await screen.findByText('Bài viết số 1');
   });
 

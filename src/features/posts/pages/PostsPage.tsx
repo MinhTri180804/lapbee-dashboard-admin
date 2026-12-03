@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight, PenLine } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useCategories } from '@/features/categories';
 import { useCan } from '@/shared/auth/permissions';
-import { Button, IconButton, PageHeader, Spinner } from '@/shared/ui';
+import { Button, buttonClass, IconButton, PageHeader, Spinner } from '@/shared/ui';
 import { PostFilters, type CategoryTag } from '../components/PostFilters';
 import { PostStats } from '../components/PostStats';
 import { PostTable } from '../components/PostTable';
@@ -21,6 +21,7 @@ export function PostsPage() {
   const params = paramsFromSearch(sp);
   const list = usePosts(params);
   const categories = useCategories(useCan('category.read'));
+  const canCreate = useCan('post.create');
 
   const data = list.data;
   const counts = data?.counts;
@@ -111,9 +112,16 @@ export function PostsPage() {
         title="Bài đăng"
         description="Bài viết trên website. Mỗi bài được chấm điểm SEO khi bạn viết."
         actions={
-          <Button variant="primary" icon={PenLine} disabled title="Sắp có">
-            Viết bài mới
-          </Button>
+          canCreate ? (
+            <Link to="/posts/new" className={buttonClass({ variant: 'primary' })}>
+              <PenLine size={16} aria-hidden="true" />
+              Viết bài mới
+            </Link>
+          ) : (
+            <Button variant="primary" icon={PenLine} disabled title="Bạn không có quyền tạo bài">
+              Viết bài mới
+            </Button>
+          )
         }
       />
 

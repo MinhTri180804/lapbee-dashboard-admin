@@ -20,7 +20,7 @@ import { usePublishSite } from '../hooks/use-publish-site';
 import { useRevertSite } from '../hooks/use-revert-site';
 import { useSaveSettings } from '../hooks/use-save-settings';
 import { useSite } from '../hooks/use-site';
-import { useUnsavedGuard } from '../hooks/use-unsaved-guard';
+import { useUnsavedGuard } from '@/shared/form/use-unsaved-guard';
 import { SETTINGS_TAB, settingsPatch, settingsToForm } from '../model/adapters';
 import type { Settings, SettingsForm, SiteDto, SiteTab, SiteView } from '../model/types';
 import styles from './SitePage.module.css';

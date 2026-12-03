@@ -351,4 +351,19 @@ describe('MediaPicker', () => {
     await new Promise((r) => setTimeout(r, 50));
     expect(called).toBe(false);
   });
+
+  it('hides the upload control when allowUpload is false and shows it by default', async () => {
+    server.use(mock.get(`${BASE}/media`, () => HttpResponse.json(mediaListFixture)));
+    const { unmount } = renderWithProviders(
+      <MediaPicker open onClose={vi.fn()} onPick={vi.fn()} allowUpload={false} />,
+      { session: { permissions: UPLOAD } },
+    );
+    await screen.findByAltText('anh-1.jpg');
+    expect(screen.queryByLabelText('Tải ảnh lên')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tải ảnh lên')).not.toBeInTheDocument();
+    unmount();
+    setup(UPLOAD);
+    await screen.findByAltText('anh-1.jpg');
+    expect(screen.getByLabelText('Tải ảnh lên')).toBeInTheDocument();
+  });
 });

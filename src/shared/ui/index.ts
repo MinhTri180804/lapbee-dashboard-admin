@@ -1,6 +1,6 @@
 export { Badge } from './Badge';
 export type { BadgeProps } from './Badge';
-export { Button } from './Button';
+export { Button, buttonClass } from './Button';
 export type { ButtonProps } from './Button';
 export { DataTable } from './DataTable';
 export type { DataTableColumn, DataTableProps } from './DataTable';

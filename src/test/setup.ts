@@ -30,3 +30,18 @@ if (typeof HTMLDialogElement !== 'undefined') {
 
 // jsdom does not implement window.scrollTo (called by the router's <ScrollRestoration>).
 window.scrollTo = () => undefined;
+
+// jsdom does not implement matchMedia (Editor.js reads it for its mobile layout).
+if (typeof window.matchMedia !== 'function') {
+  window.matchMedia = (query: string): MediaQueryList => {
+    const list: Partial<MediaQueryList> = {
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      dispatchEvent: () => false,
+    };
+    return list as MediaQueryList;
+  };
+}

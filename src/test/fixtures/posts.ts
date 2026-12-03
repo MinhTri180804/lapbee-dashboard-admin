@@ -57,3 +57,58 @@ export function postListFixture(
 ): PostList {
   return { items, total, page, perPage, counts: postCountsFixture } satisfies PostList;
 }
+
+type PostDto = Res<'/admin/v1/posts/{id}', 'get', 200>;
+
+const COVER_ID = '00000000-0000-4000-a000-0000000000c1';
+
+/**
+ * `GET /posts/:id` of post `n`: a draft with a header, a paragraph and an image block, and a cover
+ * image; `overrides` change any field.
+ */
+export function postDetail(n: number, overrides: Partial<PostDto> = {}): PostDto {
+  const item = postItem(n, {
+    status: 'draft',
+    publishedAt: null,
+    slugLocked: false,
+    coverMediaId: COVER_ID,
+    cover: {
+      id: COVER_ID,
+      url: 'https://cdn.example/cover.jpg',
+      thumbUrl: 'https://cdn.example/cover-thumb.jpg',
+      width: 1600,
+      height: 900,
+      alt: 'Ảnh bìa',
+    },
+    alt: 'Ảnh bìa',
+  });
+  return {
+    ...item,
+    content: {
+      time: 1764000000000,
+      version: '2.31.0',
+      editorVersion: '2.31.0',
+      blocks: [
+        { id: 'b1', type: 'header', data: { text: 'Mở đầu', level: 2 } },
+        { id: 'b2', type: 'paragraph', data: { text: 'Nội dung <b>chính</b>.' } },
+        {
+          id: 'b3',
+          type: 'image',
+          data: {
+            file: {
+              mediaId: '00000000-0000-4000-a000-0000000000b3',
+              url: 'https://cdn.example/b3.jpg',
+              width: 800,
+              height: 600,
+            },
+            caption: 'Ảnh minh hoạ',
+            withBorder: false,
+            stretched: false,
+            withBackground: false,
+          },
+        },
+      ],
+    },
+    ...overrides,
+  } satisfies PostDto;
+}

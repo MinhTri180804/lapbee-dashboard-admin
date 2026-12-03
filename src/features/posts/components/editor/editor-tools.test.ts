@@ -1,0 +1,415 @@
+import type { BlockAPI, BlockToolConstructorOptions } from '@editorjs/editorjs';
+import EditorJS from '@editorjs/editorjs';
+import { fireEvent, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { validateImageFile } from '@/features/media';
+import type { LocalImage } from '../../model/adapters';
+import type { EditorDoc } from '../../model/blocks';
+import { createEditorConfig, editorTools, TOOL_NAMES, type ImageCallbacks } from './editor-config';
+import { CalloutTool } from './tools/callout-tool';
+import { CodeTool } from './tools/code-tool';
+import { EmbedTool } from './tools/embed-tool';
+import { ImageTool } from './tools/image-tool';
+
+type ToolClass<D extends object, C extends object> = new (
+  options: BlockToolConstructorOptions<D, C>,
+) => { render(): HTMLElement; save(el: HTMLElement): unknown; validate?: (data: never) => boolean };
+
+/** Mounts a tool the way Editor.js does: constructor, then `render()` into the page. */
+function mount<D extends object, C extends object>(
+  Tool: ToolClass<D, C>,
+  data: Partial<D>,
+  config: C = {} as C,
+  readOnly = false,
+) {
+  const block = { dispatchChange: vi.fn() };
+  const tool = new Tool({
+    data: data as D,
+    config,
+    api: {} as BlockToolConstructorOptions['api'],
+    block: block as unknown as BlockAPI,
+    readOnly,
+  });
+  const el = tool.render();
+  document.body.append(el);
+  return { tool, el, block, save: () => tool.save(el), view: within(el) };
+}
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+describe('editor config', () => {
+  const callbacks: ImageCallbacks = {
+    pickFromLibrary: () => Promise.resolve(null),
+    addLocalImage: () => 'x',
+    canUpload: () => true,
+    canPick: () => true,
+  };
+
+  it('enables exactly the 10 block tools the backend accepts', () => {
+    expect(TOOL_NAMES).toEqual([
+      'paragraph',
+      'header',
+      'list',
+      'code',
+      'table',
+      'callout',
+      'quote',
+      'image',
+      'embed',
+      'delimiter',
+    ]);
+    expect(Object.keys(editorTools(callbacks)).sort()).toEqual([...TOOL_NAMES].sort());
+  });
+
+  it('limits headings to levels 2 to 4, default 2', () => {
+    const header = editorTools(callbacks).header;
+    expect(header).toMatchObject({ config: { levels: [2, 3, 4], defaultLevel: 2 } });
+  });
+
+  it('translates the toolbox and the first block placeholder', () => {
+    const holder = document.createElement('div');
+    const config = createEditorConfig({
+      holder,
+      data: { blocks: [] },
+      readOnly: false,
+      callbacks,
+      onChange: () => undefined,
+    });
+    expect(config.placeholder).toBe('Bắt đầu viết…');
+    expect(config.i18n?.messages?.toolNames).toMatchObject({
+      Text: 'Đoạn văn',
+      Heading: 'Tiêu đề',
+      'Unordered List': 'Danh sách',
+      Code: 'Mã',
+      Table: 'Bảng',
+      Callout: 'Chú thích',
+      Quote: 'Trích dẫn',
+      Image: 'Ảnh',
+      Embed: 'Nhúng',
+      Delimiter: 'Đường kẻ',
+    });
+  });
+});
+
+describe('code tool', () => {
+  it('saves { code, language } with plaintext by default', async () => {
+    const { save, view, block } = mount(CodeTool, {});
+    expect(view.getByLabelText('Ngôn ngữ')).toHaveValue('plaintext');
+    await userEvent.type(view.getByLabelText('Mã nguồn'), 'echo 1');
+    expect(block.dispatchChange).toHaveBeenCalled();
+    expect(save()).toEqual({ code: 'echo 1', language: 'plaintext' });
+  });
+
+  it('reloads saved data and changes the language', async () => {
+    const { save, view } = mount(CodeTool, { code: 'a < b && c', language: 'typescript' });
+    expect(view.getByLabelText('Mã nguồn')).toHaveValue('a < b && c');
+    expect(view.getByLabelText('Ngôn ngữ')).toHaveValue('typescript');
+    await userEvent.selectOptions(view.getByLabelText('Ngôn ngữ'), 'bash');
+    expect(save()).toEqual({ code: 'a < b && c', language: 'bash' });
+  });
+
+  it('falls back to plaintext for a language it does not know', () => {
+    const { save } = mount(CodeTool, { code: 'x', language: 'cobol' as never });
+    expect(save()).toEqual({ code: 'x', language: 'plaintext' });
+  });
+});
+
+describe('callout tool', () => {
+  it('saves { variant, title, message } and keeps the title as plain text', async () => {
+    const { save, view } = mount(CalloutTool, {});
+    expect(view.getByLabelText('Loại')).toHaveValue('info');
+    expect(
+      Array.from(view.getByLabelText<HTMLSelectElement>('Loại').options, (o) => o.text),
+    ).toEqual(['Thông tin', 'Mẹo', 'Cảnh báo', 'Nguy hiểm']);
+    await userEvent.selectOptions(view.getByLabelText('Loại'), 'warning');
+    await userEvent.type(view.getByLabelText('Tiêu đề chú thích'), '<b>Lưu ý</b>');
+    view.getByLabelText('Nội dung chú thích').textContent = 'Tắt nguồn trước';
+    expect(save()).toEqual({
+      variant: 'warning',
+      title: '<b>Lưu ý</b>',
+      message: 'Tắt nguồn trước',
+    });
+  });
+
+  it('reloads data, rendering only the allowed inline HTML of the message', () => {
+    const { save, view, el } = mount(CalloutTool, {
+      variant: 'tip',
+      title: 'Mẹo <i>nhỏ</i>',
+      message: 'Dùng <b>khăn</b> <a href="https://lapbee.vn">mềm</a><img src=x onerror="alert(1)">',
+    });
+    expect(view.getByLabelText('Tiêu đề chú thích')).toHaveValue('Mẹo <i>nhỏ</i>');
+    expect(el.querySelector('img')).toBeNull();
+    expect(save()).toEqual({
+      variant: 'tip',
+      title: 'Mẹo <i>nhỏ</i>',
+      message: 'Dùng <b>khăn</b> <a href="https://lapbee.vn">mềm</a>',
+    });
+  });
+});
+
+describe('embed tool', () => {
+  const YT = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+
+  it('recognises a YouTube link and previews it', async () => {
+    const { save, view, tool } = mount(EmbedTool, {});
+    await userEvent.type(view.getByLabelText('Link nhúng'), YT);
+    expect(view.getByTitle('Xem trước nội dung nhúng')).toHaveAttribute(
+      'src',
+      'https://www.youtube.com/embed/dQw4w9WgXcQ',
+    );
+    expect(save()).toEqual({ service: 'youtube', source: YT, caption: '' });
+    expect(tool.validate?.(save() as never)).toBe(true);
+  });
+
+  it('refuses a link of another service', async () => {
+    const { view, save, tool } = mount(EmbedTool, {});
+    await userEvent.type(view.getByLabelText('Link nhúng'), 'https://example.com/video');
+    expect(view.getByRole('alert')).toHaveTextContent(
+      'Chỉ nhận link YouTube, Vimeo, CodePen hoặc CodeSandbox.',
+    );
+    expect(view.queryByTitle('Xem trước nội dung nhúng')).toBeNull();
+    expect(tool.validate?.(save() as never)).toBe(false);
+  });
+
+  it('rebuilds the preview from data read back from the server', () => {
+    const { view, save } = mount(EmbedTool, {
+      service: 'codepen',
+      id: 'lapbee/abc12',
+      source: 'https://codepen.io/lapbee/pen/abc12',
+      embed: 'https://codepen.io/lapbee/embed/abc12?height=300',
+      width: 600,
+      height: 300,
+      caption: 'Ví dụ <b>CSS</b>',
+    });
+    expect(view.getByLabelText('Link nhúng')).toHaveValue('https://codepen.io/lapbee/pen/abc12');
+    expect(view.getByTitle('Xem trước nội dung nhúng').getAttribute('src')).toMatch(
+      /^https:\/\/codepen\.io\/lapbee\/embed\/abc12\?/,
+    );
+    expect(save()).toEqual({
+      service: 'codepen',
+      source: 'https://codepen.io/lapbee/pen/abc12',
+      caption: 'Ví dụ <b>CSS</b>',
+    });
+  });
+});
+
+describe('image tool', () => {
+  function callbacks(over: Partial<ImageCallbacks> = {}): ImageCallbacks {
+    return {
+      pickFromLibrary: vi.fn(() =>
+        Promise.resolve({ mediaId: 'm-1', url: 'https://cdn/a.webp', width: 800, height: 600 }),
+      ),
+      addLocalImage: vi.fn((file: File): LocalImage | string => {
+        const error = validateImageFile(file);
+        return error ?? { key: 'k1', file, previewUrl: 'blob:http://localhost/k1' };
+      }),
+      canUpload: () => true,
+      canPick: () => true,
+      ...over,
+    };
+  }
+
+  const FLAGS = { withBorder: false, stretched: false, withBackground: false };
+
+  it('keeps a file from the computer as a local image', async () => {
+    const cb = callbacks();
+    const { view, save, tool } = mount(ImageTool, {}, cb);
+    expect(view.getByRole('button', { name: 'Tải ảnh từ máy' })).toBeInTheDocument();
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    await userEvent.upload(view.getByLabelText('Tệp ảnh'), file);
+    expect(cb.addLocalImage).toHaveBeenCalledWith(file);
+    expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
+    expect(save()).toEqual({
+      file: { mediaId: 'local:k1', url: 'blob:http://localhost/k1' },
+      caption: '',
+      ...FLAGS,
+    });
+    expect(tool.validate?.(save() as never)).toBe(true);
+  });
+
+  it('shows the error of a file that is too large', () => {
+    const { view, save, tool } = mount(ImageTool, {}, callbacks());
+    const big = new File(['x'], 'big.png', { type: 'image/png' });
+    Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
+    fireEvent.change(view.getByLabelText('Tệp ảnh'), { target: { files: [big] } });
+    expect(view.getByRole('alert')).toHaveTextContent('Ảnh vượt quá 10 MB.');
+    expect(view.queryByRole('img')).toBeNull();
+    expect(tool.validate?.(save() as never)).toBe(false);
+  });
+
+  it('saves the media id of an image chosen from the library', async () => {
+    const cb = callbacks();
+    const { view, save } = mount(ImageTool, {}, cb);
+    await userEvent.click(view.getByRole('button', { name: 'Chọn từ thư viện' }));
+    await waitFor(() => {
+      expect(view.getByRole('img')).toHaveAttribute('src', 'https://cdn/a.webp');
+    });
+    expect(save()).toEqual({
+      file: { mediaId: 'm-1', url: 'https://cdn/a.webp', width: 800, height: 600 },
+      caption: '',
+      ...FLAGS,
+    });
+  });
+
+  it('keeps the current image when the library picker is closed', async () => {
+    const cb = callbacks({ pickFromLibrary: vi.fn(() => Promise.resolve(null)) });
+    const file = { mediaId: 'm-9', url: 'https://cdn/b.webp', width: 10, height: 10 };
+    const { view, save } = mount(ImageTool, { file, caption: '', ...FLAGS }, cb);
+    await userEvent.click(view.getByRole('button', { name: 'Đổi ảnh' }));
+    await userEvent.click(view.getByRole('button', { name: 'Chọn từ thư viện' }));
+    await userEvent.click(view.getByRole('button', { name: 'Huỷ' }));
+    expect(view.getByRole('img')).toHaveAttribute('src', 'https://cdn/b.webp');
+    expect(save()).toMatchObject({ file });
+  });
+
+  it('rebuilds server data and keeps its flags and caption', () => {
+    const data = {
+      file: { mediaId: 'm-2', url: 'https://cdn/c.webp', width: 1600, height: 900 },
+      caption: 'Máy <i>sạch</i>',
+      withBorder: true,
+      stretched: false,
+      withBackground: true,
+    };
+    const { view, save } = mount(ImageTool, data, callbacks());
+    expect(view.getByRole('img')).toHaveAttribute('src', 'https://cdn/c.webp');
+    expect(view.getByRole('button', { name: 'Đổi ảnh' })).toBeInTheDocument();
+    expect(save()).toEqual(data);
+  });
+
+  it('says when the image is gone from the library and offers to choose again', () => {
+    const { view } = mount(
+      ImageTool,
+      { file: { mediaId: 'm-3', url: null }, caption: '', ...FLAGS },
+      callbacks(),
+    );
+    expect(view.getByText('Ảnh không còn trong thư viện.')).toBeInTheDocument();
+    expect(view.getByRole('button', { name: 'Chọn từ thư viện' })).toBeInTheDocument();
+    expect(view.queryByRole('img')).toBeNull();
+  });
+
+  it('loads no image from a url that is not http(s) or blob', () => {
+    const { view } = mount(
+      ImageTool,
+      {
+        file: { mediaId: 'm-4', url: 'javascript:alert(1)', width: 1, height: 1 },
+        caption: '',
+        ...FLAGS,
+      },
+      callbacks(),
+    );
+    expect(view.getByRole('img')).not.toHaveAttribute('src');
+  });
+
+  it('disables the sources the media permissions do not allow, with a tooltip', () => {
+    const { view } = mount(
+      ImageTool,
+      {},
+      callbacks({ canUpload: () => false, canPick: () => false }),
+    );
+    const local = view.getByRole('button', { name: 'Tải ảnh từ máy' });
+    const library = view.getByRole('button', { name: 'Chọn từ thư viện' });
+    expect(local).toBeDisabled();
+    expect(local).toHaveAttribute('title', 'Bạn không có quyền tải ảnh lên');
+    expect(library).toBeDisabled();
+    expect(library).toHaveAttribute('title', 'Bạn không có quyền xem thư viện ảnh');
+  });
+
+  it('enables both sources when allowed', () => {
+    const { view } = mount(ImageTool, {}, callbacks());
+    for (const name of ['Tải ảnh từ máy', 'Chọn từ thư viện']) {
+      const el = view.getByRole('button', { name });
+      expect(el).toBeEnabled();
+      expect(el).not.toHaveAttribute('title');
+    }
+  });
+
+  it('shows no buttons when read-only', () => {
+    const data = {
+      file: { mediaId: 'm-2', url: 'https://cdn/c.webp', width: 1, height: 1 },
+      caption: '',
+      ...FLAGS,
+    };
+    const { view } = mount(ImageTool, data, callbacks(), true);
+    expect(view.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('tools inside Editor.js', () => {
+  it('round-trips every block type without escaping raw text fields', async () => {
+    const doc: EditorDoc = {
+      blocks: [
+        { id: 'p1', type: 'paragraph', data: { text: 'Mở <b>đầu</b>' } },
+        { id: 'h1', type: 'header', data: { text: 'Tiêu đề', level: 3 } },
+        {
+          id: 'l1',
+          type: 'list',
+          data: { style: 'unordered', items: [{ content: 'Một', meta: {}, items: [] }] },
+        },
+        { id: 'c1', type: 'code', data: { code: 'if (a < b && c) {}', language: 'javascript' } },
+        { id: 't1', type: 'table', data: { withHeadings: false, content: [['a', 'b']] } },
+        {
+          id: 'k1',
+          type: 'callout',
+          data: { variant: 'danger', title: 'A & <b>', message: 'Cẩn <i>thận</i>' },
+        },
+        { id: 'q1', type: 'quote', data: { text: 'Trích', caption: 'Ai đó' } },
+        {
+          id: 'i1',
+          type: 'image',
+          data: {
+            file: { mediaId: 'm-1', url: 'https://cdn/a.webp', width: 8, height: 6 },
+            caption: '',
+            withBorder: false,
+            stretched: false,
+            withBackground: false,
+          },
+        },
+        {
+          id: 'e1',
+          type: 'embed',
+          data: {
+            service: 'youtube',
+            source: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1',
+            caption: '',
+          },
+        },
+        { id: 'd1', type: 'delimiter', data: {} },
+      ],
+    };
+    const holder = document.createElement('div');
+    document.body.append(holder);
+    const editor = new EditorJS(
+      createEditorConfig({
+        holder,
+        data: doc,
+        readOnly: false,
+        callbacks: {
+          pickFromLibrary: () => Promise.resolve(null),
+          addLocalImage: () => 'x',
+          canUpload: () => true,
+          canPick: () => true,
+        },
+        onChange: () => undefined,
+      }),
+    );
+    await editor.isReady;
+    const saved = await editor.save();
+    const byId = new Map(saved.blocks.map((b) => [b.id, b.data as unknown]));
+    expect(saved.blocks.map((b) => b.type)).toEqual(doc.blocks.map((b) => b.type));
+    expect(byId.get('c1')).toEqual({ code: 'if (a < b && c) {}', language: 'javascript' });
+    expect(byId.get('k1')).toEqual({
+      variant: 'danger',
+      title: 'A & <b>',
+      message: 'Cẩn <i>thận</i>',
+    });
+    expect(byId.get('e1')).toEqual({
+      service: 'youtube',
+      source: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1',
+      caption: '',
+    });
+    expect(byId.get('i1')).toEqual(doc.blocks[7]?.data);
+    editor.destroy();
+  });
+});

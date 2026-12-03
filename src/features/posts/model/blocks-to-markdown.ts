@@ -1,5 +1,5 @@
 import type { Block, ListData, ListItem, TableData } from './blocks';
-import { inlineToMarkdown as md } from './inline-html';
+import { markdownHref, inlineToMarkdown as md } from './inline-html';
 
 /** Inline markdown on one line: a `<br>` would end a header or a list item early. */
 function oneLine(html: string): string {
@@ -31,7 +31,11 @@ function tableRow(cells: string[]): string {
 function table({ withHeadings, content }: TableData): string {
   const width = Math.max(0, ...content.map((row) => row.length));
   const pad = (row: string[]) =>
-    Array.from({ length: width }, (_, i) => md(row[i] ?? '').replace(/\n/g, ' '));
+    Array.from({ length: width }, (_, i) =>
+      md(row[i] ?? '')
+        .replace(/\n/g, ' ')
+        .replace(/\|/g, '\\|'),
+    );
   const [first = [], ...rest] = content;
   const head = withHeadings ? pad(first) : pad([]);
   const body = withHeadings ? rest : content;
@@ -73,10 +77,11 @@ function blockToMarkdown(block: Block): string {
       return caption === '' ? text : `${text}\n${quoted(`— ${caption}`)}`;
     }
     case 'image':
-      return `![${md(block.data.caption)}](${block.data.file.url ?? ''})`;
+      // A local image (not uploaded yet) has its `blob:` preview url, read like any other.
+      return `![${md(block.data.caption)}](${markdownHref(block.data.file.url ?? '')})`;
     case 'embed': {
       const caption = md(block.data.caption);
-      return `[${caption === '' ? block.data.service : caption}](${block.data.source})`;
+      return `[${caption === '' ? block.data.service : caption}](${markdownHref(block.data.source)})`;
     }
     case 'delimiter':
       return '---';

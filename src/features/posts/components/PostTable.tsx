@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { formatDate } from '@/shared/lib/format-date';
 import { Badge } from '@/shared/ui';
 import { STATUS_LABEL, type PostListItem } from '../model/adapters';
@@ -10,8 +11,12 @@ export type PostTableProps = {
   empty: ReactNode;
 };
 
-/** P4-5: four columns, no SEO (D4). Rows open nothing yet (P4-6, wired in 4b). */
+/**
+ * P4-5: four columns, no SEO (D4). A row opens its post (P4b-11): the title is the link (for the
+ * keyboard and screen readers), and a click anywhere else on the row follows it too.
+ */
 export function PostTable({ posts, empty }: PostTableProps) {
+  const navigate = useNavigate();
   return (
     <div className={styles.wrap}>
       <table className={styles.table} aria-label="Danh sách bài viết">
@@ -40,12 +45,20 @@ export function PostTable({ posts, empty }: PostTableProps) {
             </tr>
           ) : (
             posts.map((post) => (
-              <tr key={post.id} className={styles.row}>
+              <tr
+                key={post.id}
+                className={styles.row}
+                onClick={(e) => {
+                  // The link handles its own clicks (and modified ones: a new tab).
+                  if ((e.target as Element).closest('a')) return;
+                  void navigate(`/posts/${post.id}`);
+                }}
+              >
                 <td className={styles.td}>
                   <div className={styles.post}>
-                    <span className={styles.title}>
+                    <Link to={`/posts/${post.id}`} className={styles.title}>
                       {post.title.trim() || 'Bài chưa có tiêu đề'}
-                    </span>
+                    </Link>
                     {post.effectiveExcerpt ? (
                       <span className={styles.excerpt}>{post.effectiveExcerpt}</span>
                     ) : null}
