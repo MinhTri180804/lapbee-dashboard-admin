@@ -8,6 +8,7 @@ import { CategoriesPage } from '@/features/categories';
 import { MediaLibraryPage } from '@/features/media';
 import { LazyPostEditorPage, PostsPage } from '@/features/posts';
 import { isItemKind, SiteHistoryPage, SiteItemPage, SitePage } from '@/features/site';
+import { SystemPage } from '@/features/system';
 import { Shell } from './layout/Shell';
 import { firstAllowedPath } from './nav';
 import { ComingSoonPage } from './pages/ComingSoonPage';
@@ -71,7 +72,7 @@ export const routes: RouteObject[] = [
             path: '/system',
             element: guarded(
               ['system.read', 'system.manage_tokens', 'audit.read'],
-              <ComingSoonPage title="Hệ thống" />,
+              <SystemPage />,
               'any',
             ),
           },

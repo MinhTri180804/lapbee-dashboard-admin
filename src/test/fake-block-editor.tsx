@@ -167,9 +167,9 @@ export function BlockEditor({
         type="button"
         disabled={readOnly}
         onClick={() => {
-          // Typed and deleted within the debounce: the saved doc did not change.
+          // Typed and deleted within the debounce: the saved doc did not change. The test settles
+          // it with "Lưu tự động xong (giả)", so no real timer races its assertions.
           onTouched?.();
-          setTimeout(() => onSettled?.(), 10);
         }}
       >
         Gõ rồi xoá (giả)

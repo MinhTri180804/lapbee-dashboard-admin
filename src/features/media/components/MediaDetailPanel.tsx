@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Trash2, X } from 'lucide-react';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { isProblem } from '@/shared/api/errors';
@@ -18,6 +18,7 @@ import {
   Spinner,
   TextArea,
   TextField,
+  useNarrowPanel,
   useToast,
 } from '@/shared/ui';
 import { useFolders } from '../hooks/use-folders';
@@ -36,9 +37,6 @@ const ALT_MAX = 300;
 /** The value of the "Gốc thư viện" option (`folderId: null`). */
 const ROOT = '';
 
-/** Below this width the panel is a dialog instead of the third column. */
-const NARROW_QUERY = '(max-width: 1199px)';
-
 const schema = z.object({
   name: z
     .string()
@@ -51,24 +49,6 @@ type Values = z.infer<typeof schema>;
 
 function toValues(dto: { name: string; alt: string }): Values {
   return { name: dto.name, alt: dto.alt };
-}
-
-function subscribeNarrow(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== 'function') return () => undefined;
-  const mq = window.matchMedia(NARROW_QUERY);
-  mq.addEventListener('change', onChange);
-  return () => {
-    mq.removeEventListener('change', onChange);
-  };
-}
-
-function isNarrow(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
-}
-
-/** True on screens too narrow for the third column (the panel then opens as a dialog). */
-export function useNarrowPanel(): boolean {
-  return useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
 }
 
 /** "Gốc thư viện", then every folder by its full path, depth first. */
