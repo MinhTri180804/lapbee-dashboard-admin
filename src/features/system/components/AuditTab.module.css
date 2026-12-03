@@ -1,0 +1,87 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+@media (min-width: 1200px) {
+  .layout[data-open] {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  }
+}
+.main {
+  min-width: 0;
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  transition: opacity 0.15s;
+}
+.list[data-stale] {
+  opacity: 0.6;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+}
+.pager {
+  display: flex;
+  gap: var(--space-2);
+}
+.failed {
+  margin: 0;
+  color: var(--danger);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-13);
+}
+.action {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.raw {
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--fg-3);
+}
+/* The time is a button that covers the whole row, so a click anywhere on it opens the panel. */
+.open {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.open:focus-visible {
+  outline: none;
+}
+.open:focus-visible::after {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+:global(tr):has(.open) {
+  position: relative;
+  cursor: pointer;
+}
+:global(tr):has(.open[aria-expanded='true']) td {
+  background: var(--surface-sunken);
+}
