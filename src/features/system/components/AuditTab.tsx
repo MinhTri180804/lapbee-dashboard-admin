@@ -3,17 +3,13 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCan } from '@/shared/auth/permissions';
 import { formatDateTime } from '@/shared/lib/format-date';
+import { lastPage, rangeLabel } from '@/shared/lib/pagination';
 import { DataTable, IconButton, Spinner, type DataTableColumn } from '@/shared/ui';
 import { useUserNames, useUserOptions } from '@/shared/users';
 import { useAuditLogs } from '../hooks/use-audit-logs';
-import type { AuditItem } from '../index';
+import { AUDIT_PER_PAGE, type AuditItem } from '../model/adapters';
 import { auditActionLabel } from '../model/audit-actions';
-import {
-  auditFiltersFromSearch,
-  auditLastPage,
-  auditRangeLabel,
-  isReversedRange,
-} from '../model/audit-search';
+import { auditFiltersFromSearch, isReversedRange } from '../model/audit-search';
 import { AuditDetail } from './AuditDetail';
 import { AuditFilters, type AuditFilterChange } from './AuditFilters';
 import styles from './AuditTab.module.css';
@@ -28,10 +24,10 @@ const SHORT_ID = 8;
  */
 export function AuditTab() {
   const [sp, setSp] = useSearchParams();
-  const filters = auditFiltersFromSearch(sp);
+  const canReadUsers = useCan('user.read');
+  const filters = auditFiltersFromSearch(sp, { canReadUsers });
   const reversed = isReversedRange(filters);
   const list = useAuditLogs(filters, !reversed);
-  const canReadUsers = useCan('user.read');
   const names = useUserNames();
   const users = useUserOptions();
   const [open, setOpen] = useState<AuditItem | null>(null);
@@ -131,7 +127,7 @@ export function AuditTab() {
   ];
 
   const data = list.data;
-  const pages = data ? auditLastPage(data.total) : 1;
+  const pages = data ? lastPage(data.total, AUDIT_PER_PAGE) : 1;
   const pastEnd = data !== undefined && data.total > 0 && filters.page > pages;
 
   let body: ReactNode;
@@ -155,7 +151,9 @@ export function AuditTab() {
           empty={pastEnd ? 'Không có hoạt động ở trang này.' : 'Không có hoạt động nào phù hợp.'}
         />
         <div className={styles.footer}>
-          <span className="lb-label">{auditRangeLabel(filters.page, data.total)}</span>
+          <span className="lb-label">
+            {rangeLabel(filters.page, data.total, AUDIT_PER_PAGE, 'mục')}
+          </span>
           <div className={styles.pager}>
             <IconButton
               icon={ChevronLeft}

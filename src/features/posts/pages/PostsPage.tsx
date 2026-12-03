@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useCategories } from '@/features/categories';
 import { useCan } from '@/shared/auth/permissions';
+import { lastPage, rangeLabel } from '@/shared/lib/pagination';
 import { Button, buttonClass, IconButton, PageHeader, Spinner } from '@/shared/ui';
 import { PostFilters, type CategoryTag } from '../components/PostFilters';
 import { PostStats } from '../components/PostStats';
 import { PostTable } from '../components/PostTable';
 import { usePosts } from '../hooks/use-posts';
-import { lastPage, paramsFromSearch, rangeLabel, type PostStatus } from '../model/adapters';
+import { paramsFromSearch, POSTS_PER_PAGE, type PostStatus } from '../model/adapters';
 import styles from './PostsPage.module.css';
 
 const DEBOUNCE_MS = 300;
@@ -84,7 +85,7 @@ export function PostsPage() {
   }, [search, params.q]);
 
   const filtered = params.cat !== null || params.status !== null || params.q !== '';
-  const pages = data ? lastPage(data.total) : 1;
+  const pages = data ? lastPage(data.total, POSTS_PER_PAGE) : 1;
   const pastEnd = data !== undefined && data.total > 0 && params.page > pages;
   const empty = pastEnd ? (
     <div className={styles.emptyBody}>
@@ -155,7 +156,9 @@ export function PostsPage() {
           <>
             <PostTable posts={pastEnd ? [] : data.items} empty={empty} />
             <div className={styles.footer}>
-              <span className="lb-label">{rangeLabel(params.page, data.total)}</span>
+              <span className="lb-label">
+                {rangeLabel(params.page, data.total, POSTS_PER_PAGE, 'bài')}
+              </span>
               <div className={styles.pager}>
                 <IconButton
                   icon={ChevronLeft}

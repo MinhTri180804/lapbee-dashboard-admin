@@ -5,5 +5,5 @@ export type {
   FailureItem,
   FailurePage,
   NewToken,
-} from './api/repo';
+} from './model/adapters';
 export { SystemPage } from './pages/SystemPage';

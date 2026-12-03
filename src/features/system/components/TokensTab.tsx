@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { formatDate, formatDateTime } from '@/shared/lib/format-date';
 import {
   Button,
@@ -12,7 +12,7 @@ import {
 import { useCreateToken, useRevokeToken, useTokens } from '../hooks/use-tokens';
 import { activeTokenCount, MAX_ACTIVE_TOKENS } from '../model/adapters';
 import { TOKEN_LIMIT_MESSAGE } from '../model/copy';
-import type { ApiToken } from '../index';
+import type { ApiToken } from '../model/adapters';
 import { CreateTokenDialog } from './CreateTokenDialog';
 import { NewTokenDialog } from './NewTokenDialog';
 import styles from './TokensTab.module.css';
@@ -32,12 +32,21 @@ export function TokensTab() {
   /** The one-time token value: held here and nowhere else. */
   const [newToken, setNewToken] = useState<string | null>(null);
   const [revoking, setRevoking] = useState<ApiToken | null>(null);
+  /** Set while a create request is in flight, so a second Enter cannot send another one. */
+  const submitting = useRef(false);
 
   const rows = useMemo(() => (data ? sortTokens(data) : []), [data]);
   const atLimit = data !== undefined && activeTokenCount(data) >= MAX_ACTIVE_TOKENS;
 
   const submitCreate = async (name: string) => {
-    const created = await create.mutateAsync(name);
+    if (submitting.current) return;
+    submitting.current = true;
+    let created;
+    try {
+      created = await create.mutateAsync(name);
+    } finally {
+      submitting.current = false;
+    }
     setCreating(false);
     setNewToken(created.token);
     toast.show({ kind: 'success', title: 'Đã tạo token' });

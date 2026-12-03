@@ -1,10 +1,10 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { formatDateTime } from '@/shared/lib/format-date';
+import { lastPage, rangeLabel } from '@/shared/lib/pagination';
 import { Badge, Button, DataTable, IconButton, Spinner, type DataTableColumn } from '@/shared/ui';
 import { useDeliveryFailures } from '../hooks/use-delivery-failures';
-import type { FailureItem } from '../index';
-import { auditLastPage, auditRangeLabel } from '../model/audit-search';
+import { FAILURES_PER_PAGE, type FailureItem } from '../model/adapters';
 import styles from './WebhooksTab.module.css';
 
 /** The page param is `wpage`, so it never collides with the audit tab's `page`. */
@@ -72,7 +72,7 @@ export function WebhooksTab() {
     });
   };
 
-  const pages = data ? auditLastPage(data.total) : 1;
+  const pages = data ? lastPage(data.total, FAILURES_PER_PAGE) : 1;
   const pastEnd = data !== undefined && data.total > 0 && page > pages;
 
   return (
@@ -110,7 +110,9 @@ export function WebhooksTab() {
             empty="Không có lần gửi nào bị lỗi."
           />
           <div className={styles.footer}>
-            <span className="lb-label">{auditRangeLabel(page, data.total)}</span>
+            <span className="lb-label">
+              {rangeLabel(page, data.total, FAILURES_PER_PAGE, 'mục')}
+            </span>
             <div className={styles.pager}>
               <IconButton
                 icon={ChevronLeft}

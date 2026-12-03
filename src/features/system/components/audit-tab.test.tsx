@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { auditItem, auditPageFixture } from '@/test/fixtures/system';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
-import type { AuditItem } from '../index';
-import { auditFiltersFromSearch, auditRangeLabel } from '../model/audit-search';
+import type { AuditItem } from '../model/adapters';
+import { auditFiltersFromSearch } from '../model/audit-search';
 import { AuditTab } from './AuditTab';
 import { DataTree } from './DataTree';
 
@@ -77,6 +77,7 @@ describe('auditFiltersFromSearch', () => {
         new URLSearchParams(
           `actor=${ACTOR}&action=post.published&from=2026-12-01&to=2026-12-03&page=2`,
         ),
+        { canReadUsers: true },
       ),
     ).toEqual({
       actor: ACTOR,
@@ -88,18 +89,22 @@ describe('auditFiltersFromSearch', () => {
     expect(
       auditFiltersFromSearch(
         new URLSearchParams('actor=nope&action=evil.thing&from=2026-02-30&to=03.12.2026&page=-1'),
+        { canReadUsers: true },
       ),
     ).toEqual({ actor: null, action: null, from: null, to: null, page: 1 });
     expect(
-      auditFiltersFromSearch(new URLSearchParams('from=0002-12-03&to=0202-12-03')),
+      auditFiltersFromSearch(new URLSearchParams('from=0002-12-03&to=0202-12-03'), {
+        canReadUsers: true,
+      }),
     ).toMatchObject({ from: null, to: null });
   });
 
-  it('labels the range', () => {
-    expect(auditRangeLabel(1, 0)).toBe('0 mục');
-    expect(auditRangeLabel(2, 45)).toBe('Hiển thị 21–40 trên 45 mục');
-    expect(auditRangeLabel(3, 45)).toBe('Hiển thị 41–45 trên 45 mục');
-    expect(auditRangeLabel(9, 45)).toBe('45 mục');
+  it('ignores the actor without user.read, since the disabled picker could not clear it', () => {
+    expect(
+      auditFiltersFromSearch(new URLSearchParams(`actor=${ACTOR}&action=post.published`), {
+        canReadUsers: false,
+      }),
+    ).toMatchObject({ actor: null, action: 'post.published' });
   });
 });
 
@@ -207,6 +212,17 @@ describe('AuditTab', () => {
     const rows = (await screen.findAllByRole('row')).slice(1);
     expect(within(rows[0] as HTMLElement).getByText('30000000')).toBeInTheDocument();
     expect(within(rows[1] as HTMLElement).getByText('Hệ thống')).toBeInTheDocument();
+  });
+
+  it('without user.read does not send an actor from the URL', async () => {
+    const captured = auditHandler();
+    renderTab(`/system?tab=audit&actor=${ACTOR}`, ['audit.read']);
+    await screen.findAllByRole('row');
+    await waitFor(() => {
+      expect(captured.calls.length).toBeGreaterThan(0);
+    });
+    expect(captured.calls.every((c) => !c.has('actor'))).toBe(true);
+    expect(screen.getByLabelText('Người thực hiện')).toHaveValue('');
   });
 
   it('opens the detail panel with the data as plain text', async () => {

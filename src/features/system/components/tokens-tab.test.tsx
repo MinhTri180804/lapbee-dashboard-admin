@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http as mock, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
@@ -242,5 +242,60 @@ describe('TokensTab', () => {
     expect(await screen.findByText('Đã thu hồi token')).toBeInTheDocument();
     expect(deleted).toEqual([tokenFixtures[0]?.id]);
     expect(await screen.findByText('Đã thu hồi 03.12.2026')).toBeInTheDocument();
+  });
+  it('reloads the list when the token was already revoked elsewhere (404)', async () => {
+    let gets = 0;
+    server.use(
+      mock.get(`${BASE}/api-tokens`, () => {
+        gets += 1;
+        return HttpResponse.json(
+          gets === 1
+            ? tokenFixtures.slice(0, 2)
+            : [{ ...tokenFixtures[0], revokedAt: '2026-12-03T03:00:00.000Z' }, tokenFixtures[1]],
+        );
+      }),
+      mock.delete(`${BASE}/api-tokens/:id`, () => problem(404, 'NOT_FOUND')),
+    );
+    const user = userEvent.setup();
+    renderTab();
+    await user.click(await screen.findByRole('button', { name: 'Thu hồi Landing production' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Thu hồi token Landing production?',
+    });
+    await user.click(within(dialog).getByRole('button', { name: 'Thu hồi' }));
+    expect(await screen.findByText('Đã thu hồi 03.12.2026')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Thu hồi Landing production' })).toBeNull();
+  });
+
+  it('sends one request when the name is submitted twice while creating', async () => {
+    let posts = 0;
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    server.use(
+      listHandler([]),
+      mock.post(`${BASE}/api-tokens`, async () => {
+        posts += 1;
+        await held;
+        return HttpResponse.json({ id: 'new-id', token: SECRET }, { status: 201 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderTab();
+    await user.click(await screen.findByRole('button', { name: 'Tạo token' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Tạo token' });
+    await user.type(within(dialog).getByLabelText('Tên token'), 'landing-dev');
+    const form = dialog.querySelector('form') as HTMLFormElement;
+    fireEvent.submit(form);
+    await waitFor(() => {
+      expect(posts).toBe(1);
+    });
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    release();
+    expect(await screen.findByDisplayValue(SECRET)).toBeInTheDocument();
+    expect(posts).toBe(1);
   });
 });

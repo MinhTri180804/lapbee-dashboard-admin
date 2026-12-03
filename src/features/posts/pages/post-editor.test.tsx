@@ -194,9 +194,8 @@ describe('PostEditorPage', () => {
     await loaded();
     await user.click(screen.getByRole('button', { name: 'Gõ rồi xoá (giả)' }));
     expect(screen.getByText('Có thay đổi chưa lưu')).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
-    });
+    await user.click(screen.getByRole('button', { name: 'Lưu tự động xong (giả)' }));
+    expect(screen.queryByText('Có thay đổi chưa lưu')).not.toBeInTheDocument();
   });
 
   it('stays dirty while an edit newer than the save is pending', async () => {

@@ -33,12 +33,16 @@ export function useCreateToken(): UseMutationResult<NewToken, Error, string> {
   });
 }
 
+/**
+ * Reloads the list on any outcome: a 404 means the token was already revoked elsewhere, and the
+ * row on screen is stale.
+ */
 export function useRevokeToken(): UseMutationResult<void, Error, string> {
   const qc = useQueryClient();
   return useMutation({
     meta: { invalidates: [systemKeys.tokens] },
     mutationFn: (id: string) => systemRepo.tokens.revoke(id),
-    onSuccess: () => {
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: systemKeys.tokens });
     },
   });

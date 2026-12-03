@@ -1,31 +1,11 @@
 import { X } from 'lucide-react';
-import { useSyncExternalStore, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { formatDateTime } from '@/shared/lib/format-date';
-import { Dialog, IconButton } from '@/shared/ui';
-import type { AuditItem } from '../index';
+import { Dialog, IconButton, useNarrowPanel } from '@/shared/ui';
+import type { AuditItem } from '../model/adapters';
 import { auditActionLabel } from '../model/audit-actions';
 import styles from './AuditDetail.module.css';
 import { DataTree } from './DataTree';
-
-/** Below this width the panel is a dialog instead of a column next to the table. */
-const NARROW_QUERY = '(max-width: 1199px)';
-
-function subscribeNarrow(onChange: () => void): () => void {
-  if (typeof window.matchMedia !== 'function') return () => undefined;
-  const mq = window.matchMedia(NARROW_QUERY);
-  mq.addEventListener('change', onChange);
-  return () => {
-    mq.removeEventListener('change', onChange);
-  };
-}
-
-function isNarrow(): boolean {
-  return typeof window.matchMedia === 'function' && window.matchMedia(NARROW_QUERY).matches;
-}
-
-function useNarrowPanel(): boolean {
-  return useSyncExternalStore(subscribeNarrow, isNarrow, () => false);
-}
 
 export type AuditDetailProps = {
   item: AuditItem;

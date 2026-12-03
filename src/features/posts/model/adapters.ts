@@ -59,19 +59,6 @@ export function toPostQuery({ cat, status, q, page }: PostListParams): PostQuery
   };
 }
 
-export function lastPage(total: number): number {
-  return Math.max(1, Math.ceil(total / POSTS_PER_PAGE));
-}
-
-/** "Hiển thị 9–16 trên 20 bài"; "0 bài" when nothing matches; "{total} bài" past the last page. */
-export function rangeLabel(page: number, total: number): string {
-  if (total === 0) return '0 bài';
-  const from = (page - 1) * POSTS_PER_PAGE + 1;
-  if (from > total) return `${String(total)} bài`;
-  const to = Math.min(page * POSTS_PER_PAGE, total);
-  return `Hiển thị ${String(from)}–${String(to)} trên ${String(total)} bài`;
-}
-
 /**
  * The cover image: from the library, picked from the computer (not uploaded yet, P4b-13), gone from
  * the library, or none.

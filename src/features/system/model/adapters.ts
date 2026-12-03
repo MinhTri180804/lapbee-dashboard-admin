@@ -1,5 +1,14 @@
 import type { ApiToken, AuditQuery } from '../api/repo';
 
+export type {
+  ApiToken,
+  AuditItem,
+  AuditPage,
+  FailureItem,
+  FailurePage,
+  NewToken,
+} from '../api/repo';
+
 export const systemKeys = {
   all: ['system'] as const,
   tokens: ['system', 'tokens'] as const,

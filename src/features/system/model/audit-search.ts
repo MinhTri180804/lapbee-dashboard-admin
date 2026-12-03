@@ -1,4 +1,4 @@
-import { AUDIT_PER_PAGE, type AuditFilters } from './adapters';
+import type { AuditFilters } from './adapters';
 import { AUDIT_ACTIONS } from './audit-actions';
 
 /** The URL params the audit tab owns; `tab` and anything else in the URL are left alone. */
@@ -23,15 +23,22 @@ export function isIsoDate(value: string): boolean {
   return date.getUTCFullYear() === y && date.getUTCMonth() === mo - 1 && date.getUTCDate() === d;
 }
 
-/** Reads the URL; values the API would reject (not a uuid, unknown action, bad date or page) are dropped. */
-export function auditFiltersFromSearch(sp: URLSearchParams): AuditFilters {
+/**
+ * Reads the URL; values the API would reject (not a uuid, unknown action, bad date or page) are
+ * dropped. Without `user.read` the actor picker is disabled and could not clear an actor, so one
+ * from the URL is ignored.
+ */
+export function auditFiltersFromSearch(
+  sp: URLSearchParams,
+  { canReadUsers }: { canReadUsers: boolean },
+): AuditFilters {
   const actor = sp.get('actor') ?? '';
   const action = sp.get('action') ?? '';
   const from = sp.get('from') ?? '';
   const to = sp.get('to') ?? '';
   const page = Number(sp.get('page') ?? '1');
   return {
-    actor: UUID.test(actor) ? actor : null,
+    actor: canReadUsers && UUID.test(actor) ? actor : null,
     action: KNOWN.has(action) ? action : null,
     from: isIsoDate(from) ? from : null,
     to: isIsoDate(to) ? to : null,
@@ -42,17 +49,4 @@ export function auditFiltersFromSearch(sp: URLSearchParams): AuditFilters {
 /** `Từ ngày` after `Đến ngày`; such a range is never sent. */
 export function isReversedRange(f: AuditFilters): boolean {
   return f.from !== null && f.to !== null && f.from > f.to;
-}
-
-export function auditLastPage(total: number): number {
-  return Math.max(1, Math.ceil(total / AUDIT_PER_PAGE));
-}
-
-/** "Hiển thị 21–40 trên 45 mục"; "0 mục" when nothing matches; "{total} mục" past the last page. */
-export function auditRangeLabel(page: number, total: number): string {
-  if (total === 0) return '0 mục';
-  const from = (page - 1) * AUDIT_PER_PAGE + 1;
-  if (from > total) return `${String(total)} mục`;
-  const to = Math.min(page * AUDIT_PER_PAGE, total);
-  return `Hiển thị ${String(from)}–${String(to)} trên ${String(total)} mục`;
 }
