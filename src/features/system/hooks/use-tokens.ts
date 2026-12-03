@@ -24,6 +24,8 @@ export function useCreateToken(): UseMutationResult<NewToken, Error, string> {
   const qc = useQueryClient();
   return useMutation({
     meta: { invalidates: [systemKeys.tokens], handlesErrors: true },
+    // Drop the mutation (and its `data`, the token) as soon as it has no observers.
+    gcTime: 0,
     mutationFn: (name: string) => systemRepo.tokens.create(name),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: systemKeys.tokens });

@@ -32,7 +32,7 @@ describe('token hooks', () => {
     expect(result.current.data).toHaveLength(3);
   });
 
-  it('useCreateToken posts { name }, returns the token and never caches it', async () => {
+  it('useCreateToken posts { name }, returns the token and never caches it in queries or mutations', async () => {
     const bodies: unknown[] = [];
     let listCalls = 0;
     server.use(
@@ -46,9 +46,10 @@ describe('token hooks', () => {
       }),
     );
     const qc = createQueryClient();
-    const { result } = renderHook(() => ({ list: useTokens(), create: useCreateToken() }), {
-      wrapper: createWrapper(qc),
-    });
+    const { result, unmount } = renderHook(
+      () => ({ list: useTokens(), create: useCreateToken() }),
+      { wrapper: createWrapper(qc) },
+    );
     await waitFor(() => {
       expect(result.current.list.isSuccess).toBe(true);
     });
@@ -60,6 +61,15 @@ describe('token hooks', () => {
     expect(created?.token).toBe(SECRET);
     await waitFor(() => {
       expect(listCalls).toBe(2);
+    });
+    unmount();
+    await waitFor(() => {
+      expect(
+        qc
+          .getMutationCache()
+          .getAll()
+          .some((m) => JSON.stringify(m.state.data ?? null).includes(SECRET)),
+      ).toBe(false);
     });
     for (const query of qc.getQueryCache().getAll()) {
       expect(JSON.stringify(query.state.data ?? null)).not.toContain(SECRET);
@@ -83,6 +93,17 @@ describe('token hooks', () => {
     });
     await act(() => result.current.mutateAsync('x').catch(() => undefined));
     expect(toast).not.toHaveBeenCalled();
+  });
+
+  it('positive control: a mutation without handlesErrors does toast on the same failure', async () => {
+    server.use(mock.delete(`${BASE}/api-tokens/:id`, () => problem(409, 'API_TOKEN_LIMIT')));
+    const toast = vi.fn();
+    offs.push(on('toast', toast));
+    const { result } = renderHook(() => useRevokeToken(), {
+      wrapper: createWrapper(createQueryClient()),
+    });
+    await act(() => result.current.mutateAsync('t').catch(() => undefined));
+    expect(toast).toHaveBeenCalled();
   });
 
   it('useRevokeToken sends DELETE /api-tokens/:id and reloads the list', async () => {
