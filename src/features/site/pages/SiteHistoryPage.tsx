@@ -16,7 +16,7 @@ import { NO_RESTORE_TITLE } from '../components/labels';
 import { usePublications } from '../hooks/use-publications';
 import { useRestorePublication } from '../hooks/use-restore-publication';
 import { useSite } from '../hooks/use-site';
-import { useUserNames } from '../hooks/use-user-names';
+import { useUserNames } from '@/shared/users';
 import styles from './SiteHistoryPage.module.css';
 
 type PublicationDto = NonNullable<ReturnType<typeof usePublications>['data']>['items'][number];
