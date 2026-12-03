@@ -301,14 +301,37 @@ Danh sách, thêm, sửa, xoá, kéo thả `position`. Các mã lỗi: `CATEGORY
 
 ### 5.5 Người dùng, vai trò, hệ thống
 
-- Người dùng:
+**Phạm vi GĐ5 (P5-1, chủ dự án quyết định 03.12.2026):** chỉ làm `/system`. Người dùng và Vai trò **để version sau**; `/users`, `/roles` giữ "Sắp có". Mô tả dưới đây cho hai mục đó là yêu cầu cho version sau, chưa làm.
+
+- Người dùng (version sau):
   - tạo người dùng, hiện `setupLink` một lần trong hộp thoại có nút "Sao chép" và hạn dùng;
   - sửa tên và vai trò;
   - vô hiệu hoá, kích hoạt lại, tạo link đặt lại mật khẩu, mở khoá (chỉ khi có `["*"]`).
-- Vai trò: ma trận quyền theo `module` lấy từ `GET /permissions`. Nhãn tiếng Việt giữ ở FE. Vai trò hệ thống chỉ đọc.
-- Token API: tối đa 2 token còn hiệu lực. Token chỉ hiện một lần lúc tạo.
-- Audit log: lọc theo `actor`, `action`, `from`, `to`.
-- Webhook thất bại: bảng chỉ đọc.
+- Vai trò (version sau): ma trận quyền theo `module` lấy từ `GET /permissions`. Nhãn tiếng Việt giữ ở FE. Vai trò hệ thống chỉ đọc.
+
+**Màn Hệ thống, quyết định P5-1 đến P5-9:**
+
+- P5-2: tab nằm trong URL, `/system?tab=tokens|audit|webhooks`; mặc định là tab đầu tiên người dùng có quyền. Tab không có quyền thì ẩn (giống sidebar). Tab sai hoặc không có quyền thì thay URL (replace) chỉ còn `tab`; chuyển tab đẩy lịch sử và chỉ giữ `tab`.
+- P5-3: Token API tối đa 2 token còn hiệu lực. Bảng `Tên`, `Tạo lúc`, `Dùng lần cuối` (`—` khi chưa dùng), trạng thái; token đã thu hồi hiện mờ với "Đã thu hồi {dd.mm.yyyy}", không có nút. Nút `Tạo token` vô hiệu khi đã có 2 token còn hiệu lực, tooltip "Đã có 2 token còn hiệu lực. Thu hồi một token trước."
+- P5-4: hộp thoại "Token mới" hiện token một lần (ô mono chỉ đọc, `Sao chép` đổi thành `Đã chép` 2 giây, `Xong`). Token chỉ nằm trong state của hộp thoại; mutation tạo token đặt `gcTime: 0` và `reset()` khi đóng (Esc, X, Xong), nên token không còn trong bộ nhớ hay cache. Tải lại trang không xem lại được.
+- P5-5: thu hồi qua ConfirmDialog "Thu hồi token {tên}?" / "Landing dùng token này sẽ không đọc được nội dung nữa." / `Thu hồi`.
+- P5-6: nhật ký lọc theo `Người thực hiện` (Select từ `GET /users` khi có `user.read`; không có quyền thì vô hiệu kèm tooltip "Cần quyền xem người dùng để lọc theo người"), `Hành động` (danh sách đã biết), `Từ ngày`, `Đến ngày` (gửi `from` = 00:00 và `to` = 23:59:59.999 giờ Việt Nam, ISO có `+07:00`). Từ ngày sau Đến ngày thì báo "Ngày bắt đầu phải trước ngày kết thúc." và không gửi.
+- P5-7: bảng nhật ký `Thời điểm`, `Người thực hiện` (tên; "Hệ thống" khi `actorId` null; 8 ký tự đầu của id khi không tra được), `Hành động` (nhãn Việt, mono tên gốc; hành động lạ hiện tên gốc), `Đối tượng`, `IP`. Bấm hàng mở panel chi tiết bên phải (dưới 1200px là hộp thoại) với đủ trường, User agent và `data` dạng cây.
+- P5-8: webhook lỗi, bảng chỉ đọc: `Tạo lúc`, `Tag`, `Lần thử`, `Mã` (`lastStatusCode` hoặc "—"), `Lỗi` (cắt, đủ chữ trong `title`), `Kết thúc lúc`. Trống: "Không có lần gửi nào bị lỗi."
+- P5-9: nhãn hành động gõ tay ở `features/system/model/audit-actions.ts` (openapi không liệt kê tên hành động), nguồn là các file `events.ts` của backend; test so với danh sách trong plan.
+
+**Điểm chốt khi làm:**
+
+- Bộ lọc nhật ký nằm trong URL cạnh `tab` (`actor`, `action`, `from`, `to`, `page`). Đổi ngày thay history (replace) thay vì đẩy mỗi lần gõ; năm nhỏ hơn 2000 bị bỏ qua (tránh gửi ngày dở dang khi đang gõ).
+- Panel chi tiết nhật ký đóng khi đổi bộ lọc.
+- Trang webhook dùng tham số `wpage`, tách khỏi `page` của nhật ký.
+- Tab ẩn theo quyền; lọc theo người cần `user.read` (`GET /users` qua `shared/users`).
+
+**Copy tự viết, chờ chủ dự án duyệt** (ngoài các câu đã có trong plan):
+
+- Token: "Không chép được. Hãy chọn và chép thủ công." (đồng thời chọn sẵn chữ trong ô), trạng thái "Còn hiệu lực", cột "Thao tác", aria-label "Thu hồi {tên}", "Không tải được danh sách token. Thử lại sau.", "Tên token tối đa 100 ký tự.", "Không được để trống.".
+- Nhật ký: "Tất cả người thực hiện", "Không có hoạt động ở trang này." (quá trang cuối), "Không tải được nhật ký. Thử lại sau.".
+- Webhook: "Không tải được danh sách lần gửi lỗi. Thử lại sau.", "Không có lần gửi nào ở trang này.", nút "Về trang 1".
 
 ## 6. Kiểm thử
 
@@ -326,7 +349,7 @@ Danh sách, thêm, sửa, xoá, kéo thả `position`. Các mã lỗi: `CATEGORY
 | 3 (xong, chờ PR) | Thư viện ảnh theo ảnh thiết kế, `MediaPicker` hoàn chỉnh, thay vào màn site | Upload, chuyển, đổi tên, xoá, quản lý folder 5 cấp |
 | 4a (xong, chờ PR) | Chuyên mục (thêm, sửa, xoá, kéo thả), danh sách bài có lọc, tìm kiếm, phân trang, số tổng ở sidebar; model khối và SEO client; ADR CSP | Quản lý chuyên mục đầy đủ, danh sách bài đúng với backend |
 | 4b (xong, chờ PR) | Editor Editor.js (10 khối, tool tự viết), lưu, xuất bản, gỡ, panel SEO, preview Google, CSP hash, `frame-src` cho embed | Tạo, lưu, xuất bản, gỡ bài; `POST_INVALID` gắn vào field |
-| 5 | Người dùng, vai trò, token API, audit log, webhook thất bại | Đủ phạm vi |
+| 5 (Hệ thống xong, chờ PR; Người dùng, Vai trò để version sau) | Hệ thống: token API, nhật ký thao tác, webhook thất bại | Tạo, thu hồi token (hiện một lần); lọc và xem chi tiết nhật ký; xem webhook lỗi |
 
 ## 8. Phác thảo các màn chưa có thiết kế (chờ duyệt)
 
