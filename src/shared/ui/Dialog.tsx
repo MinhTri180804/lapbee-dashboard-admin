@@ -10,8 +10,11 @@ export type DialogProps = {
   onClose: () => void;
   children?: ReactNode;
   footer?: ReactNode;
-  /** `wide` (720px) for content such as a media grid; default 480px. */
-  size?: 'default' | 'wide';
+  /**
+   * `wide` (720px) for a detail form; `full` (up to 1200px, nearly the whole viewport height,
+   * whole screen on a phone) for a browser with its own scrolling regions; default 480px.
+   */
+  size?: 'default' | 'wide' | 'full';
 };
 
 export function Dialog({ open, title, onClose, children, footer, size = 'default' }: DialogProps) {
@@ -45,7 +48,7 @@ export function Dialog({ open, title, onClose, children, footer, size = 'default
     <dialog
       ref={ref}
       className={styles.dialog}
-      data-size={size === 'wide' ? 'wide' : undefined}
+      data-size={size === 'default' ? undefined : size}
       aria-labelledby={titleId}
       onCancel={(e) => {
         // Events from a nested dialog bubble through the React tree; ignore them.

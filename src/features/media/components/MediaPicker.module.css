@@ -1,13 +1,19 @@
 .layout {
+  /* Fills the dialog; the folder list and the image grid each scroll on their own. */
+  flex: 1 1 auto;
+  min-height: 0;
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: 220px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--space-5);
   min-width: 0;
 }
 
 .side {
-  max-height: 60vh;
+  min-height: 0;
   overflow-y: auto;
+  padding-right: var(--space-2);
+  border-right: var(--hairline);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -38,6 +44,21 @@
   gap: var(--space-3);
   /* Fluid: the dialog sets the width; a fixed min-width overflowed and clipped the upload. */
   min-width: 0;
+  min-height: 0;
+}
+
+.scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+
+.scroll > button {
+  align-self: center;
 }
 
 .toolbar {
@@ -47,7 +68,7 @@
   gap: var(--space-3);
 }
 
-.toolbar > :first-child {
+.toolbar > :not(.upload) {
   flex: 1 1 200px;
   min-width: 0;
 }
@@ -87,10 +108,8 @@
 }
 
 .grid {
-  max-height: 60vh;
-  overflow-y: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -124,4 +143,78 @@
   margin: 0;
   font-size: var(--fs-14);
   color: var(--danger);
+}
+
+.folders {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.folderToggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  color: var(--fg-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.folderToggle[aria-expanded='true'] {
+  border-color: var(--brand);
+}
+
+.folderText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.folderName {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The parent path, so a nested folder is never ambiguous. */
+.folderPath {
+  font-size: var(--fs-12);
+  color: var(--fg-2);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 180px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  /* The folder tree folds behind a toggle above the grid here. */
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .folders .side {
+    max-height: 45dvh;
+    padding: var(--space-2);
+    border: var(--hairline);
+    border-radius: var(--radius-md);
+  }
+
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  }
 }
