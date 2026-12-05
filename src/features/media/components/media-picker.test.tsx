@@ -145,14 +145,55 @@ describe('MediaPicker', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  it('opens a wide dialog that holds the upload control', async () => {
+  it('opens a near full-screen dialog that holds the upload control', async () => {
     server.use(mock.get(`${BASE}/media`, () => HttpResponse.json(mediaListFixture)));
     setup(UPLOAD);
     const dialog = screen.getByRole('dialog', { name: 'Chọn ảnh' });
-    // jsdom has no layout: the width itself is CSS (`.dialog[data-size='wide']`, a fluid body).
-    expect(dialog).toHaveAttribute('data-size', 'wide');
+    // jsdom has no layout: the size itself is CSS (`.dialog[data-size='full']`, a fluid body).
+    expect(dialog).toHaveAttribute('data-size', 'full');
     expect(within(dialog).getByLabelText('Tải ảnh lên')).toBeInTheDocument();
     await screen.findByAltText('anh-1.jpg');
+  });
+
+  it('on a phone, folds the folder tree behind a toggle that names the folder', async () => {
+    const spy = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === '(max-width: 560px)',
+          media: query,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    );
+    try {
+      const urls: URL[] = [];
+      server.use(
+        mock.get(`${BASE}/media`, ({ request }) => {
+          urls.push(new URL(request.url));
+          return HttpResponse.json(mediaListFixture);
+        }),
+      );
+      const user = userEvent.setup();
+      setup(UPLOAD);
+      await screen.findByAltText('anh-1.jpg');
+      expect(screen.queryByRole('navigation', { name: 'Thư mục' })).not.toBeInTheDocument();
+      const toggle = screen.getByRole('button', { name: 'Tất cả ảnh' });
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+      await user.click(toggle);
+      const nav = screen.getByRole('navigation', { name: 'Thư mục' });
+      await user.click(await within(nav).findByRole('button', { name: 'Phòng sạch' }));
+      await waitFor(() => {
+        expect(urls.at(-1)?.searchParams.get('folderId')).toBe(FOLDER.cleanRoom);
+      });
+      // The tree folds away; the toggle shows the folder and its parents.
+      expect(screen.queryByRole('navigation', { name: 'Thư mục' })).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'Phòng sạch Hành trình / 2024', expanded: false }),
+      ).toBeInTheDocument();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('disables the upload control with a tooltip without media.upload', async () => {

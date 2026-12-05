@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
-import { Images, Upload } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { ChevronDown, ChevronUp, Folder, Images, Upload } from 'lucide-react';
 import { useCan } from '@/shared/auth/permissions';
 import { Button, Dialog, Spinner, TextField } from '@/shared/ui';
+import { useMediaQuery } from '@/shared/ui/use-media-query';
 import { useFolders } from '../hooks/use-folders';
 import { useMediaList } from '../hooks/use-media-list';
 import { FolderTree } from './FolderTree';
+import { folderPath } from '../model/folder-tree';
 import { useUploadMedia } from '../hooks/use-upload-media';
 import { toMediaThumb, uploadErrorText, type MediaThumb } from '../model/adapters';
 import styles from './MediaPicker.module.css';
@@ -19,6 +21,8 @@ export type MediaPickerProps = {
 };
 
 const DEBOUNCE_MS = 300;
+/** On a phone the folder tree folds into a toggle above the grid. */
+const PHONE_QUERY = '(max-width: 560px)';
 
 export function MediaPicker({
   open,
@@ -29,11 +33,14 @@ export function MediaPicker({
 }: MediaPickerProps) {
   const canRead = useCan('media.read');
   const canUpload = useCan('media.upload');
+  const phone = useMediaQuery(PHONE_QUERY);
+  const foldersId = useId();
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [folder, setFolder] = useState<string | null>(null);
+  const [foldersOpen, setFoldersOpen] = useState(false);
 
   // Everything starts fresh each time the picker opens or closes.
   const [shownOpen, setShownOpen] = useState(open);
@@ -42,6 +49,7 @@ export function MediaPicker({
     setSearch('');
     setQ('');
     setFolder(null);
+    setFoldersOpen(false);
     setSelectedId(null);
     setUploadError(null);
   }
@@ -68,6 +76,37 @@ export function MediaPicker({
       ? 'Thư mục này chưa có ảnh.'
       : 'Chưa có ảnh nào.';
 
+  function chooseFolder(id: string | null) {
+    setFolder(id);
+    setFoldersOpen(false);
+    setSearch('');
+    setQ('');
+  }
+
+  const path = activeFolder ? folderPath(tree, activeFolder) : [];
+  const current = path.at(-1);
+  const parents = path
+    .slice(0, -1)
+    .map((n) => n.name)
+    .join(' / ');
+
+  const folderNav = (
+    <nav className={styles.side} aria-label="Thư mục" id={foldersId}>
+      <button
+        type="button"
+        className={styles.all}
+        aria-current={activeFolder === null || undefined}
+        onClick={() => {
+          chooseFolder(null);
+        }}
+      >
+        <Images size={16} aria-hidden="true" />
+        <span>Tất cả ảnh</span>
+      </button>
+      <FolderTree tree={tree} selected={activeFolder} compact onSelect={chooseFolder} />
+    </nav>
+  );
+
   function pick(thumb: MediaThumb) {
     setSelectedId(thumb.id);
     onPick(thumb);
@@ -90,37 +129,42 @@ export function MediaPicker({
   }
 
   return (
-    <Dialog open={open} title={title} onClose={onClose} size="wide">
+    <Dialog open={open} title={title} onClose={onClose} size="full">
       {!canRead ? (
         <p>Bạn không có quyền xem thư viện ảnh.</p>
       ) : (
         <div className={styles.layout}>
-          <nav className={styles.side} aria-label="Thư mục">
-            <button
-              type="button"
-              className={styles.all}
-              aria-current={activeFolder === null || undefined}
-              onClick={() => {
-                setFolder(null);
-                setSearch('');
-                setQ('');
-              }}
-            >
-              <Images size={16} aria-hidden="true" />
-              <span>Tất cả ảnh</span>
-            </button>
-            <FolderTree
-              tree={tree}
-              selected={activeFolder}
-              compact
-              onSelect={(id) => {
-                setFolder(id);
-                setSearch('');
-                setQ('');
-              }}
-            />
-          </nav>
+          {!phone && folderNav}
           <div className={styles.body}>
+            {phone && (
+              <div className={styles.folders}>
+                <button
+                  type="button"
+                  className={styles.folderToggle}
+                  aria-expanded={foldersOpen}
+                  aria-controls={foldersId}
+                  onClick={() => {
+                    setFoldersOpen((v) => !v);
+                  }}
+                >
+                  {current ? (
+                    <Folder size={16} aria-hidden="true" />
+                  ) : (
+                    <Images size={16} aria-hidden="true" />
+                  )}
+                  <span className={styles.folderText}>
+                    <span className={styles.folderName}>{current?.name ?? 'Tất cả ảnh'}</span>{' '}
+                    {parents && <span className={styles.folderPath}>{parents}</span>}
+                  </span>
+                  {foldersOpen ? (
+                    <ChevronUp size={16} aria-hidden="true" />
+                  ) : (
+                    <ChevronDown size={16} aria-hidden="true" />
+                  )}
+                </button>
+                {foldersOpen && folderNav}
+              </div>
+            )}
             <div className={styles.toolbar}>
               <TextField
                 label="Tìm trong thư viện"
@@ -156,35 +200,37 @@ export function MediaPicker({
                 {uploadError}
               </p>
             )}
-            {list.isPending && <Spinner />}
-            {list.isError && <p className={styles.error}>Không tải được thư viện ảnh.</p>}
-            {list.isSuccess && items.length === 0 && <p>{emptyText}</p>}
-            <ul className={styles.grid}>
-              {items.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={styles.cell}
-                    data-selected={item.id === selectedId || undefined}
-                    aria-pressed={item.id === selectedId}
-                    onClick={() => {
-                      pick(toMediaThumb(item));
-                    }}
-                  >
-                    <img src={item.thumbUrl} alt={item.alt || item.name} loading="lazy" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {list.hasNextPage && (
-              <Button
-                variant="secondary"
-                loading={list.isFetchingNextPage}
-                onClick={() => void list.fetchNextPage()}
-              >
-                Tải thêm
-              </Button>
-            )}
+            <div className={styles.scroll}>
+              {list.isPending && <Spinner />}
+              {list.isError && <p className={styles.error}>Không tải được thư viện ảnh.</p>}
+              {list.isSuccess && items.length === 0 && <p>{emptyText}</p>}
+              <ul className={styles.grid}>
+                {items.map((item) => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={styles.cell}
+                      data-selected={item.id === selectedId || undefined}
+                      aria-pressed={item.id === selectedId}
+                      onClick={() => {
+                        pick(toMediaThumb(item));
+                      }}
+                    >
+                      <img src={item.thumbUrl} alt={item.alt || item.name} loading="lazy" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {list.hasNextPage && (
+                <Button
+                  variant="secondary"
+                  loading={list.isFetchingNextPage}
+                  onClick={() => void list.fetchNextPage()}
+                >
+                  Tải thêm
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       )}

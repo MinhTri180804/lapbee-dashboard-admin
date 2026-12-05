@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Trash2, X } from 'lucide-react';
+import { Folder, FolderInput, Trash2, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -14,7 +14,6 @@ import {
   ConfirmDialog,
   Dialog,
   IconButton,
-  Select,
   Spinner,
   TextArea,
   TextField,
@@ -25,7 +24,8 @@ import { useFolders } from '../hooks/use-folders';
 import { useMediaDetail } from '../hooks/use-media-detail';
 import { useDeleteMedia, useUpdateMedia, type MediaPatchBody } from '../hooks/use-media-mutations';
 import { formatMediaMeta, USAGE_KIND_LABEL, type MediaDetailDto } from '../model/adapters';
-import type { FolderNode } from '../model/folder-tree';
+import { folderPath } from '../model/folder-tree';
+import { MoveDialog } from './MoveDialog';
 import styles from './MediaDetailPanel.module.css';
 
 const TITLE = 'Chi tiết ảnh';
@@ -34,8 +34,6 @@ const NO_DELETE = 'Bạn không có quyền xoá ảnh';
 const IN_USE = 'Ảnh đang được dùng, không xoá được.';
 const NAME_MAX = 200;
 const ALT_MAX = 300;
-/** The value of the "Gốc thư viện" option (`folderId: null`). */
-const ROOT = '';
 
 const schema = z.object({
   name: z
@@ -49,20 +47,6 @@ type Values = z.infer<typeof schema>;
 
 function toValues(dto: { name: string; alt: string }): Values {
   return { name: dto.name, alt: dto.alt };
-}
-
-/** "Gốc thư viện", then every folder by its full path, depth first. */
-function folderOptions(tree: FolderNode[]): { value: string; label: string }[] {
-  const out = [{ value: ROOT, label: 'Gốc thư viện' }];
-  const walk = (nodes: FolderNode[], prefix: string) => {
-    for (const node of nodes) {
-      const label = prefix ? `${prefix} / ${node.name}` : node.name;
-      out.push({ value: node.id, label });
-      walk(node.children, label);
-    }
-  };
-  walk(tree, '');
-  return out;
 }
 
 export type MediaDetailPanelProps = {
@@ -188,16 +172,19 @@ function DetailForm({
   const [moved, setMoved] = useState<{ folderId: string | null; version: number } | null>(null);
   const folderId = moved && moved.version >= live.version ? moved.folderId : live.folderId;
   const [confirming, setConfirming] = useState(false);
+  const [choosingFolder, setChoosingFolder] = useState(false);
   const usagesId = useId();
+  const folderLabelId = useId();
 
   const busy = update.isPending;
   const saving = busy && update.variables.body.folderId === undefined;
-  const options = folderOptions(tree);
-  const folderValue = folderId ?? ROOT;
-  if (!options.some((o) => o.value === folderValue)) {
-    // Folders not loaded yet (or the folder is new): keep the select on the image's folder.
-    options.push({ value: folderValue, label: 'Thư mục' });
-  }
+  // The folder by name with its parents below, so a nested folder with a long name stays clear.
+  const path = folderId === null ? [] : folderPath(tree, folderId);
+  const folderName = folderId === null ? 'Gốc thư viện' : (path.at(-1)?.name ?? 'Thư mục');
+  const folderParents = path
+    .slice(0, -1)
+    .map((n) => n.name)
+    .join(' / ');
 
   const onWriteError = (error: Error) => {
     if (isProblem(error, 'VERSION_CONFLICT')) {
@@ -229,8 +216,8 @@ function DetailForm({
     );
   };
 
-  const move = (value: string) => {
-    const next = value === ROOT ? null : value;
+  const move = (next: string | null) => {
+    setChoosingFolder(false);
     if (next === folderId) return;
     setMoved({ folderId: next, version: Number.MAX_SAFE_INTEGER });
     update.mutate(
@@ -308,14 +295,29 @@ function DetailForm({
             {errors.root.server.message}
           </p>
         ) : null}
-        <div title={canUpdate ? undefined : NO_UPDATE}>
-          <Select
-            label="Thư mục"
-            options={options}
-            value={folderValue}
-            disabled={!canUpdate || busy || deleting}
-            onChange={move}
-          />
+        <div className={styles.folder} role="group" aria-labelledby={folderLabelId}>
+          <span id={folderLabelId} className={styles.folderLabel}>
+            Thư mục
+          </span>
+          <div className={styles.folderRow}>
+            <Folder size={16} aria-hidden="true" className={styles.folderIcon} />
+            <span className={styles.folderText}>
+              <span className={styles.folderName}>{folderName}</span>{' '}
+              {folderParents && <span className={styles.folderPath}>{folderParents}</span>}
+            </span>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={FolderInput}
+              disabled={!canUpdate || busy || deleting}
+              title={canUpdate ? undefined : NO_UPDATE}
+              onClick={() => {
+                setChoosingFolder(true);
+              }}
+            >
+              Chuyển
+            </Button>
+          </div>
         </div>
 
         <section className={styles.usages} aria-labelledby={usagesId}>
@@ -359,6 +361,18 @@ function DetailForm({
           </Button>
         </div>
       </form>
+
+      <MoveDialog
+        open={choosingFolder}
+        title="Chuyển ảnh tới"
+        tree={tree}
+        movingFolderId={null}
+        currentFolderId={folderId}
+        onClose={() => {
+          setChoosingFolder(false);
+        }}
+        onConfirm={move}
+      />
 
       <ConfirmDialog
         open={confirming}

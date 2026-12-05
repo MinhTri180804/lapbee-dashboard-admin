@@ -77,6 +77,16 @@ function panel() {
   return screen.getByRole('complementary', { name: 'Chi tiết ảnh' });
 }
 
+/** Opens the folder chooser from the panel and moves the image to the matching folder. */
+async function moveTo(user: ReturnType<typeof userEvent.setup>, folder: RegExp) {
+  await user.click(
+    within(screen.getByRole('group', { name: 'Thư mục' })).getByRole('button', { name: 'Chuyển' }),
+  );
+  const dialog = screen.getByRole('dialog', { name: 'Chuyển ảnh tới' });
+  await user.click(within(dialog).getByRole('radio', { name: folder }));
+  await user.click(within(dialog).getByRole('button', { name: 'Chuyển' }));
+}
+
 describe('MediaDetailPanel', () => {
   it('opens ?id from the URL and shows the image, meta, folder and usages', async () => {
     const gets = serve(() => usedMediaDetail);
@@ -95,14 +105,11 @@ describe('MediaDetailPanel', () => {
     expect(within(p).getByText('Tự điền vào alt khi chèn ảnh vào bài viết.')).toBeInTheDocument();
     expect(within(p).getByText('37 / 300 ký tự')).toBeInTheDocument();
 
-    const folder = within(p).getByLabelText('Thư mục');
+    const folder = within(p).getByRole('group', { name: 'Thư mục' });
     await waitFor(() => {
-      expect(folder).toHaveDisplayValue('Hành trình / 2024');
+      expect(folder).toHaveTextContent('2024 Hành trình');
     });
-    expect(within(p).getByRole('option', { name: 'Gốc thư viện' })).toBeInTheDocument();
-    expect(
-      within(p).getByRole('option', { name: 'Hành trình / 2024 / Phòng sạch' }),
-    ).toBeInTheDocument();
+    expect(within(folder).getByRole('button', { name: 'Chuyển' })).toBeEnabled();
 
     expect(within(p).getByText('Đang dùng ở')).toBeInTheDocument();
     expect(within(p).getByText('Đội ngũ · Nguyễn Minh Khoa')).toBeInTheDocument();
@@ -180,14 +187,14 @@ describe('MediaDetailPanel', () => {
     const name = await screen.findByLabelText('Tên ảnh');
     await user.clear(name);
     await user.type(name, 'khoa.jpg');
-    const folder = screen.getByLabelText('Thư mục');
+    const folder = screen.getByRole('group', { name: 'Thư mục' });
     await waitFor(() => {
-      expect(folder).toHaveDisplayValue('Hành trình / 2024');
+      expect(folder).toHaveTextContent('2024 Hành trình');
     });
-    await user.selectOptions(folder, 'Hành trình / 2024 / Phòng sạch');
+    await moveTo(user, /^Phòng sạch/);
     expect(await screen.findByText('Đã chuyển ảnh')).toBeInTheDocument();
     expect(bodies[0]).toEqual({ version: 3, folderId: FOLDER.cleanRoom });
-    expect(folder).toHaveDisplayValue('Hành trình / 2024 / Phòng sạch');
+    expect(folder).toHaveTextContent('Phòng sạch Hành trình / 2024');
     expect(screen.getByLabelText('Tên ảnh')).toHaveValue('khoa.jpg');
 
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
@@ -224,7 +231,9 @@ describe('MediaDetailPanel', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Chuyển' }));
     expect(await screen.findByText('Đã chuyển 2 ảnh')).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByLabelText('Thư mục')).toHaveDisplayValue('Hành trình / 2024 / Phòng sạch');
+      expect(screen.getByRole('group', { name: 'Thư mục' })).toHaveTextContent(
+        'Phòng sạch Hành trình / 2024',
+      );
     });
     expect(gets.length).toBeGreaterThan(1);
     expect(screen.getByLabelText('Văn bản thay thế')).toHaveValue('Chân dung Minh Khoa');
@@ -240,11 +249,11 @@ describe('MediaDetailPanel', () => {
     serve();
     const bodies = servePatch(() => ok(mediaDetail(1, { folderId: null, version: 4 })));
     renderPanel();
-    const folder = await screen.findByLabelText('Thư mục');
+    const folder = await screen.findByRole('group', { name: 'Thư mục' });
     await waitFor(() => {
-      expect(folder).toHaveDisplayValue('Hành trình / 2024');
+      expect(folder).toHaveTextContent('2024 Hành trình');
     });
-    await user.selectOptions(folder, 'Gốc thư viện');
+    await moveTo(user, /^Gốc thư viện/);
     expect(await screen.findByText('Đã chuyển ảnh')).toBeInTheDocument();
     expect(bodies).toEqual([{ version: 3, folderId: null }]);
   });
@@ -322,9 +331,11 @@ describe('MediaDetailPanel', () => {
     const name = await screen.findByLabelText('Tên ảnh');
     expect(name).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Văn bản thay thế')).toHaveAttribute('readonly');
-    const folder = screen.getByLabelText('Thư mục');
+    const folder = within(screen.getByRole('group', { name: 'Thư mục' })).getByRole('button', {
+      name: 'Chuyển',
+    });
     expect(folder).toBeDisabled();
-    expect(folder.closest('[title]')).toHaveAttribute('title', 'Bạn không có quyền sửa ảnh');
+    expect(folder).toHaveAttribute('title', 'Bạn không có quyền sửa ảnh');
     const save = screen.getByRole('button', { name: 'Lưu thay đổi' });
     expect(save).toBeDisabled();
     expect(save).toHaveAttribute('title', 'Bạn không có quyền sửa ảnh');
@@ -347,11 +358,11 @@ describe('MediaDetailPanel', () => {
       }),
     );
     renderPanel();
-    const folder = await screen.findByLabelText('Thư mục');
+    const folder = await screen.findByRole('group', { name: 'Thư mục' });
     await waitFor(() => {
-      expect(folder).toHaveDisplayValue('Hành trình / 2024');
+      expect(folder).toHaveTextContent('2024 Hành trình');
     });
-    await user.selectOptions(folder, 'Gốc thư viện');
+    await moveTo(user, /^Gốc thư viện/);
     expect(screen.getByRole('button', { name: 'Xoá ảnh' })).toBeDisabled();
     release();
     await screen.findByText('Đã chuyển ảnh');
@@ -374,7 +385,11 @@ describe('MediaDetailPanel', () => {
       }),
     );
     await waitFor(() => {
-      expect(screen.getByLabelText('Thư mục')).toBeDisabled();
+      expect(
+        within(screen.getByRole('group', { name: 'Thư mục' })).getByRole('button', {
+          name: 'Chuyển',
+        }),
+      ).toBeDisabled();
     });
     finish();
   });
