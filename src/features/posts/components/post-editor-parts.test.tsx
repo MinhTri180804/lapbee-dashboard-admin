@@ -374,9 +374,22 @@ describe('CoverField', () => {
     const big = new File([new Uint8Array(11 * 1024 * 1024)], 'to.jpg', { type: 'image/jpeg' });
     await user.upload(screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' }), big);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Vừa · 1280' }));
     await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
     const kept = onPickLocal.mock.calls[0]?.[0] as File;
     expect(kept.size).toBeLessThan(10 * 1024 * 1024);
+  });
+
+  it('refuses a file over 10 MB kept as it is', async () => {
+    const onPickLocal = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={onPickLocal} />);
+    const big = new File([new Uint8Array(11 * 1024 * 1024)], 'to.jpg', { type: 'image/jpeg' });
+    await user.upload(screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' }), big);
+    // The fake image is 1600 × 900: the 16:9 frame at Giữ gốc keeps the original file.
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    expect(onPickLocal).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Ảnh vượt quá 10 MB.');
   });
 
   it('still refuses an edited file over 10 MB', async () => {
@@ -393,6 +406,7 @@ describe('CoverField', () => {
         screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' }),
         new File(['x'], 'bia.png', { type: 'image/png' }),
       );
+      await user.click(screen.getByRole('radio', { name: 'Vừa · 1280' }));
       await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
       expect(onPickLocal).not.toHaveBeenCalled();
       expect(screen.getByRole('alert')).toHaveTextContent('Ảnh vượt quá 10 MB.');

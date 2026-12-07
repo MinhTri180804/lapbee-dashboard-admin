@@ -55,19 +55,15 @@ describe('isUnchanged', () => {
   const natural = { width: 1200, height: 800 };
   const whole = { x: 0, y: 0, width: 1200, height: 800 };
 
-  it('is true only for free + whole image + original', () => {
-    expect(isUnchanged(whole, natural, 'free', 'original')).toBe(true);
-    expect(isUnchanged(whole, natural, 'free', 800)).toBe(false);
-    expect(isUnchanged(whole, natural, 16 / 9, 'original')).toBe(false);
-    expect(
-      isUnchanged({ x: 10, y: 0, width: 1190, height: 800 }, natural, 'free', 'original'),
-    ).toBe(false);
+  // The frame is not an input: a locked frame that covers the whole image changes nothing.
+  it('is true only for the whole image at its original size', () => {
+    expect(isUnchanged(whole, natural, 'original')).toBe(true);
+    expect(isUnchanged(whole, natural, 800)).toBe(false);
+    expect(isUnchanged({ x: 10, y: 0, width: 1190, height: 800 }, natural, 'original')).toBe(false);
   });
 
   it('tolerates the 1px rounding of the cropper', () => {
-    expect(isUnchanged({ x: 0, y: 1, width: 1199, height: 799 }, natural, 'free', 'original')).toBe(
-      true,
-    );
+    expect(isUnchanged({ x: 0, y: 1, width: 1199, height: 799 }, natural, 'original')).toBe(true);
   });
 });
 

@@ -72,15 +72,13 @@ export function targetSize(area: Size, size: SizeChoice): Size {
 /** The cropper rounds its pixel area, so up to 1px off still counts as the whole image. */
 const TOLERANCE = 1;
 
-/** Nothing to do: the original file is used as it is (no re-encoding). */
-export function isUnchanged(
-  area: PixelArea,
-  natural: Size,
-  aspect: AspectChoice,
-  size: SizeChoice,
-): boolean {
+/**
+ * Nothing to do: the original file is used as it is (no re-encoding). The frame does not matter: a
+ * frame that covers the whole image at its own size (a fitting locked frame, or free) changes
+ * nothing.
+ */
+export function isUnchanged(area: PixelArea, natural: Size, size: SizeChoice): boolean {
   return (
-    aspect === 'free' &&
     size === 'original' &&
     Math.abs(area.x) <= TOLERANCE &&
     Math.abs(area.y) <= TOLERANCE &&

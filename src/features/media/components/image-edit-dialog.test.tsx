@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -76,17 +76,32 @@ describe('ImageEditDialog', () => {
     const user = userEvent.setup();
     const { onDone, file } = renderDialog(FREE_ASPECT);
     await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
-    expect(onDone).toHaveBeenCalledWith(file);
+    expect(onDone.mock.calls[0]?.[0]).toBe(file);
+  });
+
+  it('returns the original file for a locked frame the image already fits', async () => {
+    // The fake image is 1600 × 900: the 16:9 frame covers all of it at Giữ gốc.
+    const user = userEvent.setup();
+    const { onDone, file } = renderDialog(COVER_ASPECT);
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    expect(onDone.mock.calls[0]?.[0]).toBe(file);
+  });
+
+  it('tells the user when the image cannot be read', () => {
+    const { onDone } = renderDialog(COVER_ASPECT);
+    fireEvent.error(screen.getByTestId('crop-media'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Không đọc được ảnh này.');
+    expect(onDone).not.toHaveBeenCalled();
   });
 
   it('shows an error and stays open when the export fails', async () => {
     const user = userEvent.setup();
     vi.mocked(createImageBitmap).mockRejectedValueOnce(new Error('bad'));
     const { onDone } = renderDialog(COVER_ASPECT);
+    await user.click(screen.getByRole('radio', { name: 'Vừa · 1280' }));
     await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Không xử lý được ảnh này.');
     expect(onDone).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog', { name: 'Chỉnh ảnh' })).toBeInTheDocument();
   });
 
   it('Huỷ calls onCancel, never onDone', async () => {

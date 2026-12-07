@@ -11,7 +11,8 @@ export default function FakeCropper({
   aspect,
   onMediaLoaded,
   onCropComplete,
-}: Pick<CropperProps, 'image' | 'aspect' | 'onMediaLoaded' | 'onCropComplete'>) {
+  mediaProps,
+}: Pick<CropperProps, 'image' | 'aspect' | 'onMediaLoaded' | 'onCropComplete' | 'mediaProps'>) {
   useEffect(() => {
     onMediaLoaded?.({
       ...FAKE_IMAGE,
@@ -33,5 +34,10 @@ export default function FakeCropper({
     // Report once per frame, like the real cropper after it settles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aspect]);
-  return <div data-testid="cropper" data-aspect={String(aspect)} data-image={image} />;
+  // jsdom never loads the image; a test fires `error` on it to stand for one that cannot be decoded.
+  return (
+    <div data-testid="cropper" data-aspect={String(aspect)} data-image={image}>
+      <img alt="" data-testid="crop-media" onError={mediaProps.onError} />
+    </div>
+  );
 }

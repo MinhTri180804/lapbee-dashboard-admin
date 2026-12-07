@@ -69,7 +69,7 @@ export function ImageEditDialog({ file, src, aspect, onDone, onCancel }: ImageEd
 
   async function done() {
     if (!area || !natural || !size || !result) return;
-    if (isUnchanged(area, natural, frame, size)) {
+    if (isUnchanged(area, natural, size)) {
       onDone(file);
       return;
     }
@@ -122,6 +122,11 @@ export function ImageEditDialog({ file, src, aspect, onDone, onCancel }: ImageEd
           onZoomChange={setZoom}
           onMediaLoaded={onMediaLoaded}
           onCropComplete={onCropComplete}
+          mediaProps={{
+            onError: () => {
+              setError('Không đọc được ảnh này.');
+            },
+          }}
         />
       </div>
       <div className={styles.controls}>
