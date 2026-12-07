@@ -265,10 +265,32 @@ describe('image tool', () => {
       (tool as ImageTool).onPaste(fileEvent(file));
     };
 
-    it('accepts exactly the four image types on paste', () => {
-      expect(ImageTool.pasteConfig).toEqual({
-        files: { mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'] },
+    it('takes every pasted image file, so a wrong type gets its message', () => {
+      expect(ImageTool.pasteConfig).toEqual({ files: { mimeTypes: ['image/*'] } });
+    });
+
+    it('keeps a pasted block with the error the editor gives back', async () => {
+      const cb = callbacks({
+        editImage: vi.fn(() => Promise.resolve('Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.')),
       });
+      const { view, tool, api } = mount(ImageTool, {}, cb);
+      paste(tool, new File(['x'], 'a.gif', { type: 'image/gif' }));
+      expect(await view.findByRole('alert')).toHaveTextContent(
+        'Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.',
+      );
+      expect(api.blocks.delete).not.toHaveBeenCalled();
+    });
+
+    it('deletes nothing when the pasted block is already gone', async () => {
+      const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(null)) });
+      const { tool, api } = mount(ImageTool, {}, cb);
+      // Editor.js answers undefined for an unknown id, and delete(undefined) removes the current block.
+      api.blocks.getBlockIndex.mockReturnValue(undefined as unknown as number);
+      paste(tool, new File(['x'], 'image.png', { type: 'image/png' }));
+      await waitFor(() => {
+        expect(api.blocks.getBlockIndex).toHaveBeenCalledWith('blk-1');
+      });
+      expect(api.blocks.delete).not.toHaveBeenCalled();
     });
 
     it('edits a pasted image and keeps it', async () => {

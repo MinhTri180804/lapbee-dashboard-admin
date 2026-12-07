@@ -4,7 +4,7 @@ import type { CropAspect } from '../model/image-edit';
 import { validateImageType } from '../model/validate-image-file';
 
 type Request = { file: File; aspect: CropAspect; resolve: (f: File | null) => void };
-type Job = { key: number; file: File; src: string; aspect: CropAspect };
+type Job = { key: number; req: Request; src: string };
 
 export type ImageEditor = {
   /**
@@ -36,7 +36,7 @@ export function useImageEditor(): ImageEditor {
     }
     src.current = URL.createObjectURL(next.file);
     seq.current += 1;
-    setJob({ key: seq.current, file: next.file, src: src.current, aspect: next.aspect });
+    setJob({ key: seq.current, req: next, src: src.current });
   }, []);
 
   useEffect(
@@ -63,21 +63,28 @@ export function useImageEditor(): ImageEditor {
     [show],
   );
 
-  const finish = (f: File | null) => {
-    const done = queue.current.shift();
+  /**
+   * Ends `req` only while it is the one shown: an export that finishes after its dialog was
+   * cancelled must not answer the next request.
+   */
+  const finish = (req: Request, f: File | null) => {
+    if (queue.current[0] !== req) return;
+    queue.current.shift();
     show();
-    done?.resolve(f);
+    req.resolve(f);
   };
 
   const dialog = job ? (
     <ImageEditDialog
       key={job.key}
-      file={job.file}
+      file={job.req.file}
       src={job.src}
-      aspect={job.aspect}
-      onDone={finish}
+      aspect={job.req.aspect}
+      onDone={(f) => {
+        finish(job.req, f);
+      }}
       onCancel={() => {
-        finish(null);
+        finish(job.req, null);
       }}
     />
   ) : null;

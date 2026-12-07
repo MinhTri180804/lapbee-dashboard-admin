@@ -7,6 +7,7 @@ import EditorJS, { type BlockMutationEvent } from '@editorjs/editorjs';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import type { EditorDoc } from '../../model/blocks';
 import { createEditorConfig, toEditorDoc, type ImageCallbacks } from './editor-config';
+import { installPasteGuard } from './paste-guard';
 
 export type { ImageCallbacks, LibraryImage } from './editor-config';
 
@@ -131,6 +132,8 @@ export function BlockEditor({
     if (!holder) return;
     const mount = document.createElement('div');
     holder.append(mount);
+    // Office apps copy a picture next to text: keep the text (see paste-guard).
+    const removePasteGuard = installPasteGuard(mount);
     let disposed = false;
     let rendering = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -242,6 +245,7 @@ export function BlockEditor({
       disposed = true;
       clearTimeout(timer);
       if (instanceRef.current?.editor === editor) instanceRef.current = null;
+      removePasteGuard();
       mount.remove();
       // Destroyed once ready; also when initialisation failed, to drop what it built.
       const destroy = () => {

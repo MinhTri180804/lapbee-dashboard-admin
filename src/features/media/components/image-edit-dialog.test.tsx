@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -227,6 +227,33 @@ describe('useImageEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Huỷ' }));
     expect(onResult).toHaveBeenNthCalledWith(2, null);
     expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+  });
+
+  it('ignores an export that finishes after its dialog was cancelled', async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn();
+    let decode: (b: ImageBitmap) => void = () => undefined;
+    vi.mocked(createImageBitmap).mockImplementationOnce(
+      () =>
+        new Promise<ImageBitmap>((r) => {
+          decode = r;
+        }),
+    );
+    render(<Harness onResult={onResult} />);
+    await user.click(screen.getByRole('button', { name: 'two' }));
+    // A size change forces an export, which hangs on the decode.
+    await user.click(screen.getByRole('radio', { name: 'Vừa · 1280' }));
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    await user.click(screen.getByRole('button', { name: 'Huỷ' }));
+    expect(onResult).toHaveBeenNthCalledWith(1, null);
+    expect(screen.getByRole('dialog', { name: 'Chỉnh ảnh' })).toBeInTheDocument();
+    // The first export now ends: it must not answer the second edit.
+    await act(async () => {
+      decode({ width: 1600, height: 900, close: () => undefined });
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(onResult).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog', { name: 'Chỉnh ảnh' })).toBeInTheDocument();
   });
 
   it('resolves every open or queued edit with null on unmount', async () => {

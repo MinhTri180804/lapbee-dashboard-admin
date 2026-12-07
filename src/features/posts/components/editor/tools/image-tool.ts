@@ -19,8 +19,7 @@ const ICON =
 const IMAGE_SRC = /^(?:https?:|blob:)/i;
 
 /** The four types `validateImageFile` accepts (P4b-15). */
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
-const ACCEPT = IMAGE_TYPES.join(',');
+const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
 
 /** An image picked in `MediaPicker`. */
 export type LibraryImage = { mediaId: string; url: string; width: number; height: number };
@@ -65,9 +64,12 @@ export class ImageTool implements BlockTool {
     return { title: 'Image', icon: ICON };
   }
 
-  /** An image file pasted into the editor becomes a new image block (then `onPaste`). */
+  /**
+   * An image file pasted (or dropped) into the editor becomes a new image block (then `onPaste`).
+   * Every image type is taken so an unsupported one gets the type message instead of nothing.
+   */
   static get pasteConfig(): PasteConfig {
-    return { files: { mimeTypes: [...IMAGE_TYPES] } };
+    return { files: { mimeTypes: ['image/*'] } };
   }
 
   static get isReadOnlySupported(): boolean {
@@ -226,7 +228,7 @@ export class ImageTool implements BlockTool {
   private async useLocal(picked: File, pasted = false): Promise<void> {
     const edited = await this.config.editImage(picked);
     if (edited === null) {
-      if (pasted) this.api.blocks.delete(this.api.blocks.getBlockIndex(this.block.id));
+      if (pasted) this.removeSelf();
       return;
     }
     const result = typeof edited === 'string' ? edited : this.config.addLocalImage(edited);
@@ -236,6 +238,16 @@ export class ImageTool implements BlockTool {
       return;
     }
     this.set({ mediaId: localMediaId(result.key), url: result.previewUrl });
+  }
+
+  /**
+   * Removes this block. Editor.js answers `undefined` for a block that is already gone (a re-render
+   * or teardown while the editor was open), and `delete(undefined)` would remove the current block.
+   */
+  private removeSelf(): void {
+    if (!this.body?.isConnected) return;
+    const index = this.api.blocks.getBlockIndex(this.block.id) as number | undefined;
+    if (typeof index === 'number') this.api.blocks.delete(index);
   }
 
   private async useLibrary(): Promise<void> {

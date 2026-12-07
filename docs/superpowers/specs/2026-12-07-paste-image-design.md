@@ -22,7 +22,8 @@ giữ cục bộ đến khi lưu bài, giống nút "Tải ảnh từ máy". Hi�
 
 ## Thiết kế
 
-- `ImageTool.pasteConfig = { files: { mimeTypes: ['image/jpeg','image/png','image/webp','image/avif'] } }`.
+- `ImageTool.pasteConfig = { files: { mimeTypes: ['image/*'] } }` (sau review: nhận mọi ảnh để định dạng sai hiện lỗi
+  trên khối thay vì im lặng; `validateImageType` vẫn chỉ cho JPEG/PNG/WebP/AVIF).
 - `onPaste(event)`: lấy `event.detail.file`, chạy đúng luồng `useLocal` của nút "Tải ảnh từ máy"
   (`editImage` → `addLocalImage`).
 - Không có quyền `canUpload()` → khối hiện lỗi `Bạn không có quyền tải ảnh lên`.
@@ -32,3 +33,11 @@ giữ cục bộ đến khi lưu bài, giống nút "Tải ảnh từ máy". Hi�
 - **Dán nhiều ảnh:** `useImageEditor` đổi sang **hàng chờ**: một `edit()` mới khi hộp đang mở sẽ chờ đến lượt thay
   vì huỷ hộp đang mở. Mọi nơi dùng hook chỉ mở hộp do người dùng bấm, nên hàng chờ không đổi hành vi của họ.
 - Unmount chủ hook: mọi `edit()` đang chờ hoặc đang mở trả về `null` (sửa luôn Minor "promise never settles").
+
+## Bổ sung sau review
+
+- **Kéo thả** file ảnh vào trình soạn thảo cũng đi qua `pasteConfig.files` của Editor.js, nên cũng mở hộp chỉnh.
+- **Dán chữ từ Word/Excel/PowerPoint:** các ứng dụng này chép kèm một ảnh của vùng chọn. Editor.js gặp file thì
+  bỏ phần chữ. `paste-guard.ts` chặn ở pha capture trên holder: clipboard có file **và** HTML có chữ thật thì chỉ
+  giữ phần chữ (dán lại bằng một `ClipboardEvent` chỉ có `text/html` + `text/plain`). Trong ô chữ (khối code) chỉ
+  chặn Editor.js, để trình duyệt dán chữ thường. Ảnh chép từ trình duyệt (HTML chỉ có `<img>`) vẫn mở hộp chỉnh.
