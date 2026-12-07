@@ -50,7 +50,14 @@ describe('SitePage · settings 1.6', () => {
       within(blocks)
         .getAllByRole('tab')
         .map((t) => t.textContent),
-    ).toEqual(['Phần mở đầu', 'Dải số liệu', 'Quy trình', 'Doanh nghiệp', 'Bài đăng mới']);
+    ).toEqual([
+      'Phần mở đầu',
+      'Dải số liệu',
+      'Dịch vụ',
+      'Quy trình',
+      'Doanh nghiệp',
+      'Bài đăng mới',
+    ]);
     expect(within(blocks).getByRole('tab', { name: 'Phần mở đầu' })).toHaveAttribute(
       'aria-selected',
       'true',
@@ -248,11 +255,11 @@ describe('SitePage · settings 1.6', () => {
     expect(screen.getByLabelText('Nút')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('edits the services block heading on the services tab, above the cards', async () => {
+  it('edits the services block heading on the home services sub-tab, above the cards', async () => {
     mockSite();
     const bodies = capturePatch();
     const user = userEvent.setup();
-    renderPage('/site?tab=services');
+    renderPage('/site?tab=home&block=services');
     const title = await screen.findByLabelText('Tiêu đề khối');
     expect(title).toHaveValue('Dịch vụ');
     expect(screen.getByText('Sửa laptop')).toBeInTheDocument();
@@ -265,12 +272,15 @@ describe('SitePage · settings 1.6', () => {
     expect(bodies[0]).toEqual({ version: 7, servicesTitle: 'Chúng tôi sửa gì' });
   });
 
-  it('no longer shows the services heading on the home tab', async () => {
+  it('opens an old services tab link on the home services sub-tab', async () => {
     mockSite();
-    renderPage();
-    await screen.findByLabelText('Tiêu đề · dòng 1');
-    expect(document.querySelector('[name="servicesTitle"]')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Khối Dịch vụ' })).not.toBeInTheDocument();
+    renderPage('/site?tab=services');
+    expect(await screen.findByLabelText('Tiêu đề khối')).toHaveValue('Dịch vụ');
+    expect(screen.getByText('Sửa laptop')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Trang chủ' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Dịch vụ' })).toHaveAttribute('aria-selected', 'true');
+    // Only the services sub-tab shows the services heading.
+    expect(screen.queryByLabelText('Tiêu đề · dòng 1')).not.toBeInTheDocument();
   });
 
   it('shows SEO warnings of the team page under their field', async () => {

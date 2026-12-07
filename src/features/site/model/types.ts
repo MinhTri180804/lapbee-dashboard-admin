@@ -8,9 +8,8 @@ export type TeamDto = SiteDraft['team'][number];
 export type TimelineDto = SiteDraft['timeline'][number];
 
 export type ItemKind = 'services' | 'team' | 'timeline';
-export type SiteTab = 'general' | 'home' | 'services' | 'team' | 'journey';
-/** Tabs that hold settings fields (and the "Lưu nháp" button). */
-export type SettingsTab = 'general' | 'home' | 'services' | 'team' | 'journey';
+/** Every tab holds settings fields, so every tab offers "Lưu nháp". */
+export type SiteTab = 'general' | 'home' | 'team' | 'journey';
 
 export type ProcessStep = Settings['processSteps'][number];
 export type Principle = Settings['principles'][number];
@@ -70,7 +69,7 @@ export type SiteView = {
 };
 
 /** Sub-tabs of the home tab, one per block of the landing home page. */
-export type HomeBlock = 'hero' | 'stats' | 'process' | 'biz' | 'posts';
+export type HomeBlock = 'hero' | 'stats' | 'services' | 'process' | 'biz' | 'posts';
 
 export type ErrorLocation = {
   tab: SiteTab;

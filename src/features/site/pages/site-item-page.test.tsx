@@ -64,7 +64,7 @@ describe('SiteItemPage', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/site');
     });
-    expect(router.state.location.search).toBe('?tab=services');
+    expect(router.state.location.search).toBe('?tab=home&block=services');
     expect(bodies).toEqual([
       { icon: 'cpu', title: 'Thay pin', desc: '', time: '', visible: true, position: 0 },
     ]);
@@ -136,7 +136,7 @@ describe('SiteItemPage', () => {
     });
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() => {
-      expect(router.state.location.search).toBe('?tab=services');
+      expect(router.state.location.search).toBe('?tab=home&block=services');
     });
     expect(bodies).toEqual([{ version: 2, desc: 'Thay màn hình, bàn phím, pin' }]);
     expect(await screen.findByText('Đã cập nhật dịch vụ')).toBeInTheDocument();
@@ -176,7 +176,7 @@ describe('SiteItemPage', () => {
     expect(screen.getByLabelText('Mô tả')).toHaveValue('Thay màn hình, bàn phím, pin');
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() => {
-      expect(router.state.location.search).toBe('?tab=services');
+      expect(router.state.location.search).toBe('?tab=home&block=services');
     });
     expect(bodies[1]).toEqual({ version: 3, desc: 'Thay màn hình, bàn phím, pin' });
   });
@@ -221,7 +221,7 @@ describe('SiteItemPage', () => {
     expect(screen.getByLabelText('Mô tả')).toHaveValue('Thay màn hình, bàn phím, pin');
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
     await waitFor(() => {
-      expect(router.state.location.search).toBe('?tab=services');
+      expect(router.state.location.search).toBe('?tab=home&block=services');
     });
     expect(bodies[1]).toEqual({ version: 9, desc: 'Thay màn hình, bàn phím, pin' });
   });
@@ -267,7 +267,7 @@ describe('SiteItemPage', () => {
       }),
     );
     await waitFor(() => {
-      expect(router.state.location.search).toBe('?tab=services');
+      expect(router.state.location.search).toBe('?tab=home&block=services');
     });
     expect(versions).toEqual(['2', '9']);
   });
@@ -333,7 +333,7 @@ describe('SiteItemPage', () => {
     expect(urls).toHaveLength(0);
     await user.click(within(dialog).getByRole('button', { name: 'Xoá' }));
     await waitFor(() => {
-      expect(router.state.location.search).toBe('?tab=services');
+      expect(router.state.location.search).toBe('?tab=home&block=services');
     });
     expect(urls[0]?.searchParams.get('version')).toBe('2');
     expect(await screen.findByText('Đã xoá dịch vụ')).toBeInTheDocument();

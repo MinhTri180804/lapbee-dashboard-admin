@@ -3,7 +3,6 @@ import type { ItemKind, SettingsForm, SiteTab } from '../model/types';
 export const SITE_TABS: { value: SiteTab; label: string }[] = [
   { value: 'general', label: 'Thông tin chung' },
   { value: 'home', label: 'Trang chủ' },
-  { value: 'services', label: 'Dịch vụ' },
   { value: 'team', label: 'Đội ngũ' },
   { value: 'journey', label: 'Hành trình' },
 ];
@@ -78,9 +77,9 @@ export const SETTINGS_GROUP: Partial<Record<keyof SettingsForm, string>> = {
   heroImageLabel: 'Phần mở đầu',
   showHeroBadge: 'Phần mở đầu',
   heroBadge: 'Phần mở đầu',
-  servicesTitle: 'Khối Dịch vụ',
-  servicesIntro: 'Khối Dịch vụ',
-  servicesCta: 'Khối Dịch vụ',
+  servicesTitle: 'Dịch vụ',
+  servicesIntro: 'Dịch vụ',
+  servicesCta: 'Dịch vụ',
   processEyebrow: 'Quy trình',
   processTitle: 'Quy trình',
   processLead: 'Quy trình',
@@ -112,7 +111,6 @@ export type ItemMeta = {
   section: string;
   /** Lower-case noun: "Thêm {noun}", "Đã xoá {noun}". */
   noun: string;
-  tab: SiteTab;
   description: string;
   previewLabel: string;
 };
@@ -121,21 +119,18 @@ export const ITEM_META: Record<ItemKind, ItemMeta> = {
   services: {
     section: 'Dịch vụ',
     noun: 'dịch vụ',
-    tab: 'services',
     description: 'Thẻ dịch vụ hiển thị ở mục Dịch vụ trên trang chủ và trang Đặt lịch.',
     previewLabel: 'Xem trước · mục Dịch vụ, trang chủ',
   },
   team: {
     section: 'Đội ngũ',
     noun: 'thành viên',
-    tab: 'team',
     description: 'Hồ sơ hiển thị trên trang Đội ngũ.',
     previewLabel: 'Xem trước · trang Đội ngũ',
   },
   timeline: {
     section: 'Hành trình',
     noun: 'mốc',
-    tab: 'journey',
     description: 'Mốc hiển thị trên trang Hành trình, tự sắp xếp theo năm.',
     previewLabel: 'Xem trước · trang Hành trình',
   },

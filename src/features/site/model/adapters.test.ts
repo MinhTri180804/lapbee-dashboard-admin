@@ -5,7 +5,7 @@ import {
   itemPatchBody,
   HOME_BLOCK_OF,
   isHomeBlock,
-  isSettingsTab,
+  itemPlace,
   locateError,
   newItemForm,
   serviceToForm,
@@ -13,6 +13,7 @@ import {
   settingsToForm,
   SETTINGS_TAB,
   settingsFormPath,
+  siteHref,
   teamToForm,
   timelineToForm,
   toSiteView,
@@ -149,9 +150,8 @@ describe('settings form 1.6', () => {
     expect(SETTINGS_TAB.teamSeoTitle).toBe('team');
     expect(SETTINGS_TAB.journeyCta).toBe('journey');
     expect(SETTINGS_TAB.processSteps).toBe('home');
-    expect(isSettingsTab('team')).toBe(true);
-    expect(SETTINGS_TAB.servicesTitle).toBe('services');
-    expect(isSettingsTab('services')).toBe(true);
+    expect(SETTINGS_TAB.servicesTitle).toBe('home');
+    expect(HOME_BLOCK_OF.servicesTitle).toBe('services');
     expect(locateError('settings.principles.0.title', dto.draft)).toEqual({
       tab: 'team',
       field: 'principles.0.title',
@@ -162,7 +162,8 @@ describe('settings form 1.6', () => {
       field: 'heroMediaId',
     });
     expect(isHomeBlock('process')).toBe(true);
-    expect(isHomeBlock('services')).toBe(false);
+    expect(isHomeBlock('services')).toBe(true);
+    expect(isHomeBlock('team')).toBe(false);
     expect(isHomeBlock(null)).toBe(false);
     // Every home setting belongs to a home sub-tab, and only those.
     for (const [key, tab] of Object.entries(SETTINGS_TAB)) {
@@ -353,6 +354,14 @@ describe('itemPatchBody', () => {
   });
 });
 
+describe('itemPlace and siteHref', () => {
+  it('links each item list to its tab, services to the home sub-tab', () => {
+    expect(siteHref(itemPlace('services'))).toBe('/site?tab=home&block=services');
+    expect(siteHref(itemPlace('team'))).toBe('/site?tab=team');
+    expect(siteHref(itemPlace('timeline'))).toBe('/site?tab=journey');
+  });
+});
+
 describe('locateError', () => {
   const draft = dto.draft;
 
@@ -377,7 +386,8 @@ describe('locateError', () => {
 
   it('maps item paths to the item', () => {
     expect(locateError('services.1.title', draft)).toEqual({
-      tab: 'services',
+      tab: 'home',
+      block: 'services',
       kind: 'services',
       itemId: draft.services[1]!.id,
       field: 'title',

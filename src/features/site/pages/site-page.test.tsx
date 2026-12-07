@@ -55,7 +55,7 @@ describe('SitePage', () => {
     expect(screen.getByLabelText('Hotline')).toHaveValue('1900 1234');
     expect(screen.getByLabelText('Tên thương hiệu')).toHaveValue('LAPBEE');
     expect(screen.getByText('Chưa lưu')).toBeInTheDocument();
-    for (const name of ['Thông tin chung', 'Trang chủ', 'Dịch vụ', 'Đội ngũ', 'Hành trình']) {
+    for (const name of ['Thông tin chung', 'Trang chủ', 'Đội ngũ', 'Hành trình']) {
       expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     }
     expect(screen.getByRole('tab', { name: 'Thông tin chung' })).toHaveAttribute(
@@ -643,11 +643,10 @@ describe('SitePage', () => {
     const { router } = renderPage({ route: '/site?tab=home' });
     await screen.findByLabelText('Tiêu đề · dòng 1');
     expect(screen.getByRole('tab', { name: 'Trang chủ' })).toHaveAttribute('aria-selected', 'true');
-    await user.click(screen.getByRole('tab', { name: 'Dịch vụ' }));
-    expect(router.state.location.search).toBe('?tab=services');
+    await user.click(screen.getByRole('tab', { name: 'Đội ngũ' }));
+    expect(router.state.location.search).toBe('?tab=team');
     expect(router.state.historyAction).toBe('REPLACE');
-    expect(screen.getByRole('heading', { name: 'Dịch vụ' })).toBeInTheDocument();
-    // The services block heading is a setting, so the tab can save a draft.
+    // Every tab holds settings, so every tab can save a draft.
     expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Xem trước · Trang chủ' })).not.toBeInTheDocument();
   });

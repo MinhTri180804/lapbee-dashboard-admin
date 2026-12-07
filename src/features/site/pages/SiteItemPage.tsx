@@ -23,8 +23,10 @@ import { useUnsavedGuard } from '@/shared/form/use-unsaved-guard';
 import {
   itemCreateBody,
   itemPatchBody,
+  itemPlace,
   newItemForm,
   serviceToForm,
+  siteHref,
   teamToForm,
   timelineToForm,
 } from '../model/adapters';
@@ -120,7 +122,7 @@ function ItemNotFound({ kind }: { kind: ItemKind }) {
           variant="ghost"
           icon={ArrowLeft}
           onClick={() => {
-            void navigate(`/site?tab=${meta.tab}`);
+            void navigate(siteHref(itemPlace(kind)));
           }}
         >
           {meta.section}
@@ -161,7 +163,7 @@ function useItemActions<K extends ItemKind>(
   current: Server<ItemFormMap[K]>,
 ): ItemActions {
   const meta = ITEM_META[kind];
-  const back = `/site?tab=${meta.tab}`;
+  const back = siteHref(itemPlace(kind));
   const navigate = useNavigate();
   const toast = useToast();
   const readOnly = !useCan('site.update');

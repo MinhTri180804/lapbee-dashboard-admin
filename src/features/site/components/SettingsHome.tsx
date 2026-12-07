@@ -9,6 +9,8 @@ import { SettingsText } from './SettingsFields';
 import type { HomeBlock } from '../model/types';
 import type { SettingsPanelProps } from './SettingsGeneral';
 import { EntryList, PointList } from './SettingsLists';
+import { ServicesList } from './ServicesList';
+import { SettingsServices } from './SettingsServices';
 import styles from './Settings.module.css';
 
 const HEADLINE = ['h1a', 'h1b', 'h1hl'] as const;
@@ -23,6 +25,7 @@ const STAT_ROWS = [
 const BLOCK_TABS: { value: HomeBlock; label: string }[] = [
   { value: 'hero', label: 'Phần mở đầu' },
   { value: 'stats', label: 'Dải số liệu' },
+  { value: 'services', label: 'Dịch vụ' },
   { value: 'process', label: 'Quy trình' },
   { value: 'biz', label: 'Doanh nghiệp' },
   { value: 'posts', label: 'Bài đăng mới' },
@@ -214,6 +217,12 @@ export function SettingsHome(props: SettingsHomeProps) {
                 );
               })}
             </div>
+          </Block>
+        ) : null}
+        {block === 'services' ? (
+          <Block hint="Tiêu đề khối · thẻ dịch vụ cũng hiện ở trang Đặt lịch">
+            <SettingsServices form={form} readOnly={readOnly} warnings={warnings} />
+            <ServicesList />
           </Block>
         ) : null}
         {block === 'process' ? (

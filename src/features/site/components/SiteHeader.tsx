@@ -13,8 +13,6 @@ export type SiteHeaderProps = {
   savedLabel: string | null;
   canUpdate: boolean;
   canPublish: boolean;
-  /** "Lưu nháp" is only offered on the settings tabs. */
-  showSaveDraft: boolean;
   saveDraftDisabled: boolean;
   saving: boolean;
   onSaveDraft: () => void;
@@ -56,17 +54,15 @@ export function SiteHeader(props: SiteHeaderProps) {
             >
               Hoàn tác
             </Button>
-            {props.showSaveDraft ? (
-              <Button
-                variant="secondary"
-                disabled={!canUpdate || props.saveDraftDisabled}
-                loading={props.saving}
-                title={noUpdate}
-                onClick={props.onSaveDraft}
-              >
-                Lưu nháp
-              </Button>
-            ) : null}
+            <Button
+              variant="secondary"
+              disabled={!canUpdate || props.saveDraftDisabled}
+              loading={props.saving}
+              title={noUpdate}
+              onClick={props.onSaveDraft}
+            >
+              Lưu nháp
+            </Button>
             <Button
               variant="primary"
               icon={Upload}

@@ -9,11 +9,9 @@ import { useRebasingForm } from '@/shared/form/use-rebasing-form';
 import { ConfirmDialog, Spinner, tabPanelProps, useToast } from '@/shared/ui';
 import { isSiteTab } from '../components/labels';
 import { PublishErrorsDialog } from '../components/PublishErrorsDialog';
-import { ServicesList } from '../components/ServicesList';
 import { SettingsGeneral } from '../components/SettingsGeneral';
 import { SettingsHome } from '../components/SettingsHome';
 import { SettingsJourney } from '../components/SettingsJourney';
-import { SettingsServices } from '../components/SettingsServices';
 import { SettingsTeam } from '../components/SettingsTeam';
 import { SiteHeader } from '../components/SiteHeader';
 import { TeamGrid } from '../components/TeamGrid';
@@ -25,7 +23,6 @@ import { useSite } from '../hooks/use-site';
 import { useUnsavedGuard } from '@/shared/form/use-unsaved-guard';
 import type { MediaThumb } from '@/features/media';
 import {
-  isSettingsTab,
   HOME_BLOCK_OF,
   isHomeBlock,
   settingsLocation,
@@ -75,15 +72,16 @@ function SiteEditor({ site }: { site: SiteView }) {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
-  const tab: SiteTab = isSiteTab(rawTab) ? rawTab : 'general';
+  // `?tab=services` was a tab of its own before the services moved under the home tab.
+  const oldServicesLink = rawTab === 'services';
+  const tab: SiteTab = oldServicesLink ? 'home' : isSiteTab(rawTab) ? rawTab : 'general';
   const rawBlock = searchParams.get('block');
-  const block: HomeBlock = isHomeBlock(rawBlock) ? rawBlock : 'hero';
+  const block: HomeBlock = oldServicesLink ? 'services' : isHomeBlock(rawBlock) ? rawBlock : 'hero';
   const setTab = (next: SiteTab, nextBlock?: HomeBlock) => {
     setSearchParams(nextBlock ? { tab: next, block: nextBlock } : { tab: next }, {
       replace: true,
     });
   };
-  const settingsTab = isSettingsTab(tab);
 
   const form = useForm<SettingsForm>({ defaultValues: settingsToForm(site.draft.settings) });
   const { isDirty } = form.formState;
@@ -234,7 +232,6 @@ function SiteEditor({ site }: { site: SiteView }) {
         savedLabel={site.savedLabel}
         canUpdate={canUpdate}
         canPublish={canPublish}
-        showSaveDraft={settingsTab}
         saveDraftDisabled={!isDirty}
         saving={save.isPending}
         onSaveDraft={onSaveDraft}
@@ -247,7 +244,7 @@ function SiteEditor({ site }: { site: SiteView }) {
       />
       <div className={styles.body}>
         <div className={styles.main} {...tabPanelProps('site', tab)}>
-          {serverError && settingsTab ? (
+          {serverError ? (
             <p role="alert" className={styles.serverError}>
               {serverError}
             </p>
@@ -264,12 +261,6 @@ function SiteEditor({ site }: { site: SiteView }) {
               }}
               blocksWithErrors={blocksWithErrors}
             />
-          ) : null}
-          {tab === 'services' ? (
-            <>
-              <SettingsServices {...panel} />
-              <ServicesList />
-            </>
           ) : null}
           {tab === 'team' ? (
             <>
