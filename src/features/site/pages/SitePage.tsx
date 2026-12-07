@@ -7,7 +7,6 @@ import { applyProblemToForm } from '@/shared/form/apply-problem-to-form';
 import { messageFor } from '@/shared/form/error-messages';
 import { useRebasingForm } from '@/shared/form/use-rebasing-form';
 import { ConfirmDialog, Spinner, tabPanelProps, useToast } from '@/shared/ui';
-import { HeroPreview } from '../components/HeroPreview';
 import { isSiteTab } from '../components/labels';
 import { PublishErrorsDialog } from '../components/PublishErrorsDialog';
 import { ServicesList } from '../components/ServicesList';
@@ -72,42 +71,10 @@ function SiteEditor({ site }: { site: SiteView }) {
     setSearchParams({ tab: next }, { replace: true });
   };
   const settingsTab = isSettingsTab(tab);
-  const showPreview = tab === 'general' || tab === 'home';
 
   const form = useForm<SettingsForm>({ defaultValues: settingsToForm(site.draft.settings) });
   const { isDirty } = form.formState;
-  const [
-    showEyebrow,
-    eyebrow,
-    h1a,
-    h1b,
-    h1hl,
-    lead,
-    cta1,
-    cta2,
-    stats,
-    heroMediaId,
-    heroImageLabel,
-    showHeroBadge,
-    heroBadge,
-  ] = useWatch({
-    control: form.control,
-    name: [
-      'showEyebrow',
-      'eyebrow',
-      'h1a',
-      'h1b',
-      'h1hl',
-      'lead',
-      'cta1',
-      'cta2',
-      'stats',
-      'heroMediaId',
-      'heroImageLabel',
-      'showHeroBadge',
-      'heroBadge',
-    ],
-  });
+  const heroMediaId = useWatch({ control: form.control, name: 'heroMediaId' });
 
   // URLs of hero images picked in this visit; the saved one comes with the site.
   const [picked, setPicked] = useState<MediaUrls>(new Map());
@@ -118,22 +85,6 @@ function SiteEditor({ site }: { site: SiteView }) {
   const heroImage = heroMediaId
     ? (picked.get(heroMediaId) ?? (savedHero?.id === heroMediaId ? savedHero : null))
     : null;
-
-  const hero = {
-    showEyebrow,
-    eyebrow,
-    h1a,
-    h1b,
-    h1hl,
-    lead,
-    cta1,
-    cta2,
-    stats,
-    heroImageLabel,
-    showHeroBadge,
-    heroBadge,
-    image: heroImage,
-  };
 
   const rebasing = useRebasingForm({
     form,
@@ -301,11 +252,7 @@ function SiteEditor({ site }: { site: SiteView }) {
             </>
           ) : null}
         </div>
-        {showPreview ? (
-          <aside className={styles.preview}>
-            <HeroPreview values={hero} />
-          </aside>
-        ) : null}
+        {/* The home hero preview (HeroPreview) is hidden for now, at the owner's request. */}
       </div>
       <ConfirmDialog
         open={confirmRevert}

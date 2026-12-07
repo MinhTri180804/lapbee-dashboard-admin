@@ -41,10 +41,6 @@ async function loaded() {
   await screen.findByLabelText('Hotline');
 }
 
-function preview() {
-  return screen.getByRole('region', { name: 'Xem trước · Trang chủ' });
-}
-
 afterEach(() => {
   vi.unstubAllEnvs();
 });
@@ -67,9 +63,8 @@ describe('SitePage', () => {
       'true',
     );
     expect(screen.getByRole('link', { name: 'Lịch sử' })).toHaveAttribute('href', '/site/history');
-    expect(within(preview()).getByRole('heading', { level: 2 })).toHaveTextContent(
-      'Laptop của bạnkhoẻ lại như mới như mới.',
-    );
+    // The hero preview is hidden for now.
+    expect(screen.queryByRole('region', { name: 'Xem trước · Trang chủ' })).not.toBeInTheDocument();
   });
 
   it('shows the saved label when nothing is pending', async () => {
@@ -80,42 +75,23 @@ describe('SitePage', () => {
     expect(screen.queryByText('Chưa lưu')).not.toBeInTheDocument();
   });
 
-  it('marks unsaved on typing; the preview follows hero fields only', async () => {
+  it('marks unsaved on typing and keeps edits across tabs', async () => {
     mockSite(cleanSite);
     const user = userEvent.setup();
     renderPage();
     await loaded();
-    const before = preview().textContent;
     await user.type(screen.getByLabelText('Hotline'), '9');
     expect(screen.getByText('Chưa lưu')).toBeInTheDocument();
-    expect(preview().textContent).toBe(before);
 
     await user.click(screen.getByRole('tab', { name: 'Trang chủ' }));
     const h1a = screen.getByLabelText('Tiêu đề · dòng 1');
     await user.clear(h1a);
     await user.type(h1a, 'Máy tính');
-    expect(within(preview()).getByRole('heading', { level: 2 })).toHaveTextContent(
-      'Máy tínhkhoẻ lại như mới như mới.',
-    );
     // The form survives the tab change.
     await user.click(screen.getByRole('tab', { name: 'Thông tin chung' }));
     expect(screen.getByLabelText('Hotline')).toHaveValue('1900 12349');
-  });
-
-  it('shows the landing domain in the preview, hidden when unset', async () => {
-    vi.stubEnv('VITE_LANDING_URL', 'https://lapbee.vn/');
-    mockSite();
-    renderPage();
-    await loaded();
-    expect(within(preview()).getByText('lapbee.vn')).toBeInTheDocument();
-  });
-
-  it('hides the domain when VITE_LANDING_URL is empty', async () => {
-    vi.stubEnv('VITE_LANDING_URL', '');
-    mockSite();
-    renderPage();
-    await loaded();
-    expect(within(preview()).queryByText(/lapbee\.vn/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Trang chủ' }));
+    expect(screen.getByLabelText('Tiêu đề · dòng 1')).toHaveValue('Máy tính');
   });
 
   it('"Lưu nháp" sends only changed fields with the opening version', async () => {
@@ -165,7 +141,6 @@ describe('SitePage', () => {
     expect(eyebrow).toBeEnabled();
     await user.click(screen.getByRole('switch', { name: 'Hiện dòng trạng thái nhận máy' }));
     expect(eyebrow).toBeDisabled();
-    expect(within(preview()).queryByText('Dịch vụ laptop')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
     await screen.findByText('Đã lưu nháp');
     expect(body).toEqual({ version: 7, showEyebrow: false });

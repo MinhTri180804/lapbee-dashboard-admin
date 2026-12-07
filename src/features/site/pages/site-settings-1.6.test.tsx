@@ -40,10 +40,6 @@ function renderPage(route = '/site?tab=home') {
   return renderWithProviders(<SitePage />, { route, session: { permissions: ['*'] } });
 }
 
-function preview() {
-  return screen.getByRole('region', { name: 'Xem trước · Trang chủ' });
-}
-
 describe('SitePage · settings 1.6', () => {
   it('lists the home blocks as numbered jump links, the first one current', async () => {
     mockSite();
@@ -161,22 +157,21 @@ describe('SitePage · settings 1.6', () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByRole('button', { name: 'Đổi ảnh' });
-    const img = () => within(preview()).getByRole('img');
-    expect(img()).toHaveAttribute('src', 'https://cdn.lapbee.test/media/minh.jpg');
-    expect(within(preview()).getByTestId('hero-badge')).toHaveTextContent('14+');
+    const thumb = () => screen.getByTestId('hero-thumb');
+    expect(thumb()).toHaveAttribute('src', 'https://cdn.lapbee.test/media/minh-400.jpg');
 
     await user.click(screen.getByRole('button', { name: 'Đổi ảnh' }));
     await user.click(await screen.findByAltText('anh-1.jpg'));
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Chọn ảnh hero' })).not.toBeInTheDocument();
     });
-    expect(img()).toHaveAttribute('src', 'https://cdn.lapbee.test/media/1.jpg');
+    expect(thumb().getAttribute('src')).toBe(mediaItem(1).thumbUrl);
 
     await user.click(screen.getByRole('button', { name: 'Bỏ ảnh' }));
-    expect(within(preview()).queryByRole('img')).not.toBeInTheDocument();
-    expect(within(preview()).getByText('Ảnh xưởng sửa chữa')).toBeInTheDocument();
+    expect(screen.queryByTestId('hero-thumb')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chọn ảnh' })).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Hiện ô số liệu nổi trên ảnh' }));
-    expect(within(preview()).queryByTestId('hero-badge')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Ô số liệu · giá trị')).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
     await waitFor(() => {
@@ -196,7 +191,6 @@ describe('SitePage · settings 1.6', () => {
     await user.type(title, 'Đội ngũ LAPBEE');
     await user.click(screen.getByRole('button', { name: 'Thêm nguyên tắc' }));
     await user.type(screen.getByLabelText('Tiêu đề · Nguyên tắc 02'), 'Bảo hành rõ ràng');
-    expect(screen.queryByRole('region', { name: 'Xem trước · Trang chủ' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
     await waitFor(() => {
       expect(bodies).toHaveLength(1);

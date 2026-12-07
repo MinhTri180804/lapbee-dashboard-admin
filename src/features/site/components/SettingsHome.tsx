@@ -293,7 +293,12 @@ function HeroImageField({ form, readOnly, warnings, heroImage, onHeroMedia }: Se
   return (
     <div className={styles.heroImage}>
       {heroImage ? (
-        <img className={styles.heroThumb} src={heroImage.thumbUrl} alt="" />
+        <img
+          className={styles.heroThumb}
+          src={heroImage.thumbUrl}
+          alt=""
+          data-testid="hero-thumb"
+        />
       ) : (
         <span className={styles.heroEmpty} aria-hidden="true">
           <span className="lb-label">{heroMediaId ? 'Ảnh đã bị xoá' : '4 : 5'}</span>
