@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -137,6 +137,19 @@ function Harness({ onResult }: { onResult: (r: File | string | null) => void }) 
       >
         gif
       </button>
+      <button
+        type="button"
+        onClick={() => {
+          // Two edits at once, as when two images are pasted together.
+          for (const name of ['a.jpg', 'b.jpg']) {
+            void editor
+              .edit(new File(['x'], name, { type: 'image/jpeg' }), FREE_ASPECT)
+              .then(onResult);
+          }
+        }}
+      >
+        two
+      </button>
       {editor.dialog}
     </>
   );
@@ -200,16 +213,31 @@ describe('useImageEditor', () => {
     expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
   });
 
-  it('a second edit while one is open resolves the first with null', async () => {
+  it('queues a second edit until the first ends', async () => {
     const user = userEvent.setup();
     const onResult = vi.fn();
     render(<Harness onResult={onResult} />);
-    await user.click(screen.getByRole('button', { name: 'jpg' }));
-    await act(async () => {
-      screen.getByRole('button', { name: 'jpg', hidden: true }).click();
-      await Promise.resolve();
+    await user.click(screen.getByRole('button', { name: 'two' }));
+    expect(screen.getAllByRole('dialog', { name: 'Chỉnh ảnh' })).toHaveLength(1);
+    expect(onResult).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    expect(onResult).toHaveBeenNthCalledWith(1, expect.objectContaining({ name: 'a.jpg' }));
+    // The second one opens in turn.
+    expect(await screen.findByRole('dialog', { name: 'Chỉnh ảnh' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Huỷ' }));
+    expect(onResult).toHaveBeenNthCalledWith(2, null);
+    expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+  });
+
+  it('resolves every open or queued edit with null on unmount', async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn();
+    const { unmount } = render(<Harness onResult={onResult} />);
+    await user.click(screen.getByRole('button', { name: 'two' }));
+    unmount();
+    await waitFor(() => {
+      expect(onResult).toHaveBeenCalledTimes(2);
     });
-    expect(onResult).toHaveBeenNthCalledWith(1, null);
-    expect(screen.getByRole('dialog', { name: 'Chỉnh ảnh' })).toBeInTheDocument();
+    expect(onResult.mock.calls).toEqual([[null], [null]]);
   });
 });

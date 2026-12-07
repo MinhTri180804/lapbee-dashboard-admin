@@ -3,12 +3,14 @@ import { ImageEditDialog } from '../components/ImageEditDialog';
 import type { CropAspect } from '../model/image-edit';
 import { validateImageType } from '../model/validate-image-file';
 
+type Request = { file: File; aspect: CropAspect; resolve: (f: File | null) => void };
 type Job = { key: number; file: File; src: string; aspect: CropAspect };
 
 export type ImageEditor = {
   /**
-   * Opens the editor on `file`. Resolves with the edited file (the original when nothing changed),
-   * `null` when it is cancelled, or the `validateImageType` message without opening it.
+   * Opens the editor on `file`, or queues it behind the one open (several images pasted at once).
+   * Resolves with the edited file (the original when nothing changed), `null` when it is cancelled
+   * or the owner unmounts, or the `validateImageType` message without opening it.
    */
   edit: (file: File, aspect: CropAspect) => Promise<File | string | null>;
   /** Render it where the editor should mount. */
@@ -16,45 +18,55 @@ export type ImageEditor = {
 };
 
 export function useImageEditor(): ImageEditor {
-  const resolver = useRef<((f: File | null) => void) | null>(null);
+  // The first request is the one shown; the rest wait their turn.
+  const queue = useRef<Request[]>([]);
   const seq = useRef(0);
   const [job, setJob] = useState<Job | null>(null);
-  // The preview url is made when an edit starts and revoked when it ends (not in an effect of the
+  // The preview url is made when an edit is shown and revoked when it ends (not in an effect of the
   // dialog: StrictMode's extra cleanup would revoke it before the image loads).
-  const open = useRef<string | null>(null);
-  const release = () => {
-    if (open.current) URL.revokeObjectURL(open.current);
-    open.current = null;
-  };
+  const src = useRef<string | null>(null);
+
+  const show = useCallback(() => {
+    if (src.current) URL.revokeObjectURL(src.current);
+    src.current = null;
+    const next = queue.current[0];
+    if (!next) {
+      setJob(null);
+      return;
+    }
+    src.current = URL.createObjectURL(next.file);
+    seq.current += 1;
+    setJob({ key: seq.current, file: next.file, src: src.current, aspect: next.aspect });
+  }, []);
+
   useEffect(
     () => () => {
-      if (open.current) URL.revokeObjectURL(open.current);
-      open.current = null;
+      // Leaving the page ends every edit, open or waiting.
+      const pending = queue.current;
+      queue.current = [];
+      for (const r of pending) r.resolve(null);
+      if (src.current) URL.revokeObjectURL(src.current);
+      src.current = null;
     },
     [],
   );
 
-  const edit = useCallback((file: File, aspect: CropAspect) => {
-    const problem = validateImageType(file);
-    if (problem) return Promise.resolve(problem);
-    return new Promise<File | null>((resolve) => {
-      // An edit still open ends without a file.
-      resolver.current?.(null);
-      resolver.current = resolve;
-      if (open.current) URL.revokeObjectURL(open.current);
-      const src = URL.createObjectURL(file);
-      open.current = src;
-      seq.current += 1;
-      setJob({ key: seq.current, file, src, aspect });
-    });
-  }, []);
+  const edit = useCallback(
+    (file: File, aspect: CropAspect) => {
+      const problem = validateImageType(file);
+      if (problem) return Promise.resolve(problem);
+      return new Promise<File | null>((resolve) => {
+        queue.current.push({ file, aspect, resolve });
+        if (queue.current.length === 1) show();
+      });
+    },
+    [show],
+  );
 
   const finish = (f: File | null) => {
-    const r = resolver.current;
-    resolver.current = null;
-    release();
-    setJob(null);
-    r?.(f);
+    const done = queue.current.shift();
+    show();
+    done?.resolve(f);
   };
 
   const dialog = job ? (
