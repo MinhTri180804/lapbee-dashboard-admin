@@ -1,7 +1,10 @@
 import type {
+  API,
   BlockAPI,
   BlockTool,
   BlockToolConstructorOptions,
+  PasteConfig,
+  PasteEvent,
   ToolboxConfig,
 } from '@editorjs/editorjs';
 import type { LocalImage } from '../../../model/adapters';
@@ -16,7 +19,8 @@ const ICON =
 const IMAGE_SRC = /^(?:https?:|blob:)/i;
 
 /** The four types `validateImageFile` accepts (P4b-15). */
-const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/avif'];
+const ACCEPT = IMAGE_TYPES.join(',');
 
 /** An image picked in `MediaPicker`. */
 export type LibraryImage = { mediaId: string; url: string; width: number; height: number };
@@ -61,6 +65,11 @@ export class ImageTool implements BlockTool {
     return { title: 'Image', icon: ICON };
   }
 
+  /** An image file pasted into the editor becomes a new image block (then `onPaste`). */
+  static get pasteConfig(): PasteConfig {
+    return { files: { mimeTypes: [...IMAGE_TYPES] } };
+  }
+
   static get isReadOnlySupported(): boolean {
     return true;
   }
@@ -75,6 +84,7 @@ export class ImageTool implements BlockTool {
     });
   }
 
+  private readonly api: API;
   private readonly block: BlockAPI;
   private readonly readOnly: boolean;
   private readonly config: ImageToolConfig;
@@ -90,9 +100,11 @@ export class ImageTool implements BlockTool {
   constructor({
     data,
     config,
+    api,
     block,
     readOnly,
   }: BlockToolConstructorOptions<Partial<ImageData>, ImageToolConfig>) {
+    this.api = api;
     this.block = block;
     this.readOnly = readOnly;
     if (!config) throw new Error('ImageTool needs its ImageToolConfig');
@@ -198,9 +210,25 @@ export class ImageTool implements BlockTool {
     return h('div', { className: 'chooser' }, [...actions, input]);
   }
 
-  private async useLocal(picked: File): Promise<void> {
+  /** A pasted image file: through the image editor like "Tải ảnh từ máy". */
+  onPaste(event: PasteEvent): void {
+    if (event.type !== 'file') return;
+    const { file } = (event as CustomEvent<{ file: File }>).detail;
+    if (!this.config.canUpload()) {
+      this.error = NO_UPLOAD;
+      this.draw();
+      return;
+    }
+    void this.useLocal(file, true);
+  }
+
+  /** `pasted`: the block exists only for this file, so a cancelled edit removes it. */
+  private async useLocal(picked: File, pasted = false): Promise<void> {
     const edited = await this.config.editImage(picked);
-    if (edited === null) return;
+    if (edited === null) {
+      if (pasted) this.api.blocks.delete(this.api.blocks.getBlockIndex(this.block.id));
+      return;
+    }
     const result = typeof edited === 'string' ? edited : this.config.addLocalImage(edited);
     if (typeof result === 'string') {
       this.error = result;
