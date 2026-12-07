@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useCategories } from '@/features/categories';
-import { MediaPicker, validateImageFile } from '@/features/media';
+import { FREE_ASPECT, MediaPicker, useImageEditor, validateImageFile } from '@/features/media';
 import { isProblem, ReauthCancelledError } from '@/shared/api/errors';
 import { useCan } from '@/shared/auth/permissions';
 import { messageFor } from '@/shared/form/error-messages';
@@ -276,6 +276,7 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
 
   const local = useLocalImages();
   const library = useLibraryPick();
+  const imageEditor = useImageEditor();
 
   const toast = useToast();
   const navigate = useNavigate();
@@ -659,6 +660,7 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
             canUpload={canUpload}
             canPick={canPick}
             addLocalImage={(file) => validateImageFile(file) ?? local.add(file)}
+            editImage={(file) => imageEditor.edit(file, FREE_ASPECT)}
           />
         </div>
 
@@ -704,6 +706,7 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
         </aside>
       </div>
       {library.picker}
+      {imageEditor.dialog}
       <PostErrorsDialog
         open={otherOpen && problems !== null}
         title={problems?.title ?? ''}

@@ -27,6 +27,11 @@ export type ImageToolConfig = {
   pickFromLibrary: () => Promise<LibraryImage | null>;
   /** Keeps a file from the computer until the post is saved, or the `validateImageFile` message. */
   addLocalImage: (file: File) => LocalImage | string;
+  /**
+   * Opens the image editor on a file from the computer: the edited file, `null` when cancelled, or
+   * an error message.
+   */
+  editImage: (file: File) => Promise<File | string | null>;
   /** `media.upload` and `media.update` (its folders); read when the choices are drawn. */
   canUpload: () => boolean;
   /** `media.read`. */
@@ -159,7 +164,7 @@ export class ImageTool implements BlockTool {
     input.addEventListener('change', () => {
       const picked = input.files?.[0];
       input.value = '';
-      if (picked) this.useLocal(picked);
+      if (picked) void this.useLocal(picked);
     });
     const actions = [
       deny(
@@ -193,8 +198,10 @@ export class ImageTool implements BlockTool {
     return h('div', { className: 'chooser' }, [...actions, input]);
   }
 
-  private useLocal(picked: File): void {
-    const result = this.config.addLocalImage(picked);
+  private async useLocal(picked: File): Promise<void> {
+    const edited = await this.config.editImage(picked);
+    if (edited === null) return;
+    const result = typeof edited === 'string' ? edited : this.config.addLocalImage(edited);
     if (typeof result === 'string') {
       this.error = result;
       this.draw();

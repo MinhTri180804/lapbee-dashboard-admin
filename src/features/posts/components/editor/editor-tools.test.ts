@@ -43,6 +43,7 @@ describe('editor config', () => {
   const callbacks: ImageCallbacks = {
     pickFromLibrary: () => Promise.resolve(null),
     addLocalImage: () => 'x',
+    editImage: () => Promise.resolve(null),
     canUpload: () => true,
     canPick: () => true,
   };
@@ -205,6 +206,7 @@ describe('image tool', () => {
         const error = validateImageFile(file);
         return error ?? { key: 'k1', file, previewUrl: 'blob:http://localhost/k1' };
       }),
+      editImage: vi.fn((file: File) => Promise.resolve<File | string | null>(file)),
       canUpload: () => true,
       canPick: () => true,
       ...over,
@@ -229,12 +231,52 @@ describe('image tool', () => {
     expect(tool.validate?.(save() as never)).toBe(true);
   });
 
-  it('shows the error of a file that is too large', () => {
+  it('edits a computer image before keeping it', async () => {
+    const edited = new File(['y'], 'a.png', { type: 'image/png' });
+    const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(edited)) });
+    const { view } = mount(ImageTool, {}, cb);
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    await userEvent.upload(view.getByLabelText('Tệp ảnh'), file);
+    expect(cb.editImage).toHaveBeenCalledWith(file);
+    expect(cb.addLocalImage).toHaveBeenCalledWith(edited);
+    expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
+  });
+
+  it('keeps nothing when the edit is cancelled', async () => {
+    const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(null)) });
+    const { view, save, tool } = mount(ImageTool, {}, cb);
+    await userEvent.upload(
+      view.getByLabelText('Tệp ảnh'),
+      new File(['x'], 'a.png', { type: 'image/png' }),
+    );
+    expect(cb.editImage).toHaveBeenCalled();
+    expect(cb.addLocalImage).not.toHaveBeenCalled();
+    expect(view.queryByRole('img')).toBeNull();
+    expect(view.getByRole('button', { name: 'Tải ảnh từ máy' })).toBeInTheDocument();
+    expect(tool.validate?.(save() as never)).toBe(false);
+  });
+
+  it('shows the error the editor gives back', async () => {
+    const cb = callbacks({
+      editImage: vi.fn(() => Promise.resolve('Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.')),
+    });
+    const { view } = mount(ImageTool, {}, cb);
+    await userEvent.upload(
+      view.getByLabelText('Tệp ảnh'),
+      new File(['x'], 'a.png', { type: 'image/png' }),
+    );
+    expect(await view.findByRole('alert')).toHaveTextContent(
+      'Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.',
+    );
+    expect(cb.addLocalImage).not.toHaveBeenCalled();
+  });
+
+  it('shows the error of a file that is too large', async () => {
     const { view, save, tool } = mount(ImageTool, {}, callbacks());
     const big = new File(['x'], 'big.png', { type: 'image/png' });
     Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
     fireEvent.change(view.getByLabelText('Tệp ảnh'), { target: { files: [big] } });
-    expect(view.getByRole('alert')).toHaveTextContent('Ảnh vượt quá 10 MB.');
+    expect(await view.findByRole('alert')).toHaveTextContent('Ảnh vượt quá 10 MB.');
     expect(view.queryByRole('img')).toBeNull();
     expect(tool.validate?.(save() as never)).toBe(false);
   });
@@ -388,6 +430,7 @@ describe('tools inside Editor.js', () => {
         callbacks: {
           pickFromLibrary: () => Promise.resolve(null),
           addLocalImage: () => 'x',
+          editImage: () => Promise.resolve(null),
           canUpload: () => true,
           canPick: () => true,
         },

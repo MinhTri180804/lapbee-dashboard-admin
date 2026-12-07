@@ -105,6 +105,7 @@ it('lists the hash of every <style> the editor injects', async () => {
       callbacks: {
         pickFromLibrary: () => Promise.resolve(null),
         addLocalImage: () => 'x',
+        editImage: () => Promise.resolve(null),
         canUpload: () => true,
         canPick: () => true,
       },
