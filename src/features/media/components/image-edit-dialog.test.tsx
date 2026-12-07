@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useImageEditor } from '../hooks/use-image-editor';
 import { COVER_ASPECT, FREE_ASPECT, PORTRAIT_ASPECT, type CropAspect } from '../model/image-edit';
@@ -11,7 +11,15 @@ const jpg = () => new File(['x'], 'anh.jpg', { type: 'image/jpeg' });
 function renderDialog(aspect: CropAspect, file = jpg()) {
   const onDone = vi.fn();
   const onCancel = vi.fn();
-  render(<ImageEditDialog file={file} aspect={aspect} onDone={onDone} onCancel={onCancel} />);
+  render(
+    <ImageEditDialog
+      file={file}
+      src="blob:fake"
+      aspect={aspect}
+      onDone={onDone}
+      onCancel={onCancel}
+    />,
+  );
   return { onDone, onCancel, file };
 }
 
@@ -120,6 +128,34 @@ function Harness({ onResult }: { onResult: (r: File | string | null) => void }) 
 }
 
 describe('useImageEditor', () => {
+  it('keeps its preview url alive under StrictMode and revokes it on close', async () => {
+    let n = 0;
+    const revoked: string[] = [];
+    const create = vi
+      .spyOn(URL, 'createObjectURL')
+      .mockImplementation(() => `blob:t-${String(++n)}`);
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation((u) => {
+      revoked.push(u);
+    });
+    try {
+      const user = userEvent.setup();
+      render(
+        <StrictMode>
+          <Harness onResult={vi.fn()} />
+        </StrictMode>,
+      );
+      await user.click(screen.getByRole('button', { name: 'jpg' }));
+      const shown = screen.getByTestId('cropper').getAttribute('data-image') ?? '';
+      expect(shown).toMatch(/^blob:t-/);
+      expect(revoked).not.toContain(shown);
+      await user.click(screen.getByRole('button', { name: 'Huỷ' }));
+      expect(revoked).toContain(shown);
+    } finally {
+      create.mockRestore();
+      revoke.mockRestore();
+    }
+  });
+
   it('rejects an unsupported type without opening the dialog', async () => {
     const user = userEvent.setup();
     const onResult = vi.fn();

@@ -7,10 +7,11 @@ import type { CropperProps } from 'react-easy-crop';
 import { FAKE_IMAGE, fakeCropArea } from './canvas';
 
 export default function FakeCropper({
+  image,
   aspect,
   onMediaLoaded,
   onCropComplete,
-}: Pick<CropperProps, 'aspect' | 'onMediaLoaded' | 'onCropComplete'>) {
+}: Pick<CropperProps, 'image' | 'aspect' | 'onMediaLoaded' | 'onCropComplete'>) {
   useEffect(() => {
     onMediaLoaded?.({
       ...FAKE_IMAGE,
@@ -32,5 +33,5 @@ export default function FakeCropper({
     // Report once per frame, like the real cropper after it settles.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aspect]);
-  return <div data-testid="cropper" data-aspect={String(aspect)} />;
+  return <div data-testid="cropper" data-aspect={String(aspect)} data-image={image} />;
 }

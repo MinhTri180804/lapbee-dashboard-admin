@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useId, useState } from 'react';
 import Cropper, { type Area, type MediaSize } from 'react-easy-crop';
 // Styles from the CSS file, not a runtime <style> tag: the CSP allows no new style hashes.
 import 'react-easy-crop/react-easy-crop.css';
@@ -22,6 +22,8 @@ import styles from './ImageEditDialog.module.css';
 
 export type ImageEditDialogProps = {
   file: File;
+  /** A `blob:` url of `file`, owned (made and revoked) by the caller. */
+  src: string;
   aspect: CropAspect;
   /** The edited file, or `file` itself when nothing was changed. */
   onDone: (file: File) => void;
@@ -35,16 +37,8 @@ const MAX_ZOOM = 3;
  * Crop (drag, zoom, frame) and resize an image from the computer before it is kept or uploaded.
  * `Tự do` keeps the image's own ratio: the crop then only zooms into it.
  */
-export function ImageEditDialog({ file, aspect, onDone, onCancel }: ImageEditDialogProps) {
+export function ImageEditDialog({ file, src, aspect, onDone, onCancel }: ImageEditDialogProps) {
   const name = useId();
-  const [url] = useState(() => URL.createObjectURL(file));
-  useEffect(
-    () => () => {
-      URL.revokeObjectURL(url);
-    },
-    [url],
-  );
-
   const locked = 'locked' in aspect ? aspect.locked : null;
   const [frame, setFrame] = useState<AspectChoice>(
     locked ?? ('initial' in aspect ? aspect.initial : 'free'),
@@ -116,7 +110,7 @@ export function ImageEditDialog({ file, aspect, onDone, onCancel }: ImageEditDia
     >
       <div className={styles.stage}>
         <Cropper
-          image={url}
+          image={src}
           crop={crop}
           zoom={zoom}
           minZoom={MIN_ZOOM}
