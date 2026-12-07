@@ -160,6 +160,9 @@ describe('MediaLibraryPage', () => {
     await waitFor(() => {
       expect(new URLSearchParams(router.state.location.search).get('q')).toBe('chan');
     }, DEBOUNCE_WAIT);
+    // The router moves before React renders the new URL: wait for the results on screen, as a
+    // user would, or Back can land before the page ever saw `q=chan`.
+    await screen.findByRole('heading', { level: 2, name: 'Kết quả tìm kiếm' }, DEBOUNCE_WAIT);
     await router.navigate(-1);
     await waitFor(() => {
       expect(router.state.location.search).toBe(`?folder=${FOLDER.y2024}`);

@@ -195,7 +195,8 @@ describe('folder management', () => {
       }),
     );
     renderPage(FOLDER.team);
-    await user.click(await screen.findByRole('button', { name: 'Chuyển tới…' }));
+    await screen.findByRole('button', { name: 'Đổi tên' });
+    await user.click(screen.getByRole('button', { name: 'Chuyển tới…' }));
     const dialog = screen.getByRole('dialog', { name: 'Chuyển thư mục Đội ngũ tới' });
     await user.click(within(dialog).getByRole('radio', { name: /^Bài đăng/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Chuyển' }));

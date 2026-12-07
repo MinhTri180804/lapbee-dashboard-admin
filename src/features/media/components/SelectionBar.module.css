@@ -12,6 +12,10 @@
   font-size: var(--fs-14);
   font-weight: var(--fw-medium);
 }
+.bar[data-empty] .count {
+  color: var(--fg-2);
+  font-weight: var(--fw-regular);
+}
 .limit {
   font-size: var(--fs-13);
   color: var(--fg-2);
