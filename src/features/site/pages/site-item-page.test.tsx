@@ -370,7 +370,7 @@ describe('SiteItemPage', () => {
     expect(screen.getByRole('button', { name: 'Bỏ ảnh' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Thêm thành viên' }));
     await waitFor(() => {
-      expect(router.state.location.search).toBe('?tab=team');
+      expect(router.state.location.search).toBe('?tab=team&block=members');
     });
     expect(bodies).toEqual([
       {
@@ -479,7 +479,7 @@ describe('SiteItemPage', () => {
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Đội ngũ' }));
     await waitFor(() => {
-      expect(router.state.location.search).toBe('?tab=team');
+      expect(router.state.location.search).toBe('?tab=team&block=members');
     });
   });
 

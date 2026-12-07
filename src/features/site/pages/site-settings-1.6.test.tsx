@@ -214,10 +214,13 @@ describe('SitePage · settings 1.6', () => {
     mockSite();
     const bodies = capturePatch();
     const user = userEvent.setup();
-    renderPage('/site?tab=team');
+    const { router } = renderPage('/site?tab=team');
     const title = await screen.findByLabelText('Tiêu đề trang');
     await user.clear(title);
     await user.type(title, 'Đội ngũ LAPBEE');
+    // The edit survives the move to another sub-tab; both go in one PATCH.
+    await user.click(screen.getByRole('tab', { name: 'Nguyên tắc' }));
+    expect(router.state.location.search).toBe('?tab=team&block=principles');
     await user.click(screen.getByRole('button', { name: 'Thêm nguyên tắc' }));
     await user.type(screen.getByLabelText('Tiêu đề · Nguyên tắc 02'), 'Bảo hành rõ ràng');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
@@ -253,6 +256,41 @@ describe('SitePage · settings 1.6', () => {
       'true',
     );
     expect(screen.getByLabelText('Nút')).toHaveAttribute('aria-invalid', 'true');
+    // ...on the sub-tab of that field, marked as holding an error.
+    expect(screen.getByRole('tab', { name: 'Kêu gọi cuối trang (có lỗi)' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
+  it('splits the team and journey tabs into sub-tabs, lists included', async () => {
+    mockSite();
+    const user = userEvent.setup();
+    const { router } = renderPage('/site?tab=team');
+    const teamBlocks = await screen.findByRole('tablist', { name: 'Các khối trang Đội ngũ' });
+    expect(
+      within(teamBlocks)
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual(['Phần đầu trang', 'Thành viên', 'Nguyên tắc', 'SEO']);
+    expect(screen.queryByRole('button', { name: 'Thêm nguyên tắc' })).not.toBeInTheDocument();
+    await user.click(within(teamBlocks).getByRole('tab', { name: 'Thành viên' }));
+    expect(router.state.location.search).toBe('?tab=team&block=members');
+    expect(screen.getByRole('heading', { name: 'Đội ngũ' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Tiêu đề trang')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Hành trình' }));
+    const journeyBlocks = screen.getByRole('tablist', { name: 'Các khối trang Hành trình' });
+    expect(
+      within(journeyBlocks)
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual(['Phần đầu trang', 'Các mốc', 'Kêu gọi cuối trang', 'SEO']);
+    // A main tab change opens the first sub-tab of the new tab.
+    expect(within(journeyBlocks).getByRole('tab', { name: 'Phần đầu trang' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('edits the services block heading on the home services sub-tab, above the cards', async () => {
@@ -288,7 +326,7 @@ describe('SitePage · settings 1.6', () => {
       ...cleanSite,
       warnings: [{ path: 'settings.teamSeoTitle', message: 'Nên dưới 60 ký tự.' }],
     });
-    renderPage('/site?tab=team');
+    renderPage('/site?tab=team&block=seo');
     expect(await screen.findByText('Nên dưới 60 ký tự.')).toBeInTheDocument();
   });
 
@@ -316,6 +354,6 @@ describe('SitePage · settings 1.6', () => {
     ).toHaveAttribute('href', '/site?tab=home&block=hero');
     expect(
       within(dialog).getByRole('link', { name: 'Đội ngũ · Nguyên tắc 01: Cần tiêu đề.' }),
-    ).toHaveAttribute('href', '/site?tab=team');
+    ).toHaveAttribute('href', '/site?tab=team&block=principles');
   });
 });

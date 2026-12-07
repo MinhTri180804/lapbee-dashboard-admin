@@ -3,8 +3,8 @@ import { siteFixture } from '@/test/fixtures/site';
 import {
   itemCreateBody,
   itemPatchBody,
-  HOME_BLOCK_OF,
-  isHomeBlock,
+  BLOCK_OF,
+  blockFor,
   itemPlace,
   locateError,
   newItemForm,
@@ -12,6 +12,7 @@ import {
   settingsPatch,
   settingsToForm,
   SETTINGS_TAB,
+  SITE_BLOCKS,
   settingsFormPath,
   siteHref,
   teamToForm,
@@ -19,6 +20,7 @@ import {
   toSiteView,
 } from './adapters';
 import { SECTION_ICONS } from './section-icons';
+import type { SiteTab } from './types';
 import { SERVICE_ICONS, type ServiceIcon } from './service-icons';
 import { siteKeys } from './keys';
 import type { SiteDto } from './types';
@@ -151,9 +153,10 @@ describe('settings form 1.6', () => {
     expect(SETTINGS_TAB.journeyCta).toBe('journey');
     expect(SETTINGS_TAB.processSteps).toBe('home');
     expect(SETTINGS_TAB.servicesTitle).toBe('home');
-    expect(HOME_BLOCK_OF.servicesTitle).toBe('services');
+    expect(BLOCK_OF.servicesTitle).toBe('services');
     expect(locateError('settings.principles.0.title', dto.draft)).toEqual({
       tab: 'team',
+      block: 'principles',
       field: 'principles.0.title',
     });
     expect(locateError('settings.heroMediaId', dto.draft)).toEqual({
@@ -161,13 +164,32 @@ describe('settings form 1.6', () => {
       block: 'hero',
       field: 'heroMediaId',
     });
-    expect(isHomeBlock('process')).toBe(true);
-    expect(isHomeBlock('services')).toBe(true);
-    expect(isHomeBlock('team')).toBe(false);
-    expect(isHomeBlock(null)).toBe(false);
-    // Every home setting belongs to a home sub-tab, and only those.
-    for (const [key, tab] of Object.entries(SETTINGS_TAB)) {
-      expect(key in HOME_BLOCK_OF).toBe(tab === 'home');
+    expect(blockFor('home', 'process')).toBe('process');
+    expect(blockFor('home', 'services')).toBe('services');
+    expect(blockFor('home', 'members')).toBe('hero');
+    expect(blockFor('home', null)).toBe('hero');
+    expect(blockFor('team', 'principles')).toBe('principles');
+    expect(blockFor('team', 'process')).toBe('intro');
+    expect(blockFor('journey', 'milestones')).toBe('milestones');
+    expect(blockFor('general', 'hero')).toBeUndefined();
+    expect(locateError('settings.teamSeoTitle', dto.draft)).toEqual({
+      tab: 'team',
+      block: 'seo',
+      field: 'teamSeoTitle',
+    });
+    expect(locateError('settings.journeyCta', dto.draft)).toEqual({
+      tab: 'journey',
+      block: 'cta',
+      field: 'journeyCta',
+    });
+    // Every setting outside the general tab belongs to a sub-tab of its own tab.
+    for (const [key, tab] of Object.entries(SETTINGS_TAB) as [
+      keyof typeof SETTINGS_TAB,
+      SiteTab,
+    ][]) {
+      const block = BLOCK_OF[key];
+      if (tab === 'general') expect(block).toBeUndefined();
+      else expect(SITE_BLOCKS[tab]).toContain(block);
     }
   });
 
@@ -357,8 +379,8 @@ describe('itemPatchBody', () => {
 describe('itemPlace and siteHref', () => {
   it('links each item list to its tab, services to the home sub-tab', () => {
     expect(siteHref(itemPlace('services'))).toBe('/site?tab=home&block=services');
-    expect(siteHref(itemPlace('team'))).toBe('/site?tab=team');
-    expect(siteHref(itemPlace('timeline'))).toBe('/site?tab=journey');
+    expect(siteHref(itemPlace('team'))).toBe('/site?tab=team&block=members');
+    expect(siteHref(itemPlace('timeline'))).toBe('/site?tab=journey&block=milestones');
   });
 });
 
@@ -394,12 +416,14 @@ describe('locateError', () => {
     });
     expect(locateError('team.0.name', draft)).toEqual({
       tab: 'team',
+      block: 'members',
       kind: 'team',
       itemId: draft.team[0]!.id,
       field: 'name',
     });
     expect(locateError('timeline.0.quote.text', draft)).toEqual({
       tab: 'journey',
+      block: 'milestones',
       kind: 'timeline',
       itemId: draft.timeline[0]!.id,
       field: 'quote.text',

@@ -14,8 +14,6 @@ import { SettingsHome } from '../components/SettingsHome';
 import { SettingsJourney } from '../components/SettingsJourney';
 import { SettingsTeam } from '../components/SettingsTeam';
 import { SiteHeader } from '../components/SiteHeader';
-import { TeamGrid } from '../components/TeamGrid';
-import { TimelineList } from '../components/TimelineList';
 import { usePublishSite } from '../hooks/use-publish-site';
 import { useRevertSite } from '../hooks/use-revert-site';
 import { useSaveSettings } from '../hooks/use-save-settings';
@@ -23,8 +21,9 @@ import { useSite } from '../hooks/use-site';
 import { useUnsavedGuard } from '@/shared/form/use-unsaved-guard';
 import type { MediaThumb } from '@/features/media';
 import {
-  HOME_BLOCK_OF,
-  isHomeBlock,
+  BLOCK_OF,
+  blockFor,
+  SETTINGS_TAB,
   settingsLocation,
   settingsFormPath,
   settingsPatch,
@@ -32,11 +31,14 @@ import {
 } from '../model/adapters';
 import type {
   HomeBlock,
+  JourneyBlock,
   MediaUrls,
   SettingsForm,
+  SiteBlock,
   SiteDto,
   SiteTab,
   SiteView,
+  TeamBlock,
 } from '../model/types';
 import styles from './SitePage.module.css';
 
@@ -75,9 +77,9 @@ function SiteEditor({ site }: { site: SiteView }) {
   // `?tab=services` was a tab of its own before the services moved under the home tab.
   const oldServicesLink = rawTab === 'services';
   const tab: SiteTab = oldServicesLink ? 'home' : isSiteTab(rawTab) ? rawTab : 'general';
-  const rawBlock = searchParams.get('block');
-  const block: HomeBlock = oldServicesLink ? 'services' : isHomeBlock(rawBlock) ? rawBlock : 'hero';
-  const setTab = (next: SiteTab, nextBlock?: HomeBlock) => {
+  // The open sub-tab of the tab, or undefined for the general tab.
+  const block = blockFor(tab, oldServicesLink ? 'services' : searchParams.get('block'));
+  const setTab = (next: SiteTab, nextBlock?: SiteBlock) => {
     setSearchParams(nextBlock ? { tab: next, block: nextBlock } : { tab: next }, {
       replace: true,
     });
@@ -207,14 +209,22 @@ function SiteEditor({ site }: { site: SiteView }) {
     });
   };
 
-  // Read during render so the marks follow the errors as they are set and cleared.
+  // Read during render so the marks follow the errors as they are set and cleared. Sub-tab names
+  // repeat across tabs (`seo`), so only the open tab's fields count.
   const errorKeys = Object.keys(form.formState.errors) as (keyof SettingsForm | 'root')[];
   const blocksWithErrors = new Set(
     errorKeys.flatMap((k) => {
-      const b = k === 'root' ? undefined : HOME_BLOCK_OF[k];
+      const b = k === 'root' || SETTINGS_TAB[k] !== tab ? undefined : BLOCK_OF[k];
       return b ? [b] : [];
     }),
   );
+  const blockTabs = <B extends SiteBlock>() => ({
+    block: block as B,
+    onBlockChange: (next: B) => {
+      setTab(tab, next);
+    },
+    blocksWithErrors,
+  });
 
   const guard = useUnsavedGuard(isDirty);
   const readOnly = !canUpdate;
@@ -253,27 +263,13 @@ function SiteEditor({ site }: { site: SiteView }) {
           {tab === 'home' ? (
             <SettingsHome
               {...panel}
+              {...blockTabs<HomeBlock>()}
               heroImage={heroImage}
               onHeroMedia={onHeroMedia}
-              block={block}
-              onBlockChange={(next) => {
-                setTab('home', next);
-              }}
-              blocksWithErrors={blocksWithErrors}
             />
           ) : null}
-          {tab === 'team' ? (
-            <>
-              <SettingsTeam {...panel} />
-              <TeamGrid />
-            </>
-          ) : null}
-          {tab === 'journey' ? (
-            <>
-              <SettingsJourney {...panel} />
-              <TimelineList />
-            </>
-          ) : null}
+          {tab === 'team' ? <SettingsTeam {...panel} {...blockTabs<TeamBlock>()} /> : null}
+          {tab === 'journey' ? <SettingsJourney {...panel} {...blockTabs<JourneyBlock>()} /> : null}
         </div>
         {/* The home hero preview (HeroPreview) is hidden for now, at the owner's request. */}
       </div>

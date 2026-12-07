@@ -11,6 +11,10 @@ import type {
   SettingsForm,
   SettingsPatch,
   HomeBlock,
+  JourneyBlock,
+  SiteBlock,
+  SitePlace,
+  TeamBlock,
   SiteDraft,
   SiteDto,
   SiteTab,
@@ -147,22 +151,22 @@ export const SETTINGS_TAB: Record<keyof SettingsForm, SiteTab> = {
   journeyCta: 'journey',
 };
 
-/** Home sub-tabs in landing order. */
-export const HOME_BLOCKS: readonly HomeBlock[] = [
-  'hero',
-  'stats',
-  'services',
-  'process',
-  'biz',
-  'posts',
-];
+/** Sub-tabs of each tab in landing order, SEO last; the general tab has none. */
+export const SITE_BLOCKS: Record<SiteTab, readonly SiteBlock[]> = {
+  general: [],
+  home: ['hero', 'stats', 'services', 'process', 'biz', 'posts'] satisfies HomeBlock[],
+  team: ['intro', 'members', 'principles', 'seo'] satisfies TeamBlock[],
+  journey: ['intro', 'milestones', 'cta', 'seo'] satisfies JourneyBlock[],
+};
 
-export function isHomeBlock(value: string | null): value is HomeBlock {
-  return (HOME_BLOCKS as readonly (string | null)[]).includes(value);
+/** The sub-tab of `tab` named `value`, else its first one (undefined for a tab without any). */
+export function blockFor(tab: SiteTab, value: string | null): SiteBlock | undefined {
+  const blocks = SITE_BLOCKS[tab];
+  return blocks.find((b) => b === value) ?? blocks[0];
 }
 
-/** The home sub-tab of each home setting. */
-export const HOME_BLOCK_OF: Partial<Record<keyof SettingsForm, HomeBlock>> = {
+/** The sub-tab of each setting outside the general tab. */
+export const BLOCK_OF: Partial<Record<keyof SettingsForm, SiteBlock>> = {
   showEyebrow: 'hero',
   eyebrow: 'hero',
   h1a: 'hero',
@@ -193,13 +197,29 @@ export const HOME_BLOCK_OF: Partial<Record<keyof SettingsForm, HomeBlock>> = {
   postsTitle: 'posts',
   postsCta: 'posts',
   postsCount: 'posts',
+  teamEyebrow: 'intro',
+  teamTitle: 'intro',
+  teamLead: 'intro',
+  principlesLabel: 'principles',
+  principlesTitle: 'principles',
+  principlesIntro: 'principles',
+  principles: 'principles',
+  teamSeoTitle: 'seo',
+  teamSeoDesc: 'seo',
+  journeyEyebrow: 'intro',
+  journeyTitle: 'intro',
+  journeyLead: 'intro',
+  journeyCtaTitle: 'cta',
+  journeyCta: 'cta',
+  journeySeoTitle: 'seo',
+  journeySeoDesc: 'seo',
 };
 
 /** Where a settings field (or a path under it, `processSteps.2.title`) is edited. */
-export function settingsLocation(path: string): { tab: SiteTab; block?: HomeBlock } | null {
+export function settingsLocation(path: string): SitePlace | null {
   const [key] = path.split('.');
   if (key === undefined || !isSettingsKey(key)) return null;
-  const block = HOME_BLOCK_OF[key];
+  const block = BLOCK_OF[key];
   return block ? { tab: SETTINGS_TAB[key], block } : { tab: SETTINGS_TAB[key] };
 }
 
@@ -323,20 +343,20 @@ export function itemPatchBody(
   return { version, ...changedFields(form, initial) };
 }
 
-/** Where each item list lives: services are a home sub-tab. */
-const ITEM_PLACE: Record<ItemKind, { tab: SiteTab; block?: HomeBlock }> = {
+/** The sub-tab holding each item list. */
+const ITEM_PLACE: Record<ItemKind, SitePlace> = {
   services: { tab: 'home', block: 'services' },
-  team: { tab: 'team' },
-  timeline: { tab: 'journey' },
+  team: { tab: 'team', block: 'members' },
+  timeline: { tab: 'journey', block: 'milestones' },
 };
 
-/** `/site?tab=home&block=services`, or `/site?tab=team`. */
-export function siteHref(place: { tab: SiteTab; block?: HomeBlock | undefined }): string {
+/** `/site?tab=home&block=services`, or `/site?tab=general`. */
+export function siteHref(place: SitePlace): string {
   return place.block ? `/site?tab=${place.tab}&block=${place.block}` : `/site?tab=${place.tab}`;
 }
 
 /** The site page tab (and sub-tab) holding an item list. */
-export function itemPlace(kind: ItemKind): { tab: SiteTab; block?: HomeBlock } {
+export function itemPlace(kind: ItemKind): SitePlace {
   return ITEM_PLACE[kind];
 }
 

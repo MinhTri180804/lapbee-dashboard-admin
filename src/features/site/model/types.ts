@@ -70,11 +70,19 @@ export type SiteView = {
 
 /** Sub-tabs of the home tab, one per block of the landing home page. */
 export type HomeBlock = 'hero' | 'stats' | 'services' | 'process' | 'biz' | 'posts';
+/** Sub-tabs of the team tab. */
+export type TeamBlock = 'intro' | 'members' | 'principles' | 'seo';
+/** Sub-tabs of the journey tab. */
+export type JourneyBlock = 'intro' | 'milestones' | 'cta' | 'seo';
+export type SiteBlock = HomeBlock | TeamBlock | JourneyBlock;
+
+/** A tab of the site page and, for a tab split into sub-tabs, one of them. */
+export type SitePlace = { tab: SiteTab; block?: SiteBlock | undefined };
 
 export type ErrorLocation = {
   tab: SiteTab;
-  /** The home sub-tab, for a home setting. */
-  block?: HomeBlock;
+  /** The sub-tab, for a setting of a tab split into sub-tabs. */
+  block?: SiteBlock | undefined;
   itemId?: string;
   kind?: ItemKind;
   field: string;
