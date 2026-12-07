@@ -1,7 +1,7 @@
 import { Image, ImagePlus, Minus, Quote, X, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form';
-import { MediaPicker, type MediaThumb } from '@/features/media';
+import { FREE_ASPECT, MediaPicker, type MediaThumb } from '@/features/media';
 import { Button, CharCount, IconButton, TextArea, TextField } from '@/shared/ui';
 import type { MediaUrls, TimelineForm as TimelineValues } from '../model/types';
 import { NO_UPDATE_TITLE } from './labels';
@@ -181,6 +181,7 @@ export function TimelineForm({ form, readOnly, media, onMedia }: TimelineFormPro
         <p className={styles.note}>Các mốc tự sắp xếp theo năm, từ cũ đến mới.</p>
       </Section>
       <MediaPicker
+        crop={FREE_ASPECT}
         open={pickFor !== null}
         title="Chọn ảnh"
         onClose={() => {

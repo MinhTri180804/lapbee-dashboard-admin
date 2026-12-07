@@ -433,6 +433,28 @@ describe('SiteItemPage', () => {
     expect(await screen.findByLabelText('Năm')).toHaveAccessibleDescription('Năm gồm 4 chữ số.');
   });
 
+  it.each([
+    ['team', undefined, 'Chọn ảnh', String(4 / 5), false],
+    ['timeline', TIMELINE.id, 'Chọn ảnh 01', String(1600 / 900), true],
+  ] as const)(
+    'opens the image editor on the %s frame before an upload',
+    async (kind, id, trigger, aspect, choices) => {
+      mockSite();
+      server.use(mock.get(`${BASE}/media`, () => HttpResponse.json(mediaListFixture)));
+      const user = userEvent.setup();
+      renderItem(kind, id);
+      await user.click(await screen.findByRole('button', { name: trigger }));
+      const picker = await screen.findByRole('dialog', { name: 'Chọn ảnh' });
+      await user.upload(
+        within(picker).getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'a.jpg', { type: 'image/jpeg' }),
+      );
+      const editor = screen.getByRole('dialog', { name: 'Chỉnh ảnh' });
+      expect(within(editor).getByTestId('cropper')).toHaveAttribute('data-aspect', aspect);
+      expect(!!within(editor).queryByRole('radio', { name: 'Tự do' })).toBe(choices);
+    },
+  );
+
   it('disables "Thêm ảnh" at 5 photos', async () => {
     mockSite();
     const user = userEvent.setup();
