@@ -1,0 +1,39 @@
+# Settings website theo contract 1.6.0
+
+Nguồn: `Lapbee/docs/handoff/2026-12-08-dashboard-site-settings-1.6.0.md` (backend PR #7, #8).
+
+## Mục đích
+
+Admin chỉnh được toàn bộ nội dung mới mà backend thêm vào settings website: ảnh hero, khối doanh
+nghiệp, quy trình, tiêu đề khối Dịch vụ và Bài đăng mới, phần đầu và SEO của trang Đội ngũ và
+trang Hành trình. Nhờ vậy landing không còn phải giữ chữ cứng.
+
+Không làm: sửa backend hay landing; xem trước các khối mới ngoài Hero.
+
+## Bố cục (chủ dự án đã duyệt 2026-12-08)
+
+| Tab | Nội dung |
+|---|---|
+| Thông tin chung | Giữ nguyên |
+| Trang chủ | Mục lục nhảy khối, sau đó: Phần mở đầu (thêm ảnh hero, nhãn ảnh, ô số liệu nổi) · Dải số liệu · Khối Dịch vụ · Quy trình (≤6 bước) · Doanh nghiệp (≤8 ý) · Bài đăng mới |
+| Đội ngũ | Thêm SEO trang · Phần đầu trang · Nguyên tắc (≤6), sau đó là danh sách thành viên như cũ |
+| Hành trình | Thêm SEO trang · Phần đầu trang · Lời kêu gọi cuối trang, sau đó là danh sách mốc như cũ |
+
+Nút "Lưu nháp" hiện ở 4 tab có field settings. Khung HeroPreview chỉ hiện ở Thông tin chung và
+Trang chủ.
+
+## Cách làm
+
+Có hai cách. Cách được chọn là dùng chung **một form settings** cho cả 4 tab (form
+react-hook-form hiện có) và **một PATCH** chỉ gửi field đã đổi. Ba danh sách là `useFieldArray`.
+Cách còn lại là tách form theo tab. Cách này không dùng vì cả settings chỉ có một `version`, nên
+tách form sẽ gây 409 giữa các tab.
+
+- `SettingsForm` = `Settings` bỏ `heroImage` (field này chỉ có trong response). Ảnh hero vừa chọn
+  được giữ URL tạm ở state trang để xem trước. Lúc chưa đổi thì lấy từ `draft.settings.heroImage`.
+- `SECTION_ICONS` lấy kiểu từ enum sinh tự động `processSteps[].icon`.
+- `SETTINGS_TAB` ánh xạ mọi key mới. Lỗi 400 hoặc 422 ở path `processSteps.2.title` được đặt vào
+  đúng field, và trang tự chuyển sang tab chứa field đó.
+- Cảnh báo SEO hiện dưới field, kèm bộ đếm 60/160 như SEO mặc định.
+- Thư viện media có thêm nhãn `site_settings` → "Ảnh hero trang chủ".
+- Ảnh hero dùng khung cắt 4:5, vì backend phát ảnh này ở biến thể `portrait`.
