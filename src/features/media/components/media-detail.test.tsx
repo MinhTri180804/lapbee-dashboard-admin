@@ -225,7 +225,7 @@ describe('MediaDetailPanel', () => {
 
     await user.click(screen.getByRole('checkbox', { name: 'Chọn anh-1.jpg' }));
     await user.click(screen.getByRole('checkbox', { name: 'Chọn anh-2.jpg' }));
-    await user.click(screen.getByRole('button', { name: 'Chuyển tới…' }));
+    await user.click(screen.getByRole('button', { name: 'Chuyển ảnh tới…' }));
     const dialog = screen.getByRole('dialog', { name: 'Chuyển 2 ảnh tới' });
     await user.click(within(dialog).getByRole('radio', { name: /^Phòng sạch/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Chuyển' }));

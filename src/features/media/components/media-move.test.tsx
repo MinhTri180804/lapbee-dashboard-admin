@@ -61,6 +61,27 @@ async function checkTwo(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('multi-select and move', () => {
+  it('shows the bar before anything is checked, with its actions off until one is', async () => {
+    const user = userEvent.setup();
+    serveLibrary();
+    renderPage();
+    const bar = screen.getByRole('region', { name: 'Ảnh đã chọn' });
+    expect(bar).toHaveTextContent('Chưa chọn ảnh nào');
+    const move = within(bar).getByRole('button', { name: 'Chuyển ảnh tới…' });
+    const clear = within(bar).getByRole('button', { name: 'Bỏ chọn' });
+    expect(move).toBeDisabled();
+    expect(clear).toBeDisabled();
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Chọn anh-1.jpg' }));
+    expect(bar).toHaveTextContent('1 ảnh đã chọn');
+    expect(move).toBeEnabled();
+    expect(clear).toBeEnabled();
+
+    await user.click(clear);
+    expect(bar).toHaveTextContent('Chưa chọn ảnh nào');
+    expect(move).toBeDisabled();
+  });
+
   it('moves the checked images to a folder, then clears the selection and reloads', async () => {
     const user = userEvent.setup();
     const lib = serveLibrary();
@@ -70,7 +91,7 @@ describe('multi-select and move', () => {
     expect(screen.getByText('2 ảnh đã chọn')).toBeInTheDocument();
     const before = lib.lists();
 
-    await user.click(screen.getByRole('button', { name: 'Chuyển tới…' }));
+    await user.click(screen.getByRole('button', { name: 'Chuyển ảnh tới…' }));
     const dialog = screen.getByRole('dialog', { name: 'Chuyển 2 ảnh tới' });
     const move = within(dialog).getByRole('button', { name: 'Chuyển' });
     expect(move).toBeDisabled();
@@ -95,7 +116,7 @@ describe('multi-select and move', () => {
     const bodies = serveMove(2);
     renderPage();
     await checkTwo(user);
-    await user.click(screen.getByRole('button', { name: 'Chuyển tới…' }));
+    await user.click(screen.getByRole('button', { name: 'Chuyển ảnh tới…' }));
     const dialog = screen.getByRole('dialog', { name: 'Chuyển 2 ảnh tới' });
     await user.click(within(dialog).getByRole('radio', { name: /^Gốc thư viện/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Chuyển' }));
@@ -124,12 +145,47 @@ describe('multi-select and move', () => {
     });
   });
 
-  it('disables "Chuyển tới…" with a tooltip without media.update', async () => {
+  it('"Chọn tất cả" is off in "Tất cả ảnh"', async () => {
+    serveLibrary();
+    renderPage();
+    await screen.findByRole('checkbox', { name: 'Chọn anh-1.jpg' });
+    const selectAll = screen.getByRole('button', { name: 'Chọn tất cả' });
+    expect(selectAll).toBeDisabled();
+    expect(selectAll).toHaveAttribute('title', 'Mở một thư mục để chọn tất cả ảnh trong đó');
+  });
+
+  it('"Chọn tất cả" checks every image of the open folder', async () => {
+    const user = userEvent.setup();
+    serveLibrary();
+    renderPage(`/media?folder=${FOLDER.journey}`);
+    await screen.findByRole('checkbox', { name: 'Chọn anh-1.jpg' });
+    const selectAll = screen.getByRole('button', { name: 'Chọn tất cả' });
+    expect(selectAll).toBeEnabled();
+    await user.click(selectAll);
+    expect(screen.getByText('3 ảnh đã chọn')).toBeInTheDocument();
+    for (const box of screen.getAllByRole('checkbox')) expect(box).toBeChecked();
+    expect(selectAll).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: 'Bỏ chọn' }));
+    expect(screen.getByText('Chưa chọn ảnh nào')).toBeInTheDocument();
+  });
+
+  it('"Chọn tất cả" stops at the 100-image cap', async () => {
+    const user = userEvent.setup();
+    serveLibrary(101);
+    renderPage(`/media?folder=${FOLDER.journey}`);
+    await screen.findByRole('checkbox', { name: 'Chọn anh-1.jpg' });
+    await user.click(screen.getByRole('button', { name: 'Chọn tất cả' }));
+    expect(screen.getByText('100 ảnh đã chọn')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Chọn anh-101.jpg' })).not.toBeChecked();
+  });
+
+  it('disables "Chuyển ảnh tới…" with a tooltip without media.update', async () => {
     const user = userEvent.setup();
     serveLibrary();
     renderPage('/media', ['media.read']);
     await checkTwo(user);
-    const button = screen.getByRole('button', { name: 'Chuyển tới…' });
+    const button = screen.getByRole('button', { name: 'Chuyển ảnh tới…' });
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('title', 'Bạn không có quyền chuyển ảnh');
   });
@@ -163,7 +219,7 @@ describe('multi-select and move', () => {
       await queryClient.invalidateQueries({ queryKey: mediaKeys.all });
     });
     expect(await screen.findByText('1 ảnh đã chọn')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Chuyển tới…' }));
+    await user.click(screen.getByRole('button', { name: 'Chuyển ảnh tới…' }));
     const dialog = screen.getByRole('dialog', { name: 'Chuyển 1 ảnh tới' });
     await user.click(within(dialog).getByRole('radio', { name: /^Gốc thư viện/ }));
     await user.click(within(dialog).getByRole('button', { name: 'Chuyển' }));
@@ -184,7 +240,7 @@ describe('multi-select and move', () => {
     );
     renderPage();
     await checkTwo(user);
-    await user.click(screen.getByRole('button', { name: 'Chuyển tới…' }));
+    await user.click(screen.getByRole('button', { name: 'Chuyển ảnh tới…' }));
     const dialog = screen.getByRole('dialog', { name: 'Chuyển 2 ảnh tới' });
     await user.click(within(dialog).getByRole('radio', { name: /^Gốc thư viện/ }));
     await user.dblClick(within(dialog).getByRole('button', { name: 'Chuyển' }));
@@ -197,14 +253,14 @@ describe('multi-select and move', () => {
     serveLibrary();
     const view = renderPage();
     await checkTwo(user);
-    await user.click(screen.getByRole('button', { name: 'Chuyển tới…' }));
+    await user.click(screen.getByRole('button', { name: 'Chuyển ảnh tới…' }));
     const all = screen.getByRole('dialog', { name: 'Chuyển 2 ảnh tới' });
     expect(within(all).queryByText('Hiện tại')).not.toBeInTheDocument();
     view.unmount();
 
     renderPage('/media?folder=root');
     await checkTwo(user);
-    await user.click(screen.getByRole('button', { name: 'Chuyển tới…' }));
+    await user.click(screen.getByRole('button', { name: 'Chuyển ảnh tới…' }));
     const root = screen.getByRole('dialog', { name: 'Chuyển 2 ảnh tới' });
     expect(
       within(root).getByRole('radio', { name: /^Gốc thư viện.*Hiện tại/ }),

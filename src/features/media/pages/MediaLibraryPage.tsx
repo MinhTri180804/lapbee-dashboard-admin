@@ -15,24 +15,33 @@ import { useMoveMedia } from '../hooks/use-media-mutations';
 import { useMediaList } from '../hooks/use-media-list';
 import { useMediaTotal } from '../hooks/use-media-total';
 import { useUploadQueue } from '../hooks/use-upload-queue';
-import type { MediaListParams } from '../model/adapters';
+import { ROOT_FOLDER, type MediaListParams } from '../model/adapters';
 import { findFolder } from '../model/folder-tree';
 import styles from './MediaLibraryPage.module.css';
 
 const DEBOUNCE_MS = 300;
 const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
+/** `?view=` for images not used anywhere; the only value that key takes. */
+const UNUSED_VIEW_PARAM = 'unused';
+
+/**
+ * What the page shows, worked out from the URL (`?q=`, `?view=`, `?folder=`). Not URL values
+ * themselves: only `unused` has one, `UNUSED_VIEW_PARAM`.
+ */
+const VIEWS = { all: 'all', unused: 'unused', folder: 'folder', search: 'search' } as const;
+type View = (typeof VIEWS)[keyof typeof VIEWS];
 
 /** P3-1: a search ignores the folder and the view; the unused view ignores the folder. */
 function paramsFrom(sp: URLSearchParams): MediaListParams {
   const q = sp.get('q')?.trim() ?? '';
   if (q) return { folder: null, q, used: null };
-  if (sp.get('view') === 'unused') return { folder: null, q: '', used: false };
+  if (sp.get('view') === UNUSED_VIEW_PARAM) return { folder: null, q: '', used: false };
   return { folder: sp.get('folder') || null, q: '', used: null };
 }
 
 /** Uploads go to the open folder; everywhere else (and `root`) they go to the library root. */
 function uploadTarget(params: MediaListParams): string | null {
-  return params.folder === 'root' ? null : params.folder;
+  return params.folder === ROOT_FOLDER ? null : params.folder;
 }
 
 export function MediaLibraryPage() {
@@ -78,6 +87,12 @@ export function MediaLibraryPage() {
       else if (next.size < MAX_SELECTION) next.add(id);
       return next;
     });
+  };
+
+  /** The loaded images "Chọn tất cả" checks: in list order, up to the cap. */
+  const selectable = items.slice(0, MAX_SELECTION);
+  const selectAll = () => {
+    setChecked(new Set(selectable.map((m) => m.id)));
   };
 
   const moveChecked = (target: string | null) => {
@@ -159,31 +174,35 @@ export function MediaLibraryPage() {
     });
   };
 
-  const view = params.q
-    ? 'search'
+  const view: View = params.q
+    ? VIEWS.search
     : params.used === false
-      ? 'unused'
+      ? VIEWS.unused
       : params.folder
-        ? 'folder'
-        : 'all';
+        ? VIEWS.folder
+        : VIEWS.all;
   const folderName =
-    params.folder === 'root'
+    params.folder === ROOT_FOLDER
       ? 'Gốc thư viện'
       : params.folder
         ? (findFolder(tree, params.folder)?.name ?? 'Thư mục')
         : '';
-  const heading = {
-    all: 'Thư viện',
-    unused: 'Chưa dùng',
-    folder: folderName,
-    search: 'Kết quả tìm kiếm',
-  }[view];
-  const emptyText = {
-    all: 'Chưa có ảnh nào.',
-    unused: 'Chưa có ảnh nào chưa dùng.',
-    folder: 'Thư mục này chưa có ảnh.',
-    search: 'Không tìm thấy ảnh nào.',
-  }[view];
+  const heading = (
+    {
+      all: 'Thư viện',
+      unused: 'Chưa dùng',
+      folder: folderName,
+      search: 'Kết quả tìm kiếm',
+    } satisfies Record<View, string>
+  )[view];
+  const emptyText = (
+    {
+      all: 'Chưa có ảnh nào.',
+      unused: 'Chưa có ảnh nào chưa dùng.',
+      folder: 'Thư mục này chưa có ảnh.',
+      search: 'Không tìm thấy ảnh nào.',
+    } satisfies Record<View, string>
+  )[view];
 
   const listTotal = list.data?.pages[0]?.total;
 
@@ -230,7 +249,7 @@ export function MediaLibraryPage() {
               <button
                 type="button"
                 className={styles.view}
-                aria-current={view === 'all' || undefined}
+                aria-current={view === VIEWS.all || undefined}
                 onClick={() => {
                   go({});
                 }}
@@ -244,9 +263,9 @@ export function MediaLibraryPage() {
               <button
                 type="button"
                 className={styles.view}
-                aria-current={view === 'unused' || undefined}
+                aria-current={view === VIEWS.unused || undefined}
                 onClick={() => {
-                  go({ view: 'unused' });
+                  go({ view: UNUSED_VIEW_PARAM });
                 }}
               >
                 <CircleDashed size={16} aria-hidden="true" />
@@ -261,7 +280,7 @@ export function MediaLibraryPage() {
           </div>
           <FolderTree
             tree={tree}
-            selected={view === 'folder' ? params.folder : null}
+            selected={view === VIEWS.folder ? params.folder : null}
             onSelect={(id) => {
               go(id ? { folder: id } : {});
             }}
@@ -280,7 +299,9 @@ export function MediaLibraryPage() {
               <FolderActions
                 tree={tree}
                 folder={
-                  view === 'folder' && params.folder ? findFolder(tree, params.folder) : undefined
+                  view === VIEWS.folder && params.folder
+                    ? findFolder(tree, params.folder)
+                    : undefined
                 }
                 onSelect={(id) => {
                   go(id ? { folder: id } : {});
@@ -302,18 +323,23 @@ export function MediaLibraryPage() {
             </div>
           </div>
 
-          {selection.size > 0 && (
-            <SelectionBar
-              count={selection.size}
-              canMove={canMove}
-              onMove={() => {
-                setMoving(true);
-              }}
-              onClear={() => {
-                setChecked(new Set());
-              }}
-            />
-          )}
+          <SelectionBar
+            count={selection.size}
+            canMove={canMove}
+            // Only inside a folder (the library root included), never across "Tất cả ảnh".
+            canSelectAll={view === VIEWS.folder && items.length > 0}
+            allChecked={
+              selection.size >= MAX_SELECTION ||
+              (selectable.length > 0 && selectable.every((m) => selection.has(m.id)))
+            }
+            onSelectAll={selectAll}
+            onMove={() => {
+              setMoving(true);
+            }}
+            onClear={() => {
+              setChecked(new Set());
+            }}
+          />
 
           {list.data === undefined ? (
             list.isError ? (
@@ -351,7 +377,7 @@ export function MediaLibraryPage() {
         tree={tree}
         movingFolderId={null}
         currentFolderId={
-          params.folder ? (params.folder === 'root' ? null : params.folder) : undefined
+          params.folder ? (params.folder === ROOT_FOLDER ? null : params.folder) : undefined
         }
         onClose={() => {
           setMoving(false);

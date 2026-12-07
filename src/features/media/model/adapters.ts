@@ -15,8 +15,11 @@ export type MediaThumb = {
   name: string;
 };
 
+/** `MediaListParams.folder` (and `?folder=`) for images at the library root, outside any folder. */
+export const ROOT_FOLDER = 'root';
+
 export type MediaListParams = {
-  /** A folder id, `'root'` for the library root, or `null` for every image. */
+  /** A folder id, `ROOT_FOLDER` for the library root, or `null` for every image. */
   folder: string | null;
   q: string;
   used: false | null;
