@@ -26,12 +26,21 @@ import { useUnsavedGuard } from '@/shared/form/use-unsaved-guard';
 import type { MediaThumb } from '@/features/media';
 import {
   isSettingsTab,
-  SETTINGS_TAB,
+  HOME_BLOCK_OF,
+  isHomeBlock,
+  settingsLocation,
   settingsFormPath,
   settingsPatch,
   settingsToForm,
 } from '../model/adapters';
-import type { MediaUrls, SettingsForm, SiteDto, SiteTab, SiteView } from '../model/types';
+import type {
+  HomeBlock,
+  MediaUrls,
+  SettingsForm,
+  SiteDto,
+  SiteTab,
+  SiteView,
+} from '../model/types';
 import styles from './SitePage.module.css';
 
 /** Form paths for the error paths of a `PATCH /site/settings` problem; others stay unmatched. */
@@ -67,8 +76,12 @@ function SiteEditor({ site }: { site: SiteView }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const rawTab = searchParams.get('tab');
   const tab: SiteTab = isSiteTab(rawTab) ? rawTab : 'general';
-  const setTab = (next: SiteTab) => {
-    setSearchParams({ tab: next }, { replace: true });
+  const rawBlock = searchParams.get('block');
+  const block: HomeBlock = isHomeBlock(rawBlock) ? rawBlock : 'hero';
+  const setTab = (next: SiteTab, nextBlock?: HomeBlock) => {
+    setSearchParams(nextBlock ? { tab: next, block: nextBlock } : { tab: next }, {
+      replace: true,
+    });
   };
   const settingsTab = isSettingsTab(tab);
 
@@ -113,10 +126,9 @@ function SiteEditor({ site }: { site: SiteView }) {
     }
     if (isProblem(error, 'VALIDATION_FAILED')) {
       applyProblemToForm(error, form.setError, settingsPathMap(error), []);
-      const first = error.fieldErrors[0]?.path.split('.')[0];
-      if (first && Object.hasOwn(SETTINGS_TAB, first)) {
-        setTab(SETTINGS_TAB[first as keyof typeof SETTINGS_TAB]);
-      }
+      const first = error.fieldErrors[0]?.path;
+      const loc = first ? settingsLocation(first) : null;
+      if (loc) setTab(loc.tab, loc.block);
       return;
     }
     toast.show({ kind: 'error', title: messageFor(error) });
@@ -197,6 +209,15 @@ function SiteEditor({ site }: { site: SiteView }) {
     });
   };
 
+  // Read during render so the marks follow the errors as they are set and cleared.
+  const errorKeys = Object.keys(form.formState.errors) as (keyof SettingsForm | 'root')[];
+  const blocksWithErrors = new Set(
+    errorKeys.flatMap((k) => {
+      const b = k === 'root' ? undefined : HOME_BLOCK_OF[k];
+      return b ? [b] : [];
+    }),
+  );
+
   const guard = useUnsavedGuard(isDirty);
   const readOnly = !canUpdate;
   const panel = { form, readOnly, warnings: site.warnings };
@@ -206,7 +227,9 @@ function SiteEditor({ site }: { site: SiteView }) {
     <div className={styles.page}>
       <SiteHeader
         tab={tab}
-        onTabChange={setTab}
+        onTabChange={(next) => {
+          setTab(next);
+        }}
         unsaved={isDirty || site.dirty}
         savedLabel={site.savedLabel}
         canUpdate={canUpdate}
@@ -231,7 +254,16 @@ function SiteEditor({ site }: { site: SiteView }) {
           ) : null}
           {tab === 'general' ? <SettingsGeneral {...panel} /> : null}
           {tab === 'home' ? (
-            <SettingsHome {...panel} heroImage={heroImage} onHeroMedia={onHeroMedia} />
+            <SettingsHome
+              {...panel}
+              heroImage={heroImage}
+              onHeroMedia={onHeroMedia}
+              block={block}
+              onBlockChange={(next) => {
+                setTab('home', next);
+              }}
+              blocksWithErrors={blocksWithErrors}
+            />
           ) : null}
           {tab === 'services' ? (
             <>

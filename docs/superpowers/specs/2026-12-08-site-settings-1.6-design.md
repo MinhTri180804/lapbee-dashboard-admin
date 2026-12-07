@@ -15,7 +15,7 @@ Không làm: sửa backend hay landing; xem trước các khối mới ngoài He
 | Tab | Nội dung |
 |---|---|
 | Thông tin chung | Giữ nguyên |
-| Trang chủ | Mục lục nhảy khối, sau đó: Phần mở đầu (thêm ảnh hero, nhãn ảnh, ô số liệu nổi) · Dải số liệu · Quy trình (≤6 bước) · Doanh nghiệp (≤8 ý) · Bài đăng mới |
+| Trang chủ | Tab con, mỗi tab một khối: Phần mở đầu (thêm ảnh hero, nhãn ảnh, ô số liệu nổi) · Dải số liệu · Quy trình (≤6 bước) · Doanh nghiệp (≤8 ý) · Bài đăng mới. Tab con nằm trong URL (`?tab=home&block=process`). Tab con có lỗi được đánh chấm đỏ, và lưu bị lỗi thì mở tab con của lỗi đầu tiên. Chủ dự án chọn cách này thay cho trang dài có thanh nhảy khối |
 | Dịch vụ | Thêm Khối Dịch vụ (tiêu đề, giới thiệu, nút), sau đó là danh sách thẻ dịch vụ như cũ. Chủ dự án yêu cầu chuyển khối này từ tab Trang chủ sang đây |
 | Đội ngũ | Thêm SEO trang · Phần đầu trang · Nguyên tắc (≤6), sau đó là danh sách thành viên như cũ |
 | Hành trình | Thêm SEO trang · Phần đầu trang · Lời kêu gọi cuối trang, sau đó là danh sách mốc như cũ |

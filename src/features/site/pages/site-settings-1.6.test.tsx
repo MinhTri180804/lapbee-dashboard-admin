@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http as mock, HttpResponse } from 'msw';
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { mediaItem, mediaListFixture } from '@/test/fixtures/media';
 import { siteFixture } from '@/test/fixtures/site';
 import { problem } from '@/test/msw/problem';
@@ -41,41 +41,55 @@ function renderPage(route = '/site?tab=home') {
 }
 
 describe('SitePage · settings 1.6', () => {
-  it('lists the home blocks as numbered jump links, the first one current', async () => {
+  it('splits the home tab into sub-tabs, one block at a time, kept in the URL', async () => {
     mockSite();
-    const scroll = vi.fn();
-    // jsdom has no scrollIntoView.
-    Element.prototype.scrollIntoView = scroll;
-    onTestFinished(() => {
-      delete (Element.prototype as Partial<Element>).scrollIntoView;
-    });
     const user = userEvent.setup();
-    renderPage();
-    const nav = await screen.findByRole('navigation', { name: 'Các khối trang chủ' });
-    const links = within(nav).getAllByRole('button');
-    expect(links.map((b) => b.textContent)).toEqual([
-      '01Phần mở đầu',
-      '02Dải số liệu',
-      '03Quy trình',
-      '04Doanh nghiệp',
-      '05Bài đăng mới',
-    ]);
-    expect(links[0]).toHaveAttribute('aria-current', 'location');
-    await user.click(within(nav).getByRole('button', { name: 'Doanh nghiệp' }));
-    expect(scroll).toHaveBeenCalledOnce();
-    const biz = document.getElementById('site-home-biz');
-    expect(scroll.mock.contexts[0]).toBe(biz);
-    expect(biz).toHaveStyle({ scrollMarginTop: '16px' });
-    expect(screen.getByRole('heading', { name: 'Doanh nghiệp' })).toHaveTextContent(
-      '04Doanh nghiệp',
+    const { router } = renderPage();
+    const blocks = await screen.findByRole('tablist', { name: 'Các khối trang chủ' });
+    expect(
+      within(blocks)
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual(['Phần mở đầu', 'Dải số liệu', 'Quy trình', 'Doanh nghiệp', 'Bài đăng mới']);
+    expect(within(blocks).getByRole('tab', { name: 'Phần mở đầu' })).toHaveAttribute(
+      'aria-selected',
+      'true',
     );
+    expect(screen.getByLabelText('Tiêu đề · dòng 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Thêm bước' })).not.toBeInTheDocument();
+
+    await user.click(within(blocks).getByRole('tab', { name: 'Quy trình' }));
+    expect(router.state.location.search).toBe('?tab=home&block=process');
+    expect(screen.getByRole('tabpanel', { name: 'Quy trình' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Thêm bước' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Tiêu đề · dòng 1')).not.toBeInTheDocument();
+
+    // Edits survive a sub-tab change; a main tab change drops the sub-tab.
+    await user.type(screen.getByLabelText('Nút'), '!');
+    await user.click(within(blocks).getByRole('tab', { name: 'Bài đăng mới' }));
+    await user.click(within(blocks).getByRole('tab', { name: 'Quy trình' }));
+    expect(screen.getByLabelText('Nút')).toHaveValue('Bắt đầu bước 1!');
+    await user.click(screen.getByRole('tab', { name: 'Đội ngũ' }));
+    expect(router.state.location.search).toBe('?tab=team');
+  });
+
+  it('opens the sub-tab named in the URL', async () => {
+    mockSite();
+    renderPage('/site?tab=home&block=biz');
+    expect(await screen.findByRole('button', { name: 'Thêm lợi ích' })).toBeInTheDocument();
+  });
+
+  it('opens the first sub-tab for an unknown name', async () => {
+    mockSite();
+    renderPage('/site?tab=home&block=nope');
+    expect(await screen.findByLabelText('Tiêu đề · dòng 1')).toBeInTheDocument();
   });
 
   it('edits, removes and saves process steps as one whole array', async () => {
     mockSite();
     const bodies = capturePatch();
     const user = userEvent.setup();
-    renderPage();
+    renderPage('/site?tab=home&block=process');
     const title = await screen.findByLabelText('Tiêu đề · Bước 02');
     await user.clear(title);
     await user.type(title, 'Kiểm tra');
@@ -99,7 +113,7 @@ describe('SitePage · settings 1.6', () => {
     mockSite();
     const bodies = capturePatch();
     const user = userEvent.setup();
-    renderPage();
+    renderPage('/site?tab=home&block=biz');
     await user.click(await screen.findByRole('button', { name: 'Đưa lợi ích 02 lên' }));
     await user.click(screen.getByRole('button', { name: 'Thêm lợi ích' }));
     await user.type(screen.getByLabelText('Lợi ích 03'), 'Ưu tiên trong ngày');
@@ -121,13 +135,16 @@ describe('SitePage · settings 1.6', () => {
         bizPoints: Array.from({ length: 8 }, (_, i) => `Ý ${String(i)}`),
       }),
     );
-    renderPage();
+    const user = userEvent.setup();
+    renderPage('/site?tab=home&block=process');
     expect(await screen.findByRole('button', { name: 'Thêm bước' })).toBeDisabled();
+    expect(screen.getByText('Đã đủ 6 mục')).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Doanh nghiệp' }));
     expect(screen.getByRole('button', { name: 'Thêm lợi ích' })).toBeDisabled();
-    expect(screen.getAllByText(/^Đã đủ/)).toHaveLength(2);
+    expect(screen.getByText('Đã đủ 8 mục')).toBeInTheDocument();
   });
 
-  it('puts list errors on the matching row, and a whole-list error under the list', async () => {
+  it('puts list errors on their rows, opens the first one and marks the sub-tabs', async () => {
     mockSite();
     server.use(
       mock.patch(`${BASE}/site/settings`, () =>
@@ -141,11 +158,16 @@ describe('SitePage · settings 1.6', () => {
       ),
     );
     const user = userEvent.setup();
-    renderPage();
-    await user.clear(await screen.findByLabelText('Lợi ích 02'));
+    const { router } = renderPage();
+    await user.type(await screen.findByLabelText('Tiêu đề · dòng 1'), '!');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
     expect(await screen.findByText('Không được để trống.')).toBeInTheDocument();
+    // The first error's sub-tab opens; every sub-tab with an error is marked.
+    expect(router.state.location.search).toBe('?tab=home&block=biz');
     expect(screen.getByLabelText('Lợi ích 02')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('tab', { name: 'Doanh nghiệp (có lỗi)' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Phần mở đầu' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Quy trình (có lỗi)' }));
     expect(screen.getByLabelText('Tiêu đề · Bước 01')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Tối đa 6 bước.')).toBeInTheDocument();
   });
@@ -281,7 +303,7 @@ describe('SitePage · settings 1.6', () => {
       within(dialog).getByRole('link', {
         name: 'Trang chủ · Phần mở đầu · Ảnh hero: Ảnh không tồn tại.',
       }),
-    ).toHaveAttribute('href', '/site?tab=home');
+    ).toHaveAttribute('href', '/site?tab=home&block=hero');
     expect(
       within(dialog).getByRole('link', { name: 'Đội ngũ · Nguyên tắc 01: Cần tiêu đề.' }),
     ).toHaveAttribute('href', '/site?tab=team');

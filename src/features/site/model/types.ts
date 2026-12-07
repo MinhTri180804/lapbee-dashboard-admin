@@ -69,8 +69,13 @@ export type SiteView = {
   warnings: Map<string, string>;
 };
 
+/** Sub-tabs of the home tab, one per block of the landing home page. */
+export type HomeBlock = 'hero' | 'stats' | 'process' | 'biz' | 'posts';
+
 export type ErrorLocation = {
   tab: SiteTab;
+  /** The home sub-tab, for a home setting. */
+  block?: HomeBlock;
   itemId?: string;
   kind?: ItemKind;
   field: string;

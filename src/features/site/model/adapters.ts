@@ -11,6 +11,7 @@ import type {
   SettingsForm,
   SettingsPatch,
   SettingsTab,
+  HomeBlock,
   SiteDraft,
   SiteDto,
   SiteTab,
@@ -146,6 +147,52 @@ export const SETTINGS_TAB: Record<keyof SettingsForm, SettingsTab> = {
   journeyCtaTitle: 'journey',
   journeyCta: 'journey',
 };
+
+/** Home sub-tabs in landing order. */
+export const HOME_BLOCKS: readonly HomeBlock[] = ['hero', 'stats', 'process', 'biz', 'posts'];
+
+export function isHomeBlock(value: string | null): value is HomeBlock {
+  return (HOME_BLOCKS as readonly (string | null)[]).includes(value);
+}
+
+/** The home sub-tab of each home setting. */
+export const HOME_BLOCK_OF: Partial<Record<keyof SettingsForm, HomeBlock>> = {
+  showEyebrow: 'hero',
+  eyebrow: 'hero',
+  h1a: 'hero',
+  h1b: 'hero',
+  h1hl: 'hero',
+  lead: 'hero',
+  cta1: 'hero',
+  cta2: 'hero',
+  heroMediaId: 'hero',
+  heroImageLabel: 'hero',
+  showHeroBadge: 'hero',
+  heroBadge: 'hero',
+  stats: 'stats',
+  processEyebrow: 'process',
+  processTitle: 'process',
+  processLead: 'process',
+  processCta: 'process',
+  processSteps: 'process',
+  bizEyebrow: 'biz',
+  bizTitle: 'biz',
+  bizLead: 'biz',
+  bizCta: 'biz',
+  showBizPhone: 'biz',
+  bizPoints: 'biz',
+  postsTitle: 'posts',
+  postsCta: 'posts',
+  postsCount: 'posts',
+};
+
+/** Where a settings field (or a path under it, `processSteps.2.title`) is edited. */
+export function settingsLocation(path: string): { tab: SettingsTab; block?: HomeBlock } | null {
+  const [key] = path.split('.');
+  if (key === undefined || !isSettingsKey(key)) return null;
+  const block = HOME_BLOCK_OF[key];
+  return block ? { tab: SETTINGS_TAB[key], block } : { tab: SETTINGS_TAB[key] };
+}
 
 export const SETTINGS_TABS: readonly SettingsTab[] = [
   'general',
@@ -298,9 +345,9 @@ export function locateError(path: string, draft: SiteDraft): ErrorLocation | nul
   const [head, ...rest] = path.split('.');
   if (head === undefined || rest.length === 0) return null;
   if (head === 'settings') {
-    const [key] = rest;
-    if (key === undefined || !isSettingsKey(key)) return null;
-    return { tab: SETTINGS_TAB[key], field: rest.join('.') };
+    const field = rest.join('.');
+    const loc = settingsLocation(field);
+    return loc ? { ...loc, field } : null;
   }
   if (!isItemKind(head)) return null;
   const [index, ...fieldParts] = rest;

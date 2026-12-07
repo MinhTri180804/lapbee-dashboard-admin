@@ -48,7 +48,7 @@ function toRow(e: FieldError, i: number, draft: SiteDraft): Row {
   return {
     key,
     text: `${TAB_LABEL[loc.tab]} · ${settingsFieldLabel(loc.field)}: ${e.message}`,
-    to: `/site?tab=${loc.tab}`,
+    to: loc.block ? `/site?tab=${loc.tab}&block=${loc.block}` : `/site?tab=${loc.tab}`,
   };
 }
 

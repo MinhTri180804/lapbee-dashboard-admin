@@ -3,6 +3,8 @@ import { siteFixture } from '@/test/fixtures/site';
 import {
   itemCreateBody,
   itemPatchBody,
+  HOME_BLOCK_OF,
+  isHomeBlock,
   isSettingsTab,
   locateError,
   newItemForm,
@@ -156,8 +158,16 @@ describe('settings form 1.6', () => {
     });
     expect(locateError('settings.heroMediaId', dto.draft)).toEqual({
       tab: 'home',
+      block: 'hero',
       field: 'heroMediaId',
     });
+    expect(isHomeBlock('process')).toBe(true);
+    expect(isHomeBlock('services')).toBe(false);
+    expect(isHomeBlock(null)).toBe(false);
+    // Every home setting belongs to a home sub-tab, and only those.
+    for (const [key, tab] of Object.entries(SETTINGS_TAB)) {
+      expect(key in HOME_BLOCK_OF).toBe(tab === 'home');
+    }
   });
 
   it('lists the 14 section icons of the contract', () => {
@@ -348,8 +358,21 @@ describe('locateError', () => {
 
   it('maps settings paths to tabs', () => {
     expect(locateError('settings.seoTitle', draft)).toEqual({ tab: 'general', field: 'seoTitle' });
-    expect(locateError('settings.h1a', draft)).toEqual({ tab: 'home', field: 'h1a' });
-    expect(locateError('settings.stats.0.v', draft)).toEqual({ tab: 'home', field: 'stats.0.v' });
+    expect(locateError('settings.h1a', draft)).toEqual({
+      tab: 'home',
+      block: 'hero',
+      field: 'h1a',
+    });
+    expect(locateError('settings.stats.0.v', draft)).toEqual({
+      tab: 'home',
+      block: 'stats',
+      field: 'stats.0.v',
+    });
+    expect(locateError('settings.bizPoints.1', draft)).toEqual({
+      tab: 'home',
+      block: 'biz',
+      field: 'bizPoints.1',
+    });
   });
 
   it('maps item paths to the item', () => {

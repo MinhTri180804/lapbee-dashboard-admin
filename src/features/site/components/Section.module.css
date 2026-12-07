@@ -37,10 +37,3 @@
   color: var(--warning);
   font-size: var(--fs-13);
 }
-.number {
-  margin-right: var(--space-3);
-  font-family: var(--font-mono);
-  font-size: var(--fs-14);
-  font-weight: var(--fw-medium);
-  color: var(--fg-3);
-}

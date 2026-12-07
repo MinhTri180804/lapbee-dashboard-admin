@@ -476,7 +476,7 @@ describe('SitePage', () => {
       ),
     );
     const user = userEvent.setup();
-    renderPage({ route: '/site?tab=home' });
+    renderPage({ route: '/site?tab=home&block=stats' });
     const v = await screen.findByLabelText('Số liệu 01 · giá trị');
     await user.clear(v);
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
@@ -575,7 +575,7 @@ describe('SitePage', () => {
     const settingsLink = within(dialog).getByRole('link', {
       name: 'Trang chủ · Tiêu đề · dòng 1: Cần tiêu đề.',
     });
-    expect(settingsLink).toHaveAttribute('href', '/site?tab=home');
+    expect(settingsLink).toHaveAttribute('href', '/site?tab=home&block=hero');
     await user.click(settingsLink);
     expect(screen.getByRole('tab', { name: 'Trang chủ' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByRole('dialog', { name: 'Chưa xuất bản được' })).not.toBeInTheDocument();
