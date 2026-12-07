@@ -4,6 +4,7 @@ import { Controller, useWatch } from 'react-hook-form';
 import { MediaPicker, PORTRAIT_ASPECT, type MediaThumb } from '@/features/media';
 import { Button, Select, Switch, TextArea, TextField } from '@/shared/ui';
 import { NO_UPDATE_TITLE, SETTINGS_LABEL } from './labels';
+import { BlockNav, blockNumber } from './BlockNav';
 import { Field, fieldError, Section } from './Section';
 import { SettingsText } from './SettingsFields';
 import type { SettingsPanelProps } from './SettingsGeneral';
@@ -52,21 +53,13 @@ export function SettingsHome(props: SettingsHomeProps) {
 
   return (
     <>
-      <nav className={styles.toc} aria-label="Các khối trang chủ">
-        {BLOCKS.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            className={styles.tocLink}
-            onClick={() => {
-              document.getElementById(b.id)?.scrollIntoView({ behavior: 'smooth' });
-            }}
-          >
-            {b.label}
-          </button>
-        ))}
-      </nav>
-      <Section id="site-home-hero" title="Phần mở đầu" meta="Hero · đầu trang chủ">
+      <BlockNav label="Các khối trang chủ" blocks={BLOCKS} />
+      <Section
+        id="site-home-hero"
+        number={blockNumber(0)}
+        title="Phần mở đầu"
+        meta="Hero · đầu trang chủ"
+      >
         <div className={styles.sunken}>
           <Controller
             control={control}
@@ -167,7 +160,12 @@ export function SettingsHome(props: SettingsHomeProps) {
           </div>
         </div>
       </Section>
-      <Section id="site-home-stats" title="Dải số liệu" meta="4 ô · dưới phần mở đầu">
+      <Section
+        id="site-home-stats"
+        number={blockNumber(1)}
+        title="Dải số liệu"
+        meta="4 ô · dưới phần mở đầu"
+      >
         <div className={styles.stats}>
           {STAT_ROWS.map((paths, i) => {
             const n = `0${String(i + 1)}`;
@@ -200,7 +198,12 @@ export function SettingsHome(props: SettingsHomeProps) {
           })}
         </div>
       </Section>
-      <Section id="site-home-process" title="Quy trình" meta="Tối đa 6 bước · tự đánh số">
+      <Section
+        id="site-home-process"
+        number={blockNumber(2)}
+        title="Quy trình"
+        meta="Tối đa 6 bước · tự đánh số"
+      >
         <div className={styles.grid}>
           <SettingsText {...text} name="processEyebrow" placeholder="vd. Quy trình" />
           <SettingsText {...text} name="processCta" placeholder="vd. Bắt đầu bước 1" />
@@ -217,7 +220,12 @@ export function SettingsHome(props: SettingsHomeProps) {
           extra={{ key: 'badge', label: 'Nhãn góc', placeholder: 'vd. ~ 5 phút' }}
         />
       </Section>
-      <Section id="site-home-biz" title="Doanh nghiệp" meta="Khối dịch vụ cho văn phòng">
+      <Section
+        id="site-home-biz"
+        number={blockNumber(3)}
+        title="Doanh nghiệp"
+        meta="Khối dịch vụ cho văn phòng"
+      >
         <div className={styles.grid}>
           <SettingsText {...text} name="bizEyebrow" placeholder="vd. Doanh nghiệp" />
           <SettingsText {...text} name="bizCta" placeholder="vd. Liên hệ tư vấn" />
@@ -239,7 +247,12 @@ export function SettingsHome(props: SettingsHomeProps) {
         <span className="lb-label">Lợi ích · tối đa 8</span>
         <PointList form={form} readOnly={readOnly} />
       </Section>
-      <Section id="site-home-posts" title="Bài đăng mới" meta="Lấy các bài mới nhất">
+      <Section
+        id="site-home-posts"
+        number={blockNumber(4)}
+        title="Bài đăng mới"
+        meta="Lấy các bài mới nhất"
+      >
         <div className={styles.grid}>
           <SettingsText {...text} name="postsTitle" placeholder="vd. Bài đăng mới" />
           <SettingsText {...text} name="postsCta" placeholder="vd. Tất cả bài đăng" />

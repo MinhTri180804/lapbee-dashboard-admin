@@ -9,15 +9,24 @@ export type SectionProps = {
   children?: ReactNode;
   /** Anchor for in-page jumps. */
   id?: string;
+  /** Block number shown before the title, matching the block nav ("01"). */
+  number?: string;
 };
 
 /** A titled block of the site page: ink rule, heading and mono label (prototype layout). */
-export function Section({ title, meta, actions, children, id }: SectionProps) {
+export function Section({ title, meta, actions, children, id, number }: SectionProps) {
   return (
     <section id={id} className={styles.section}>
       <div className={styles.head}>
         <div className={styles.titleRow}>
-          <h3 className={styles.title}>{title}</h3>
+          <h3 className={styles.title}>
+            {number ? (
+              <span className={styles.number} aria-hidden="true">
+                {number}
+              </span>
+            ) : null}
+            {title}
+          </h3>
           {meta ? <span className="lb-label">{meta}</span> : null}
         </div>
         {actions}

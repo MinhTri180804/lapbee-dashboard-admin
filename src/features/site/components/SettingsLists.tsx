@@ -190,7 +190,7 @@ export function EntryList(props: EntryListProps) {
           ))}
         </ol>
       ) : (
-        <p className={styles.empty}>{`Chưa có ${noun} nào.`}</p>
+        <p className={styles.empty}>{`Chưa có ${noun.toLowerCase()} nào.`}</p>
       )}
       {whole ? (
         <p role="alert" className={styles.error}>

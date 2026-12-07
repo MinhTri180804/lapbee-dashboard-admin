@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http as mock, HttpResponse } from 'msw';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { mediaItem, mediaListFixture } from '@/test/fixtures/media';
 import { siteFixture } from '@/test/fixtures/site';
 import { problem } from '@/test/msw/problem';
@@ -45,6 +45,36 @@ function preview() {
 }
 
 describe('SitePage · settings 1.6', () => {
+  it('lists the home blocks as numbered jump links, the first one current', async () => {
+    mockSite();
+    const scroll = vi.fn();
+    // jsdom has no scrollIntoView.
+    Element.prototype.scrollIntoView = scroll;
+    onTestFinished(() => {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    });
+    const user = userEvent.setup();
+    renderPage();
+    const nav = await screen.findByRole('navigation', { name: 'Các khối trang chủ' });
+    const links = within(nav).getAllByRole('button');
+    expect(links.map((b) => b.textContent)).toEqual([
+      '01Phần mở đầu',
+      '02Dải số liệu',
+      '03Quy trình',
+      '04Doanh nghiệp',
+      '05Bài đăng mới',
+    ]);
+    expect(links[0]).toHaveAttribute('aria-current', 'location');
+    await user.click(within(nav).getByRole('button', { name: 'Doanh nghiệp' }));
+    expect(scroll).toHaveBeenCalledOnce();
+    const biz = document.getElementById('site-home-biz');
+    expect(scroll.mock.contexts[0]).toBe(biz);
+    expect(biz).toHaveStyle({ scrollMarginTop: '16px' });
+    expect(screen.getByRole('heading', { name: 'Doanh nghiệp' })).toHaveTextContent(
+      '04Doanh nghiệp',
+    );
+  });
+
   it('edits, removes and saves process steps as one whole array', async () => {
     mockSite();
     const bodies = capturePatch();
