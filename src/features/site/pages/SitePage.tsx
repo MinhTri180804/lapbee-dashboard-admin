@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch, type Path } from 'react-hook-form';
 import { useSearchParams } from 'react-router';
 import { isProblem, type FieldError } from '@/shared/api/errors';
 import { useCan } from '@/shared/auth/permissions';
@@ -13,6 +13,8 @@ import { PublishErrorsDialog } from '../components/PublishErrorsDialog';
 import { ServicesList } from '../components/ServicesList';
 import { SettingsGeneral } from '../components/SettingsGeneral';
 import { SettingsHome } from '../components/SettingsHome';
+import { SettingsJourney } from '../components/SettingsJourney';
+import { SettingsTeam } from '../components/SettingsTeam';
 import { SiteHeader } from '../components/SiteHeader';
 import { TeamGrid } from '../components/TeamGrid';
 import { TimelineList } from '../components/TimelineList';
@@ -21,15 +23,27 @@ import { useRevertSite } from '../hooks/use-revert-site';
 import { useSaveSettings } from '../hooks/use-save-settings';
 import { useSite } from '../hooks/use-site';
 import { useUnsavedGuard } from '@/shared/form/use-unsaved-guard';
-import { SETTINGS_TAB, settingsPatch, settingsToForm } from '../model/adapters';
-import type { Settings, SettingsForm, SiteDto, SiteTab, SiteView } from '../model/types';
+import type { MediaThumb } from '@/features/media';
+import {
+  isSettingsTab,
+  SETTINGS_TAB,
+  settingsFormPath,
+  settingsPatch,
+  settingsToForm,
+} from '../model/adapters';
+import type { MediaUrls, SettingsForm, SiteDto, SiteTab, SiteView } from '../model/types';
 import styles from './SitePage.module.css';
 
-/** Field paths of `PATCH /site/settings` errors that map onto the form. */
-const KNOWN_FIELDS: readonly string[] = [
-  ...Object.keys(SETTINGS_TAB),
-  ...[0, 1, 2, 3].flatMap((i) => [`stats.${String(i)}.v`, `stats.${String(i)}.l`]),
-];
+/** Form paths for the error paths of a `PATCH /site/settings` problem; others stay unmatched. */
+function settingsPathMap(error: { fieldErrors: { path: string }[] }) {
+  const map: Partial<Record<string, Path<SettingsForm>>> = {};
+  for (const { path } of error.fieldErrors) {
+    const field = settingsFormPath(path);
+    // settingsFormPath only returns paths of the form's own fields.
+    if (field) map[path] = field as Path<SettingsForm>;
+  }
+  return map;
+}
 
 export function SitePage() {
   // Only a failed first load shows the error: a failed refetch keeps the cached data (and any
@@ -56,15 +70,69 @@ function SiteEditor({ site }: { site: SiteView }) {
   const setTab = (next: SiteTab) => {
     setSearchParams({ tab: next }, { replace: true });
   };
-  const isSettingsTab = tab === 'general' || tab === 'home';
+  const settingsTab = isSettingsTab(tab);
+  const showPreview = tab === 'general' || tab === 'home';
 
   const form = useForm<SettingsForm>({ defaultValues: settingsToForm(site.draft.settings) });
   const { isDirty } = form.formState;
-  const [showEyebrow, eyebrow, h1a, h1b, h1hl, lead, cta1, cta2, stats] = useWatch({
+  const [
+    showEyebrow,
+    eyebrow,
+    h1a,
+    h1b,
+    h1hl,
+    lead,
+    cta1,
+    cta2,
+    stats,
+    heroMediaId,
+    heroImageLabel,
+    showHeroBadge,
+    heroBadge,
+  ] = useWatch({
     control: form.control,
-    name: ['showEyebrow', 'eyebrow', 'h1a', 'h1b', 'h1hl', 'lead', 'cta1', 'cta2', 'stats'],
+    name: [
+      'showEyebrow',
+      'eyebrow',
+      'h1a',
+      'h1b',
+      'h1hl',
+      'lead',
+      'cta1',
+      'cta2',
+      'stats',
+      'heroMediaId',
+      'heroImageLabel',
+      'showHeroBadge',
+      'heroBadge',
+    ],
   });
-  const hero = { showEyebrow, eyebrow, h1a, h1b, h1hl, lead, cta1, cta2, stats };
+
+  // URLs of hero images picked in this visit; the saved one comes with the site.
+  const [picked, setPicked] = useState<MediaUrls>(new Map());
+  const onHeroMedia = (m: MediaThumb) => {
+    setPicked((prev) => new Map(prev).set(m.id, { url: m.url, thumbUrl: m.thumbUrl }));
+  };
+  const savedHero = site.draft.settings.heroImage;
+  const heroImage = heroMediaId
+    ? (picked.get(heroMediaId) ?? (savedHero?.id === heroMediaId ? savedHero : null))
+    : null;
+
+  const hero = {
+    showEyebrow,
+    eyebrow,
+    h1a,
+    h1b,
+    h1hl,
+    lead,
+    cta1,
+    cta2,
+    stats,
+    heroImageLabel,
+    showHeroBadge,
+    heroBadge,
+    image: heroImage,
+  };
 
   const rebasing = useRebasingForm({
     form,
@@ -92,9 +160,11 @@ function SiteEditor({ site }: { site: SiteView }) {
       return;
     }
     if (isProblem(error, 'VALIDATION_FAILED')) {
-      applyProblemToForm(error, form.setError, {}, KNOWN_FIELDS);
+      applyProblemToForm(error, form.setError, settingsPathMap(error), []);
       const first = error.fieldErrors[0]?.path.split('.')[0];
-      if (first && first in SETTINGS_TAB) setTab(SETTINGS_TAB[first as keyof Settings]);
+      if (first && Object.hasOwn(SETTINGS_TAB, first)) {
+        setTab(SETTINGS_TAB[first as keyof typeof SETTINGS_TAB]);
+      }
       return;
     }
     toast.show({ kind: 'error', title: messageFor(error) });
@@ -189,7 +259,7 @@ function SiteEditor({ site }: { site: SiteView }) {
         savedLabel={site.savedLabel}
         canUpdate={canUpdate}
         canPublish={canPublish}
-        showSaveDraft={isSettingsTab}
+        showSaveDraft={settingsTab}
         saveDraftDisabled={!isDirty}
         saving={save.isPending}
         onSaveDraft={onSaveDraft}
@@ -202,18 +272,30 @@ function SiteEditor({ site }: { site: SiteView }) {
       />
       <div className={styles.body}>
         <div className={styles.main} {...tabPanelProps('site', tab)}>
-          {serverError && isSettingsTab ? (
+          {serverError && settingsTab ? (
             <p role="alert" className={styles.serverError}>
               {serverError}
             </p>
           ) : null}
           {tab === 'general' ? <SettingsGeneral {...panel} /> : null}
-          {tab === 'home' ? <SettingsHome {...panel} /> : null}
+          {tab === 'home' ? (
+            <SettingsHome {...panel} heroImage={heroImage} onHeroMedia={onHeroMedia} />
+          ) : null}
           {tab === 'services' ? <ServicesList /> : null}
-          {tab === 'team' ? <TeamGrid /> : null}
-          {tab === 'journey' ? <TimelineList /> : null}
+          {tab === 'team' ? (
+            <>
+              <SettingsTeam {...panel} />
+              <TeamGrid />
+            </>
+          ) : null}
+          {tab === 'journey' ? (
+            <>
+              <SettingsJourney {...panel} />
+              <TimelineList />
+            </>
+          ) : null}
         </div>
-        {isSettingsTab ? (
+        {showPreview ? (
           <aside className={styles.preview}>
             <HeroPreview values={hero} />
           </aside>

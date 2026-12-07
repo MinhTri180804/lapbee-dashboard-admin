@@ -31,6 +31,64 @@ const settings = {
     { v: '98%', l: 'Hài lòng' },
     { v: '24h', l: 'Bảo hành' },
   ],
+  heroMediaId: photo.id as string | null,
+  heroImage: photo as typeof photo | null,
+  heroImageLabel: 'Ảnh xưởng sửa chữa',
+  showHeroBadge: true,
+  heroBadge: { v: '14+', l: 'năm kinh nghiệm\ntừ LAPPY 2012' },
+  bizEyebrow: 'Doanh nghiệp',
+  bizTitle: 'Bộ phận IT thuê ngoài cho văn phòng của bạn.',
+  bizLead: 'Bảo trì định kỳ, xử lý sự cố tại chỗ.',
+  bizCta: 'Liên hệ tư vấn',
+  showBizPhone: true,
+  bizPoints: ['Hợp đồng bảo trì theo quý', 'Xuất hoá đơn VAT'],
+  processEyebrow: 'Quy trình',
+  processTitle: 'Bốn bước,\nkhông bất ngờ.',
+  processLead: 'Bạn luôn biết máy mình đang ở đâu.',
+  processCta: 'Bắt đầu bước 1',
+  processSteps: [
+    { icon: 'phone-call', title: 'Tiếp nhận', desc: 'Gọi hoặc nhắn', badge: '~ 5 phút' },
+    { icon: 'scan-search', title: 'Kiểm tra miễn phí', desc: '', badge: '0đ · miễn phí' },
+  ] as {
+    icon: 'phone-call' | 'scan-search' | 'wrench' | 'check';
+    title: string;
+    desc: string;
+    badge: string;
+  }[],
+  servicesTitle: 'Dịch vụ',
+  servicesIntro: 'Một nơi cho toàn bộ thiết bị công nghệ.',
+  servicesCta: 'Nhận báo giá',
+  postsTitle: 'Bài đăng mới',
+  postsCta: 'Tất cả bài đăng',
+  postsCount: 3,
+  teamSeoTitle: 'Đội ngũ kỹ thuật viên',
+  teamSeoDesc: 'Kỹ thuật viên LAPBEE làm việc theo chuyên môn.',
+  teamEyebrow: 'Đội ngũ',
+  teamTitle: 'Những người giữ cho máy của bạn hoạt động.',
+  teamLead: 'Mỗi thiết bị đến tay người hiểu nó nhất.',
+  principlesLabel: 'Nguyên tắc',
+  principlesTitle: 'Cách chúng tôi\nlàm việc.',
+  principlesIntro: 'Ba cam kết với từng chiếc máy.',
+  principles: [
+    {
+      icon: 'check',
+      title: 'Báo giá trước',
+      desc: 'Không sửa khi chưa đồng ý',
+      proof: 'Phiếu báo giá có chữ ký',
+    },
+  ] as {
+    icon: 'phone-call' | 'scan-search' | 'wrench' | 'check';
+    title: string;
+    desc: string;
+    proof: string;
+  }[],
+  journeySeoTitle: 'Hành trình từ LAPPY đến LAPBEE',
+  journeySeoDesc: 'Từ một quầy sửa laptop năm 2012.',
+  journeyEyebrow: 'Hành trình · 2012 → 2026',
+  journeyTitle: 'Từ LAPPY đến LAPBEE.',
+  journeyLead: 'Hơn 14 năm, một cách làm việc.',
+  journeyCtaTitle: 'Chương tiếp theo bắt đầu với chiếc máy của bạn.',
+  journeyCta: 'Đặt lịch sửa',
 };
 
 export const siteFixture = {

@@ -1,4 +1,4 @@
-// SINH TỰ ĐỘNG từ openapi.json 1.4.0. Không sửa tay. Chạy npm run gen:api.
+// SINH TỰ ĐỘNG từ openapi.json 1.6.0. Không sửa tay. Chạy npm run gen:api.
 export interface paths {
     "/admin/v1/api-tokens": {
         parameters: {
@@ -919,7 +919,7 @@ export interface paths {
          *
          *     **CSRF:** gửi header `X-CSRF-Token`; `Origin` phải nằm trong ADMIN_ORIGINS.
          *
-         *     Gửi `version` hiện tại của settings và ít nhất một trường settings; trường không gửi giữ nguyên.
+         *     Gửi `version` hiện tại của settings và ít nhất một trường settings; trường không gửi giữ nguyên. `heroMediaId` phải là ảnh còn trong thư viện media, nếu không thì 400 với lỗi ở trường `heroMediaId`.
          */
         patch: operations["site.update"];
         trace?: never;
@@ -1335,7 +1335,7 @@ export interface paths {
          * Thông tin website đã xuất bản
          * @description **Truy cập:** token API công khai (Bearer). Giới hạn 600 request/phút cho mỗi token và IP.
          *
-         *     Bản xuất bản mới nhất của thông tin website: settings, dịch vụ, đội ngũ và mốc thời gian. Chỉ gồm mục đang hiển thị; không bao giờ trả nháp. Ảnh thành viên là biến thể `portrait`, ảnh mốc thời gian là ảnh gốc. Chưa xuất bản lần nào thì 404 `NOT_FOUND`.
+         *     Bản xuất bản mới nhất của thông tin website: settings, dịch vụ, đội ngũ và mốc thời gian. Chỉ gồm mục đang hiển thị; không bao giờ trả nháp. Ảnh hero và ảnh thành viên là biến thể `portrait`, ảnh mốc thời gian là ảnh gốc. Chưa xuất bản lần nào thì 404 `NOT_FOUND`.
          */
         get: operations["publicSite.get"];
         put?: never;
@@ -2684,7 +2684,7 @@ export interface operations {
                         usages: {
                             /** @description Module đang dùng ảnh, ví dụ `site`. */
                             source: string;
-                            /** @description Loại nơi dùng: `team_member`, `timeline_entry`, `site_publication` (nguồn `site`), `post_cover`, `post_image` (nguồn `content`); nguồn mới thêm loại riêng. */
+                            /** @description Loại nơi dùng: `site_settings` (ảnh hero, id là `settings`), `team_member`, `timeline_entry`, `site_publication` (nguồn `site`), `post_cover`, `post_image` (nguồn `content`); nguồn mới thêm loại riêng. */
                             kind: string;
                             /** @description Id của nơi dùng. */
                             id: string;
@@ -2792,7 +2792,7 @@ export interface operations {
                         usages: {
                             /** @description Module đang dùng ảnh, ví dụ `site`. */
                             source: string;
-                            /** @description Loại nơi dùng: `team_member`, `timeline_entry`, `site_publication` (nguồn `site`), `post_cover`, `post_image` (nguồn `content`); nguồn mới thêm loại riêng. */
+                            /** @description Loại nơi dùng: `site_settings` (ảnh hero, id là `settings`), `team_member`, `timeline_entry`, `site_publication` (nguồn `site`), `post_cover`, `post_image` (nguồn `content`); nguồn mới thêm loại riêng. */
                             kind: string;
                             /** @description Id của nơi dùng. */
                             id: string;
@@ -4740,6 +4740,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -4876,6 +5103,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -5131,6 +5585,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -5267,6 +5948,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -5502,6 +6410,233 @@ export interface operations {
                                         /** @default  */
                                         l: string;
                                     }[];
+                                    /**
+                                     * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                     * @default null
+                                     */
+                                    heroMediaId: string | null;
+                                    /**
+                                     * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                     * @default
+                                     */
+                                    heroImageLabel: string;
+                                    /**
+                                     * @description Hiện ô số liệu nổi trên ảnh hero.
+                                     * @default false
+                                     */
+                                    showHeroBadge: boolean;
+                                    /**
+                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                     * @default {
+                                     *       "v": "",
+                                     *       "l": ""
+                                     *     }
+                                     */
+                                    heroBadge: {
+                                        /** @default  */
+                                        v: string;
+                                        /** @default  */
+                                        l: string;
+                                    };
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizLead: string;
+                                    /**
+                                     * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                     * @default
+                                     */
+                                    bizCta: string;
+                                    /**
+                                     * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                     * @default true
+                                     */
+                                    showBizPhone: boolean;
+                                    /**
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    bizPoints: string[];
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    processTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processLead: string;
+                                    /**
+                                     * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                     * @default
+                                     */
+                                    processCta: string;
+                                    /**
+                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    processSteps: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                         * @default
+                                         */
+                                        badge: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                     * @default
+                                     */
+                                    servicesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối dịch vụ.
+                                     * @default
+                                     */
+                                    servicesIntro: string;
+                                    /**
+                                     * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                     * @default
+                                     */
+                                    servicesCta: string;
+                                    /**
+                                     * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                     * @default
+                                     */
+                                    postsTitle: string;
+                                    /**
+                                     * @description Chữ của nút xem tất cả bài đăng.
+                                     * @default
+                                     */
+                                    postsCta: string;
+                                    /**
+                                     * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                     * @default 3
+                                     */
+                                    postsCount: number;
+                                    /**
+                                     * @description Tiêu đề SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamLead: string;
+                                    /**
+                                     * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                     * @default
+                                     */
+                                    principlesLabel: string;
+                                    /**
+                                     * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    principlesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối nguyên tắc.
+                                     * @default
+                                     */
+                                    principlesIntro: string;
+                                    /**
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    principles: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                         * @default
+                                         */
+                                        proof: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyLead: string;
+                                    /**
+                                     * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyCtaTitle: string;
+                                    /**
+                                     * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                     * @default
+                                     */
+                                    journeyCta: string;
+                                    /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                    heroImage: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @description Ảnh gốc. */
+                                        url: string;
+                                        /** @description Ảnh thu nhỏ 400×400. */
+                                        thumbUrl: string;
+                                        width: number;
+                                        height: number;
+                                        alt: string;
+                                    } | null;
                                 };
                                 /** @description Sắp theo `position`. */
                                 services: {
@@ -5638,6 +6773,233 @@ export interface operations {
                                         /** @default  */
                                         l: string;
                                     }[];
+                                    /**
+                                     * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                     * @default null
+                                     */
+                                    heroMediaId: string | null;
+                                    /**
+                                     * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                     * @default
+                                     */
+                                    heroImageLabel: string;
+                                    /**
+                                     * @description Hiện ô số liệu nổi trên ảnh hero.
+                                     * @default false
+                                     */
+                                    showHeroBadge: boolean;
+                                    /**
+                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                     * @default {
+                                     *       "v": "",
+                                     *       "l": ""
+                                     *     }
+                                     */
+                                    heroBadge: {
+                                        /** @default  */
+                                        v: string;
+                                        /** @default  */
+                                        l: string;
+                                    };
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizLead: string;
+                                    /**
+                                     * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                     * @default
+                                     */
+                                    bizCta: string;
+                                    /**
+                                     * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                     * @default true
+                                     */
+                                    showBizPhone: boolean;
+                                    /**
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    bizPoints: string[];
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    processTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processLead: string;
+                                    /**
+                                     * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                     * @default
+                                     */
+                                    processCta: string;
+                                    /**
+                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    processSteps: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                         * @default
+                                         */
+                                        badge: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                     * @default
+                                     */
+                                    servicesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối dịch vụ.
+                                     * @default
+                                     */
+                                    servicesIntro: string;
+                                    /**
+                                     * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                     * @default
+                                     */
+                                    servicesCta: string;
+                                    /**
+                                     * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                     * @default
+                                     */
+                                    postsTitle: string;
+                                    /**
+                                     * @description Chữ của nút xem tất cả bài đăng.
+                                     * @default
+                                     */
+                                    postsCta: string;
+                                    /**
+                                     * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                     * @default 3
+                                     */
+                                    postsCount: number;
+                                    /**
+                                     * @description Tiêu đề SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamLead: string;
+                                    /**
+                                     * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                     * @default
+                                     */
+                                    principlesLabel: string;
+                                    /**
+                                     * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    principlesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối nguyên tắc.
+                                     * @default
+                                     */
+                                    principlesIntro: string;
+                                    /**
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    principles: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                         * @default
+                                         */
+                                        proof: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyLead: string;
+                                    /**
+                                     * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyCtaTitle: string;
+                                    /**
+                                     * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                     * @default
+                                     */
+                                    journeyCta: string;
+                                    /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                    heroImage: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @description Ảnh gốc. */
+                                        url: string;
+                                        /** @description Ảnh thu nhỏ 400×400. */
+                                        thumbUrl: string;
+                                        width: number;
+                                        height: number;
+                                        alt: string;
+                                    } | null;
                                 };
                                 services: {
                                     /** @enum {string} */
@@ -5864,6 +7226,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -6000,6 +7589,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -6231,6 +8047,233 @@ export interface operations {
                                         /** @default  */
                                         l: string;
                                     }[];
+                                    /**
+                                     * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                     * @default null
+                                     */
+                                    heroMediaId: string | null;
+                                    /**
+                                     * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                     * @default
+                                     */
+                                    heroImageLabel: string;
+                                    /**
+                                     * @description Hiện ô số liệu nổi trên ảnh hero.
+                                     * @default false
+                                     */
+                                    showHeroBadge: boolean;
+                                    /**
+                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                     * @default {
+                                     *       "v": "",
+                                     *       "l": ""
+                                     *     }
+                                     */
+                                    heroBadge: {
+                                        /** @default  */
+                                        v: string;
+                                        /** @default  */
+                                        l: string;
+                                    };
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizLead: string;
+                                    /**
+                                     * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                     * @default
+                                     */
+                                    bizCta: string;
+                                    /**
+                                     * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                     * @default true
+                                     */
+                                    showBizPhone: boolean;
+                                    /**
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    bizPoints: string[];
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    processTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processLead: string;
+                                    /**
+                                     * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                     * @default
+                                     */
+                                    processCta: string;
+                                    /**
+                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    processSteps: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                         * @default
+                                         */
+                                        badge: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                     * @default
+                                     */
+                                    servicesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối dịch vụ.
+                                     * @default
+                                     */
+                                    servicesIntro: string;
+                                    /**
+                                     * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                     * @default
+                                     */
+                                    servicesCta: string;
+                                    /**
+                                     * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                     * @default
+                                     */
+                                    postsTitle: string;
+                                    /**
+                                     * @description Chữ của nút xem tất cả bài đăng.
+                                     * @default
+                                     */
+                                    postsCta: string;
+                                    /**
+                                     * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                     * @default 3
+                                     */
+                                    postsCount: number;
+                                    /**
+                                     * @description Tiêu đề SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamLead: string;
+                                    /**
+                                     * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                     * @default
+                                     */
+                                    principlesLabel: string;
+                                    /**
+                                     * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    principlesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối nguyên tắc.
+                                     * @default
+                                     */
+                                    principlesIntro: string;
+                                    /**
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    principles: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                         * @default
+                                         */
+                                        proof: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyLead: string;
+                                    /**
+                                     * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyCtaTitle: string;
+                                    /**
+                                     * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                     * @default
+                                     */
+                                    journeyCta: string;
+                                    /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                    heroImage: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @description Ảnh gốc. */
+                                        url: string;
+                                        /** @description Ảnh thu nhỏ 400×400. */
+                                        thumbUrl: string;
+                                        width: number;
+                                        height: number;
+                                        alt: string;
+                                    } | null;
                                 };
                                 /** @description Sắp theo `position`. */
                                 services: {
@@ -6367,6 +8410,233 @@ export interface operations {
                                         /** @default  */
                                         l: string;
                                     }[];
+                                    /**
+                                     * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                     * @default null
+                                     */
+                                    heroMediaId: string | null;
+                                    /**
+                                     * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                     * @default
+                                     */
+                                    heroImageLabel: string;
+                                    /**
+                                     * @description Hiện ô số liệu nổi trên ảnh hero.
+                                     * @default false
+                                     */
+                                    showHeroBadge: boolean;
+                                    /**
+                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                     * @default {
+                                     *       "v": "",
+                                     *       "l": ""
+                                     *     }
+                                     */
+                                    heroBadge: {
+                                        /** @default  */
+                                        v: string;
+                                        /** @default  */
+                                        l: string;
+                                    };
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizLead: string;
+                                    /**
+                                     * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                     * @default
+                                     */
+                                    bizCta: string;
+                                    /**
+                                     * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                     * @default true
+                                     */
+                                    showBizPhone: boolean;
+                                    /**
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    bizPoints: string[];
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    processTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processLead: string;
+                                    /**
+                                     * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                     * @default
+                                     */
+                                    processCta: string;
+                                    /**
+                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    processSteps: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                         * @default
+                                         */
+                                        badge: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                     * @default
+                                     */
+                                    servicesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối dịch vụ.
+                                     * @default
+                                     */
+                                    servicesIntro: string;
+                                    /**
+                                     * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                     * @default
+                                     */
+                                    servicesCta: string;
+                                    /**
+                                     * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                     * @default
+                                     */
+                                    postsTitle: string;
+                                    /**
+                                     * @description Chữ của nút xem tất cả bài đăng.
+                                     * @default
+                                     */
+                                    postsCta: string;
+                                    /**
+                                     * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                     * @default 3
+                                     */
+                                    postsCount: number;
+                                    /**
+                                     * @description Tiêu đề SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamLead: string;
+                                    /**
+                                     * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                     * @default
+                                     */
+                                    principlesLabel: string;
+                                    /**
+                                     * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    principlesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối nguyên tắc.
+                                     * @default
+                                     */
+                                    principlesIntro: string;
+                                    /**
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    principles: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                         * @default
+                                         */
+                                        proof: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyLead: string;
+                                    /**
+                                     * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyCtaTitle: string;
+                                    /**
+                                     * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                     * @default
+                                     */
+                                    journeyCta: string;
+                                    /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                    heroImage: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @description Ảnh gốc. */
+                                        url: string;
+                                        /** @description Ảnh thu nhỏ 400×400. */
+                                        thumbUrl: string;
+                                        width: number;
+                                        height: number;
+                                        alt: string;
+                                    } | null;
                                 };
                                 services: {
                                     /** @enum {string} */
@@ -6582,6 +8852,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -6718,6 +9215,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -6943,6 +9667,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -7079,6 +10030,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -7276,6 +10454,107 @@ export interface operations {
                         /** @default  */
                         l?: string;
                     }[];
+                    /** @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh. */
+                    heroMediaId?: string | null;
+                    /** @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh. */
+                    heroImageLabel?: string;
+                    /** @description Hiện ô số liệu nổi trên ảnh hero. */
+                    showHeroBadge?: boolean;
+                    /** @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng). */
+                    heroBadge?: {
+                        /** @default  */
+                        v?: string;
+                        /** @default  */
+                        l?: string;
+                    };
+                    /** @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp. */
+                    bizEyebrow?: string;
+                    /** @description Tiêu đề khối doanh nghiệp. */
+                    bizTitle?: string;
+                    /** @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp. */
+                    bizLead?: string;
+                    /** @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định). */
+                    bizCta?: string;
+                    /** @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp. */
+                    showBizPhone?: boolean;
+                    /** @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng. */
+                    bizPoints?: string[];
+                    /** @description Nhãn nhỏ trên tiêu đề phần quy trình. */
+                    processEyebrow?: string;
+                    /** @description Tiêu đề phần quy trình (cho phép xuống dòng). */
+                    processTitle?: string;
+                    /** @description Đoạn mô tả dưới tiêu đề phần quy trình. */
+                    processLead?: string;
+                    /** @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định). */
+                    processCta?: string;
+                    /** @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng. */
+                    processSteps?: {
+                        /** @enum {string} */
+                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                        title: string;
+                        /** @default  */
+                        desc?: string;
+                        /**
+                         * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                         * @default
+                         */
+                        badge?: string;
+                    }[];
+                    /** @description Tiêu đề khối dịch vụ ở trang chủ. */
+                    servicesTitle?: string;
+                    /** @description Đoạn giới thiệu khối dịch vụ. */
+                    servicesIntro?: string;
+                    /** @description Chữ của nút ở khối dịch vụ (link do landing quyết định). */
+                    servicesCta?: string;
+                    /** @description Tiêu đề khối bài đăng mới ở trang chủ. */
+                    postsTitle?: string;
+                    /** @description Chữ của nút xem tất cả bài đăng. */
+                    postsCta?: string;
+                    /** @description Số bài hiển thị ở khối bài đăng mới (1–6). */
+                    postsCount?: number;
+                    /** @description Tiêu đề SEO trang Đội ngũ. */
+                    teamSeoTitle?: string;
+                    /** @description Mô tả SEO trang Đội ngũ. */
+                    teamSeoDesc?: string;
+                    /** @description Nhãn nhỏ trên tiêu đề trang Đội ngũ. */
+                    teamEyebrow?: string;
+                    /** @description Tiêu đề (h1) trang Đội ngũ. */
+                    teamTitle?: string;
+                    /** @description Đoạn dẫn dưới tiêu đề trang Đội ngũ. */
+                    teamLead?: string;
+                    /** @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ). */
+                    principlesLabel?: string;
+                    /** @description Tiêu đề khối nguyên tắc (cho phép xuống dòng). */
+                    principlesTitle?: string;
+                    /** @description Đoạn giới thiệu khối nguyên tắc. */
+                    principlesIntro?: string;
+                    /** @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng. */
+                    principles?: {
+                        /** @enum {string} */
+                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                        title: string;
+                        /** @default  */
+                        desc?: string;
+                        /**
+                         * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                         * @default
+                         */
+                        proof?: string;
+                    }[];
+                    /** @description Tiêu đề SEO trang Hành trình. */
+                    journeySeoTitle?: string;
+                    /** @description Mô tả SEO trang Hành trình. */
+                    journeySeoDesc?: string;
+                    /** @description Nhãn nhỏ trên tiêu đề trang Hành trình. */
+                    journeyEyebrow?: string;
+                    /** @description Tiêu đề (h1) trang Hành trình. */
+                    journeyTitle?: string;
+                    /** @description Đoạn dẫn dưới tiêu đề trang Hành trình. */
+                    journeyLead?: string;
+                    /** @description Tiêu đề khối kêu gọi cuối trang Hành trình. */
+                    journeyCtaTitle?: string;
+                    /** @description Chữ của nút trong khối kêu gọi (link do landing quyết định). */
+                    journeyCta?: string;
                 };
             };
         };
@@ -7325,6 +10604,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -7461,6 +10967,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -7696,6 +11429,233 @@ export interface operations {
                                         /** @default  */
                                         l: string;
                                     }[];
+                                    /**
+                                     * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                     * @default null
+                                     */
+                                    heroMediaId: string | null;
+                                    /**
+                                     * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                     * @default
+                                     */
+                                    heroImageLabel: string;
+                                    /**
+                                     * @description Hiện ô số liệu nổi trên ảnh hero.
+                                     * @default false
+                                     */
+                                    showHeroBadge: boolean;
+                                    /**
+                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                     * @default {
+                                     *       "v": "",
+                                     *       "l": ""
+                                     *     }
+                                     */
+                                    heroBadge: {
+                                        /** @default  */
+                                        v: string;
+                                        /** @default  */
+                                        l: string;
+                                    };
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizLead: string;
+                                    /**
+                                     * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                     * @default
+                                     */
+                                    bizCta: string;
+                                    /**
+                                     * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                     * @default true
+                                     */
+                                    showBizPhone: boolean;
+                                    /**
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    bizPoints: string[];
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    processTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processLead: string;
+                                    /**
+                                     * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                     * @default
+                                     */
+                                    processCta: string;
+                                    /**
+                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    processSteps: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                         * @default
+                                         */
+                                        badge: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                     * @default
+                                     */
+                                    servicesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối dịch vụ.
+                                     * @default
+                                     */
+                                    servicesIntro: string;
+                                    /**
+                                     * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                     * @default
+                                     */
+                                    servicesCta: string;
+                                    /**
+                                     * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                     * @default
+                                     */
+                                    postsTitle: string;
+                                    /**
+                                     * @description Chữ của nút xem tất cả bài đăng.
+                                     * @default
+                                     */
+                                    postsCta: string;
+                                    /**
+                                     * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                     * @default 3
+                                     */
+                                    postsCount: number;
+                                    /**
+                                     * @description Tiêu đề SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamLead: string;
+                                    /**
+                                     * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                     * @default
+                                     */
+                                    principlesLabel: string;
+                                    /**
+                                     * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    principlesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối nguyên tắc.
+                                     * @default
+                                     */
+                                    principlesIntro: string;
+                                    /**
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    principles: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                         * @default
+                                         */
+                                        proof: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyLead: string;
+                                    /**
+                                     * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyCtaTitle: string;
+                                    /**
+                                     * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                     * @default
+                                     */
+                                    journeyCta: string;
+                                    /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                    heroImage: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @description Ảnh gốc. */
+                                        url: string;
+                                        /** @description Ảnh thu nhỏ 400×400. */
+                                        thumbUrl: string;
+                                        width: number;
+                                        height: number;
+                                        alt: string;
+                                    } | null;
                                 };
                                 /** @description Sắp theo `position`. */
                                 services: {
@@ -7832,6 +11792,233 @@ export interface operations {
                                         /** @default  */
                                         l: string;
                                     }[];
+                                    /**
+                                     * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                     * @default null
+                                     */
+                                    heroMediaId: string | null;
+                                    /**
+                                     * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                     * @default
+                                     */
+                                    heroImageLabel: string;
+                                    /**
+                                     * @description Hiện ô số liệu nổi trên ảnh hero.
+                                     * @default false
+                                     */
+                                    showHeroBadge: boolean;
+                                    /**
+                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                     * @default {
+                                     *       "v": "",
+                                     *       "l": ""
+                                     *     }
+                                     */
+                                    heroBadge: {
+                                        /** @default  */
+                                        v: string;
+                                        /** @default  */
+                                        l: string;
+                                    };
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizLead: string;
+                                    /**
+                                     * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                     * @default
+                                     */
+                                    bizCta: string;
+                                    /**
+                                     * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                     * @default true
+                                     */
+                                    showBizPhone: boolean;
+                                    /**
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    bizPoints: string[];
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    processTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processLead: string;
+                                    /**
+                                     * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                     * @default
+                                     */
+                                    processCta: string;
+                                    /**
+                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    processSteps: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                         * @default
+                                         */
+                                        badge: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                     * @default
+                                     */
+                                    servicesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối dịch vụ.
+                                     * @default
+                                     */
+                                    servicesIntro: string;
+                                    /**
+                                     * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                     * @default
+                                     */
+                                    servicesCta: string;
+                                    /**
+                                     * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                     * @default
+                                     */
+                                    postsTitle: string;
+                                    /**
+                                     * @description Chữ của nút xem tất cả bài đăng.
+                                     * @default
+                                     */
+                                    postsCta: string;
+                                    /**
+                                     * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                     * @default 3
+                                     */
+                                    postsCount: number;
+                                    /**
+                                     * @description Tiêu đề SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamLead: string;
+                                    /**
+                                     * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                     * @default
+                                     */
+                                    principlesLabel: string;
+                                    /**
+                                     * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    principlesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối nguyên tắc.
+                                     * @default
+                                     */
+                                    principlesIntro: string;
+                                    /**
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    principles: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                         * @default
+                                         */
+                                        proof: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyLead: string;
+                                    /**
+                                     * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyCtaTitle: string;
+                                    /**
+                                     * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                     * @default
+                                     */
+                                    journeyCta: string;
+                                    /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                    heroImage: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @description Ảnh gốc. */
+                                        url: string;
+                                        /** @description Ảnh thu nhỏ 400×400. */
+                                        thumbUrl: string;
+                                        width: number;
+                                        height: number;
+                                        alt: string;
+                                    } | null;
                                 };
                                 services: {
                                     /** @enum {string} */
@@ -8047,6 +12234,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -8183,6 +12597,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -8409,6 +13050,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -8545,6 +13413,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -8808,6 +13903,233 @@ export interface operations {
                                         /** @default  */
                                         l: string;
                                     }[];
+                                    /**
+                                     * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                     * @default null
+                                     */
+                                    heroMediaId: string | null;
+                                    /**
+                                     * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                     * @default
+                                     */
+                                    heroImageLabel: string;
+                                    /**
+                                     * @description Hiện ô số liệu nổi trên ảnh hero.
+                                     * @default false
+                                     */
+                                    showHeroBadge: boolean;
+                                    /**
+                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                     * @default {
+                                     *       "v": "",
+                                     *       "l": ""
+                                     *     }
+                                     */
+                                    heroBadge: {
+                                        /** @default  */
+                                        v: string;
+                                        /** @default  */
+                                        l: string;
+                                    };
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizLead: string;
+                                    /**
+                                     * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                     * @default
+                                     */
+                                    bizCta: string;
+                                    /**
+                                     * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                     * @default true
+                                     */
+                                    showBizPhone: boolean;
+                                    /**
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    bizPoints: string[];
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    processTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processLead: string;
+                                    /**
+                                     * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                     * @default
+                                     */
+                                    processCta: string;
+                                    /**
+                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    processSteps: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                         * @default
+                                         */
+                                        badge: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                     * @default
+                                     */
+                                    servicesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối dịch vụ.
+                                     * @default
+                                     */
+                                    servicesIntro: string;
+                                    /**
+                                     * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                     * @default
+                                     */
+                                    servicesCta: string;
+                                    /**
+                                     * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                     * @default
+                                     */
+                                    postsTitle: string;
+                                    /**
+                                     * @description Chữ của nút xem tất cả bài đăng.
+                                     * @default
+                                     */
+                                    postsCta: string;
+                                    /**
+                                     * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                     * @default 3
+                                     */
+                                    postsCount: number;
+                                    /**
+                                     * @description Tiêu đề SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamLead: string;
+                                    /**
+                                     * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                     * @default
+                                     */
+                                    principlesLabel: string;
+                                    /**
+                                     * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    principlesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối nguyên tắc.
+                                     * @default
+                                     */
+                                    principlesIntro: string;
+                                    /**
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    principles: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                         * @default
+                                         */
+                                        proof: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyLead: string;
+                                    /**
+                                     * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyCtaTitle: string;
+                                    /**
+                                     * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                     * @default
+                                     */
+                                    journeyCta: string;
+                                    /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                    heroImage: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @description Ảnh gốc. */
+                                        url: string;
+                                        /** @description Ảnh thu nhỏ 400×400. */
+                                        thumbUrl: string;
+                                        width: number;
+                                        height: number;
+                                        alt: string;
+                                    } | null;
                                 };
                                 /** @description Sắp theo `position`. */
                                 services: {
@@ -8944,6 +14266,233 @@ export interface operations {
                                         /** @default  */
                                         l: string;
                                     }[];
+                                    /**
+                                     * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                     * @default null
+                                     */
+                                    heroMediaId: string | null;
+                                    /**
+                                     * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                     * @default
+                                     */
+                                    heroImageLabel: string;
+                                    /**
+                                     * @description Hiện ô số liệu nổi trên ảnh hero.
+                                     * @default false
+                                     */
+                                    showHeroBadge: boolean;
+                                    /**
+                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                     * @default {
+                                     *       "v": "",
+                                     *       "l": ""
+                                     *     }
+                                     */
+                                    heroBadge: {
+                                        /** @default  */
+                                        v: string;
+                                        /** @default  */
+                                        l: string;
+                                    };
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                     * @default
+                                     */
+                                    bizLead: string;
+                                    /**
+                                     * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                     * @default
+                                     */
+                                    bizCta: string;
+                                    /**
+                                     * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                     * @default true
+                                     */
+                                    showBizPhone: boolean;
+                                    /**
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    bizPoints: string[];
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    processTitle: string;
+                                    /**
+                                     * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                     * @default
+                                     */
+                                    processLead: string;
+                                    /**
+                                     * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                     * @default
+                                     */
+                                    processCta: string;
+                                    /**
+                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    processSteps: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                         * @default
+                                         */
+                                        badge: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                     * @default
+                                     */
+                                    servicesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối dịch vụ.
+                                     * @default
+                                     */
+                                    servicesIntro: string;
+                                    /**
+                                     * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                     * @default
+                                     */
+                                    servicesCta: string;
+                                    /**
+                                     * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                     * @default
+                                     */
+                                    postsTitle: string;
+                                    /**
+                                     * @description Chữ của nút xem tất cả bài đăng.
+                                     * @default
+                                     */
+                                    postsCta: string;
+                                    /**
+                                     * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                     * @default 3
+                                     */
+                                    postsCount: number;
+                                    /**
+                                     * @description Tiêu đề SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamSeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                     * @default
+                                     */
+                                    teamLead: string;
+                                    /**
+                                     * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                     * @default
+                                     */
+                                    principlesLabel: string;
+                                    /**
+                                     * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                     * @default
+                                     */
+                                    principlesTitle: string;
+                                    /**
+                                     * @description Đoạn giới thiệu khối nguyên tắc.
+                                     * @default
+                                     */
+                                    principlesIntro: string;
+                                    /**
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @default []
+                                     */
+                                    principles: {
+                                        /** @enum {string} */
+                                        icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                        title: string;
+                                        /** @default  */
+                                        desc: string;
+                                        /**
+                                         * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                         * @default
+                                         */
+                                        proof: string;
+                                    }[];
+                                    /**
+                                     * @description Tiêu đề SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoTitle: string;
+                                    /**
+                                     * @description Mô tả SEO trang Hành trình.
+                                     * @default
+                                     */
+                                    journeySeoDesc: string;
+                                    /**
+                                     * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyEyebrow: string;
+                                    /**
+                                     * @description Tiêu đề (h1) trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyTitle: string;
+                                    /**
+                                     * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyLead: string;
+                                    /**
+                                     * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                     * @default
+                                     */
+                                    journeyCtaTitle: string;
+                                    /**
+                                     * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                     * @default
+                                     */
+                                    journeyCta: string;
+                                    /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                    heroImage: {
+                                        /** Format: uuid */
+                                        id: string;
+                                        /** @description Ảnh gốc. */
+                                        url: string;
+                                        /** @description Ảnh thu nhỏ 400×400. */
+                                        thumbUrl: string;
+                                        width: number;
+                                        height: number;
+                                        alt: string;
+                                    } | null;
                                 };
                                 services: {
                                     /** @enum {string} */
@@ -9159,6 +14708,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -9295,6 +15071,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -9529,6 +15532,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -9665,6 +15895,233 @@ export interface operations {
                                     /** @default  */
                                     l: string;
                                 }[];
+                                /**
+                                 * @description Ảnh bên phải phần hero, id trong thư viện media; `null`: chưa có ảnh.
+                                 * @default null
+                                 */
+                                heroMediaId: string | null;
+                                /**
+                                 * @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh.
+                                 * @default
+                                 */
+                                heroImageLabel: string;
+                                /**
+                                 * @description Hiện ô số liệu nổi trên ảnh hero.
+                                 * @default false
+                                 */
+                                showHeroBadge: boolean;
+                                /**
+                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
+                                 * @default {
+                                 *       "v": "",
+                                 *       "l": ""
+                                 *     }
+                                 */
+                                heroBadge: {
+                                    /** @default  */
+                                    v: string;
+                                    /** @default  */
+                                    l: string;
+                                };
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizEyebrow: string;
+                                /**
+                                 * @description Tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề khối doanh nghiệp.
+                                 * @default
+                                 */
+                                bizLead: string;
+                                /**
+                                 * @description Chữ của nút chính khối doanh nghiệp (link do landing quyết định).
+                                 * @default
+                                 */
+                                bizCta: string;
+                                /**
+                                 * @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp.
+                                 * @default true
+                                 */
+                                showBizPhone: boolean;
+                                /**
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                bizPoints: string[];
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processEyebrow: string;
+                                /**
+                                 * @description Tiêu đề phần quy trình (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                processTitle: string;
+                                /**
+                                 * @description Đoạn mô tả dưới tiêu đề phần quy trình.
+                                 * @default
+                                 */
+                                processLead: string;
+                                /**
+                                 * @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định).
+                                 * @default
+                                 */
+                                processCta: string;
+                                /**
+                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                processSteps: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Nhãn nhỏ ở góc bước, ví dụ `~ 5 phút`.
+                                     * @default
+                                     */
+                                    badge: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề khối dịch vụ ở trang chủ.
+                                 * @default
+                                 */
+                                servicesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối dịch vụ.
+                                 * @default
+                                 */
+                                servicesIntro: string;
+                                /**
+                                 * @description Chữ của nút ở khối dịch vụ (link do landing quyết định).
+                                 * @default
+                                 */
+                                servicesCta: string;
+                                /**
+                                 * @description Tiêu đề khối bài đăng mới ở trang chủ.
+                                 * @default
+                                 */
+                                postsTitle: string;
+                                /**
+                                 * @description Chữ của nút xem tất cả bài đăng.
+                                 * @default
+                                 */
+                                postsCta: string;
+                                /**
+                                 * @description Số bài hiển thị ở khối bài đăng mới (1–6).
+                                 * @default 3
+                                 */
+                                postsCount: number;
+                                /**
+                                 * @description Tiêu đề SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamSeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Đội ngũ.
+                                 * @default
+                                 */
+                                teamLead: string;
+                                /**
+                                 * @description Nhãn nhỏ của khối nguyên tắc (trang Đội ngũ).
+                                 * @default
+                                 */
+                                principlesLabel: string;
+                                /**
+                                 * @description Tiêu đề khối nguyên tắc (cho phép xuống dòng).
+                                 * @default
+                                 */
+                                principlesTitle: string;
+                                /**
+                                 * @description Đoạn giới thiệu khối nguyên tắc.
+                                 * @default
+                                 */
+                                principlesIntro: string;
+                                /**
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @default []
+                                 */
+                                principles: {
+                                    /** @enum {string} */
+                                    icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
+                                    title: string;
+                                    /** @default  */
+                                    desc: string;
+                                    /**
+                                     * @description Dòng "bằng chứng" có dấu tích, ví dụ `Phiếu báo giá có chữ ký`.
+                                     * @default
+                                     */
+                                    proof: string;
+                                }[];
+                                /**
+                                 * @description Tiêu đề SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoTitle: string;
+                                /**
+                                 * @description Mô tả SEO trang Hành trình.
+                                 * @default
+                                 */
+                                journeySeoDesc: string;
+                                /**
+                                 * @description Nhãn nhỏ trên tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyEyebrow: string;
+                                /**
+                                 * @description Tiêu đề (h1) trang Hành trình.
+                                 * @default
+                                 */
+                                journeyTitle: string;
+                                /**
+                                 * @description Đoạn dẫn dưới tiêu đề trang Hành trình.
+                                 * @default
+                                 */
+                                journeyLead: string;
+                                /**
+                                 * @description Tiêu đề khối kêu gọi cuối trang Hành trình.
+                                 * @default
+                                 */
+                                journeyCtaTitle: string;
+                                /**
+                                 * @description Chữ của nút trong khối kêu gọi (link do landing quyết định).
+                                 * @default
+                                 */
+                                journeyCta: string;
+                                /** @description Ảnh của `heroMediaId`; `null` khi chưa có ảnh hoặc ảnh không còn trong thư viện. */
+                                heroImage: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    /** @description Ảnh gốc. */
+                                    url: string;
+                                    /** @description Ảnh thu nhỏ 400×400. */
+                                    thumbUrl: string;
+                                    width: number;
+                                    height: number;
+                                    alt: string;
+                                } | null;
                             };
                             services: {
                                 /** @enum {string} */
@@ -10800,6 +17257,82 @@ export interface operations {
                                 v: string;
                                 l: string;
                             }[];
+                            /** @description Ảnh bên phải phần hero (biến thể `portrait`); `null` khi chưa có ảnh hoặc ảnh đã bị xoá. */
+                            heroImage: {
+                                /** @description URL của ảnh theo biến thể được dùng ở chỗ này. */
+                                url: string;
+                                /** @description Chiều rộng của biến thể, theo pixel. */
+                                width: number;
+                                /** @description Chiều cao của biến thể, theo pixel. */
+                                height: number;
+                                /** @description Mô tả ảnh trong thư viện media. */
+                                alt: string;
+                            } | null;
+                            /** @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng khi ảnh không có mô tả. */
+                            heroImageLabel: string;
+                            /** @description Hiện ô số liệu nổi trên ảnh hero. */
+                            showHeroBadge: boolean;
+                            /** @description Ô số liệu nổi trên ảnh hero: `v` là con số, `l` là nhãn (có thể chứa `\n`). */
+                            heroBadge: {
+                                v: string;
+                                l: string;
+                            };
+                            bizEyebrow: string;
+                            bizTitle: string;
+                            bizLead: string;
+                            /** @description Chữ của nút chính khối doanh nghiệp. */
+                            bizCta: string;
+                            /** @description Hiện nút gọi hotline (số là `phone`). */
+                            showBizPhone: boolean;
+                            /** @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. */
+                            bizPoints: string[];
+                            processEyebrow: string;
+                            /** @description Có thể chứa `\n`. */
+                            processTitle: string;
+                            processLead: string;
+                            /** @description Chữ của nút ở phần quy trình. */
+                            processCta: string;
+                            /** @description Các bước theo thứ tự hiển thị; landing tự đánh số. */
+                            processSteps: {
+                                /** @description Tên biểu tượng lucide, một trong danh sách cố định của admin. */
+                                icon: string;
+                                title: string;
+                                desc: string;
+                                /** @description Nhãn nhỏ ở góc bước; rỗng thì không hiện. */
+                                badge: string;
+                            }[];
+                            servicesTitle: string;
+                            servicesIntro: string;
+                            servicesCta: string;
+                            postsTitle: string;
+                            postsCta: string;
+                            /** @description Số bài hiển thị ở khối bài đăng mới. */
+                            postsCount: number;
+                            teamSeoTitle: string;
+                            teamSeoDesc: string;
+                            teamEyebrow: string;
+                            teamTitle: string;
+                            teamLead: string;
+                            principlesLabel: string;
+                            /** @description Có thể chứa `\n`. */
+                            principlesTitle: string;
+                            principlesIntro: string;
+                            /** @description Các nguyên tắc ở trang Đội ngũ, theo thứ tự hiển thị. */
+                            principles: {
+                                /** @description Tên biểu tượng lucide, một trong danh sách cố định của admin. */
+                                icon: string;
+                                title: string;
+                                desc: string;
+                                /** @description Dòng "bằng chứng" có dấu tích; rỗng thì không hiện. */
+                                proof: string;
+                            }[];
+                            journeySeoTitle: string;
+                            journeySeoDesc: string;
+                            journeyEyebrow: string;
+                            journeyTitle: string;
+                            journeyLead: string;
+                            journeyCtaTitle: string;
+                            journeyCta: string;
                         };
                         /** @description Chỉ mục đang hiển thị, theo thứ tự đã lưu. */
                         services: {

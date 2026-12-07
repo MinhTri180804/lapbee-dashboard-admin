@@ -1,4 +1,4 @@
-import type { ItemKind, Settings, SiteTab } from '../model/types';
+import type { ItemKind, SettingsForm, SiteTab } from '../model/types';
 
 export const SITE_TABS: { value: SiteTab; label: string }[] = [
   { value: 'general', label: 'Thông tin chung' },
@@ -16,7 +16,7 @@ export function isSiteTab(value: string | null): value is SiteTab {
   return SITE_TABS.some((t) => t.value === value);
 }
 
-export const SETTINGS_LABEL: Record<keyof Settings, string> = {
+export const SETTINGS_LABEL: Record<keyof SettingsForm, string> = {
   name: 'Tên thương hiệu',
   phone: 'Hotline',
   email: 'Email',
@@ -33,6 +33,74 @@ export const SETTINGS_LABEL: Record<keyof Settings, string> = {
   cta1: 'Nút chính',
   cta2: 'Nút phụ',
   stats: 'Dải số liệu',
+  heroMediaId: 'Ảnh hero',
+  heroImageLabel: 'Nhãn ảnh',
+  showHeroBadge: 'Hiện ô số liệu nổi trên ảnh',
+  heroBadge: 'Ô số liệu nổi',
+  servicesTitle: 'Tiêu đề khối',
+  servicesIntro: 'Đoạn giới thiệu',
+  servicesCta: 'Nút',
+  processEyebrow: 'Nhãn nhỏ',
+  processTitle: 'Tiêu đề',
+  processLead: 'Đoạn giới thiệu',
+  processCta: 'Nút',
+  processSteps: 'Bước',
+  bizEyebrow: 'Nhãn nhỏ',
+  bizTitle: 'Tiêu đề',
+  bizLead: 'Đoạn giới thiệu',
+  bizCta: 'Nút chính',
+  showBizPhone: 'Hiện nút gọi hotline',
+  bizPoints: 'Lợi ích',
+  postsTitle: 'Tiêu đề khối',
+  postsCta: 'Nút xem tất cả',
+  postsCount: 'Số bài hiển thị',
+  teamSeoTitle: 'Tiêu đề SEO',
+  teamSeoDesc: 'Mô tả SEO',
+  teamEyebrow: 'Nhãn nhỏ',
+  teamTitle: 'Tiêu đề trang',
+  teamLead: 'Đoạn dẫn',
+  principlesLabel: 'Nhãn nhỏ',
+  principlesTitle: 'Tiêu đề',
+  principlesIntro: 'Đoạn giới thiệu',
+  principles: 'Nguyên tắc',
+  journeySeoTitle: 'Tiêu đề SEO',
+  journeySeoDesc: 'Mô tả SEO',
+  journeyEyebrow: 'Nhãn nhỏ',
+  journeyTitle: 'Tiêu đề trang',
+  journeyLead: 'Đoạn dẫn',
+  journeyCtaTitle: 'Tiêu đề kêu gọi',
+  journeyCta: 'Nút',
+};
+
+/** Block names, so an error such as "Tiêu đề" says which block it is in. */
+export const SETTINGS_GROUP: Partial<Record<keyof SettingsForm, string>> = {
+  heroMediaId: 'Phần mở đầu',
+  heroImageLabel: 'Phần mở đầu',
+  showHeroBadge: 'Phần mở đầu',
+  heroBadge: 'Phần mở đầu',
+  servicesTitle: 'Khối Dịch vụ',
+  servicesIntro: 'Khối Dịch vụ',
+  servicesCta: 'Khối Dịch vụ',
+  processEyebrow: 'Quy trình',
+  processTitle: 'Quy trình',
+  processLead: 'Quy trình',
+  processCta: 'Quy trình',
+  processSteps: 'Quy trình',
+  bizEyebrow: 'Doanh nghiệp',
+  bizTitle: 'Doanh nghiệp',
+  bizLead: 'Doanh nghiệp',
+  bizCta: 'Doanh nghiệp',
+  showBizPhone: 'Doanh nghiệp',
+  bizPoints: 'Doanh nghiệp',
+  postsTitle: 'Bài đăng mới',
+  postsCta: 'Bài đăng mới',
+  postsCount: 'Bài đăng mới',
+  principlesLabel: 'Nguyên tắc',
+  principlesTitle: 'Nguyên tắc',
+  principlesIntro: 'Nguyên tắc',
+  principles: 'Nguyên tắc',
+  journeyCtaTitle: 'Kêu gọi cuối trang',
+  journeyCta: 'Kêu gọi cuối trang',
 };
 
 export const NO_UPDATE_TITLE = 'Bạn không có quyền sửa website';

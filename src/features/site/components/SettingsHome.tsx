@@ -1,8 +1,13 @@
+import { ImageUp, X } from 'lucide-react';
+import { useState } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
-import { Switch, TextArea, TextField } from '@/shared/ui';
-import { SETTINGS_LABEL } from './labels';
+import { MediaPicker, PORTRAIT_ASPECT, type MediaThumb } from '@/features/media';
+import { Button, Select, Switch, TextArea, TextField } from '@/shared/ui';
+import { NO_UPDATE_TITLE, SETTINGS_LABEL } from './labels';
 import { Field, fieldError, Section } from './Section';
+import { SettingsText } from './SettingsFields';
 import type { SettingsPanelProps } from './SettingsGeneral';
+import { EntryList, PointList } from './SettingsLists';
 import styles from './Settings.module.css';
 
 const HEADLINE = ['h1a', 'h1b', 'h1hl'] as const;
@@ -13,15 +18,56 @@ const STAT_ROWS = [
   { v: 'stats.3.v', l: 'stats.3.l' },
 ] as const;
 
-export function SettingsHome({ form, readOnly, warnings }: SettingsPanelProps) {
+/** Blocks of the home page, in landing order; the ids are the jump targets. */
+const BLOCKS = [
+  { id: 'site-home-hero', label: 'Phần mở đầu' },
+  { id: 'site-home-stats', label: 'Dải số liệu' },
+  { id: 'site-home-services', label: 'Dịch vụ' },
+  { id: 'site-home-process', label: 'Quy trình' },
+  { id: 'site-home-biz', label: 'Doanh nghiệp' },
+  { id: 'site-home-posts', label: 'Bài đăng mới' },
+] as const;
+
+const POSTS_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6].map((n) => ({
+  value: String(n),
+  label: `${String(n)} bài`,
+}));
+
+export type SettingsHomeProps = SettingsPanelProps & {
+  /** The hero image shown for the current `heroMediaId`, or null. */
+  heroImage: { thumbUrl: string } | null;
+  /** Remembers the URLs of a picked hero image. */
+  onHeroMedia: (m: MediaThumb) => void;
+};
+
+export function SettingsHome(props: SettingsHomeProps) {
+  const { form, readOnly, warnings } = props;
   const { register, control, formState } = form;
   const { errors } = formState;
-  const showEyebrow = useWatch({ control, name: 'showEyebrow' });
+  const [showEyebrow, showHeroBadge] = useWatch({
+    control,
+    name: ['showEyebrow', 'showHeroBadge'],
+  });
   const warn = (path: string) => warnings.get(`settings.${path}`);
+  const text = { form, readOnly, warnings };
 
   return (
     <>
-      <Section title="Phần mở đầu" meta="Hero · đầu trang chủ">
+      <nav className={styles.toc} aria-label="Các khối trang chủ">
+        {BLOCKS.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            className={styles.tocLink}
+            onClick={() => {
+              document.getElementById(b.id)?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          >
+            {b.label}
+          </button>
+        ))}
+      </nav>
+      <Section id="site-home-hero" title="Phần mở đầu" meta="Hero · đầu trang chủ">
         <div className={styles.sunken}>
           <Controller
             control={control}
@@ -87,8 +133,42 @@ export function SettingsHome({ form, readOnly, warnings }: SettingsPanelProps) {
             />
           </Field>
         </div>
+        <HeroImageField {...props} />
+        <div className={styles.sunken}>
+          <Controller
+            control={control}
+            name="showHeroBadge"
+            render={({ field }) => (
+              <Switch
+                label={SETTINGS_LABEL.showHeroBadge}
+                checked={field.value}
+                onChange={field.onChange}
+                disabled={readOnly}
+              />
+            )}
+          />
+          <div className={styles.badgeRow}>
+            <TextField
+              label="Ô số liệu · giá trị"
+              placeholder="vd. 14+"
+              readOnly={readOnly}
+              disabled={!showHeroBadge}
+              {...fieldError(errors.heroBadge?.v?.message)}
+              {...register('heroBadge.v')}
+            />
+            <TextArea
+              label="Ô số liệu · nhãn"
+              hint="Xuống dòng được"
+              rows={2}
+              readOnly={readOnly}
+              disabled={!showHeroBadge}
+              {...fieldError(errors.heroBadge?.l?.message)}
+              {...register('heroBadge.l')}
+            />
+          </div>
+        </div>
       </Section>
-      <Section title="Dải số liệu" meta="4 ô · dưới phần mở đầu">
+      <Section id="site-home-stats" title="Dải số liệu" meta="4 ô · dưới phần mở đầu">
         <div className={styles.stats}>
           {STAT_ROWS.map((paths, i) => {
             const n = `0${String(i + 1)}`;
@@ -121,6 +201,163 @@ export function SettingsHome({ form, readOnly, warnings }: SettingsPanelProps) {
           })}
         </div>
       </Section>
+      <Section
+        id="site-home-services"
+        title="Khối Dịch vụ"
+        meta="Tiêu đề · các thẻ sửa ở tab Dịch vụ"
+      >
+        <div className={styles.grid}>
+          <SettingsText {...text} name="servicesTitle" placeholder="vd. Dịch vụ" />
+          <SettingsText {...text} name="servicesCta" placeholder="vd. Nhận báo giá" />
+        </div>
+        <SettingsText {...text} name="servicesIntro" rows={2} />
+      </Section>
+      <Section id="site-home-process" title="Quy trình" meta="Tối đa 6 bước · tự đánh số">
+        <div className={styles.grid}>
+          <SettingsText {...text} name="processEyebrow" placeholder="vd. Quy trình" />
+          <SettingsText {...text} name="processCta" placeholder="vd. Bắt đầu bước 1" />
+        </div>
+        <SettingsText {...text} name="processTitle" rows={2} hint="Xuống dòng được" />
+        <SettingsText {...text} name="processLead" rows={2} />
+        <EntryList
+          form={form}
+          readOnly={readOnly}
+          name="processSteps"
+          noun="Bước"
+          addLabel="Thêm bước"
+          defaultIcon="phone-call"
+          extra={{ key: 'badge', label: 'Nhãn góc', placeholder: 'vd. ~ 5 phút' }}
+        />
+      </Section>
+      <Section id="site-home-biz" title="Doanh nghiệp" meta="Khối dịch vụ cho văn phòng">
+        <div className={styles.grid}>
+          <SettingsText {...text} name="bizEyebrow" placeholder="vd. Doanh nghiệp" />
+          <SettingsText {...text} name="bizCta" placeholder="vd. Liên hệ tư vấn" />
+        </div>
+        <SettingsText {...text} name="bizTitle" />
+        <SettingsText {...text} name="bizLead" rows={2} />
+        <Controller
+          control={control}
+          name="showBizPhone"
+          render={({ field }) => (
+            <Switch
+              label={`${SETTINGS_LABEL.showBizPhone} (số lấy từ Hotline ở Thông tin chung)`}
+              checked={field.value}
+              onChange={field.onChange}
+              disabled={readOnly}
+            />
+          )}
+        />
+        <span className="lb-label">Lợi ích · tối đa 8</span>
+        <PointList form={form} readOnly={readOnly} />
+      </Section>
+      <Section id="site-home-posts" title="Bài đăng mới" meta="Lấy các bài mới nhất">
+        <div className={styles.grid}>
+          <SettingsText {...text} name="postsTitle" placeholder="vd. Bài đăng mới" />
+          <SettingsText {...text} name="postsCta" placeholder="vd. Tất cả bài đăng" />
+        </div>
+        <Controller
+          control={control}
+          name="postsCount"
+          render={({ field, fieldState }) => (
+            <div className={styles.narrow}>
+              <Select
+                label={SETTINGS_LABEL.postsCount}
+                options={POSTS_COUNT_OPTIONS}
+                value={String(field.value)}
+                disabled={readOnly}
+                onChange={(v) => {
+                  field.onChange(Number(v));
+                }}
+              />
+              {fieldState.error?.message ? (
+                <p role="alert" className={styles.error}>
+                  {fieldState.error.message}
+                </p>
+              ) : null}
+            </div>
+          )}
+        />
+      </Section>
     </>
+  );
+}
+
+function HeroImageField({ form, readOnly, warnings, heroImage, onHeroMedia }: SettingsHomeProps) {
+  const { setValue, control, formState } = form;
+  const heroMediaId = useWatch({ control, name: 'heroMediaId' });
+  const [picking, setPicking] = useState(false);
+  const noUpdate = readOnly ? NO_UPDATE_TITLE : undefined;
+  const error = formState.errors.heroMediaId?.message;
+  return (
+    <div className={styles.heroImage}>
+      {heroImage ? (
+        <img className={styles.heroThumb} src={heroImage.thumbUrl} alt="" />
+      ) : (
+        <span className={styles.heroEmpty} aria-hidden="true">
+          <span className="lb-label">{heroMediaId ? 'Ảnh đã bị xoá' : '4 : 5'}</span>
+        </span>
+      )}
+      <div className={styles.heroSide}>
+        <span className="lb-label">Bên phải · ảnh hero</span>
+        <p className={styles.note}>
+          Ảnh dọc tỉ lệ 4:5. Chưa có ảnh thì website hiện khung gạch chéo với nhãn bên dưới.
+        </p>
+        {error ? (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        ) : null}
+        <div className={styles.actions}>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={ImageUp}
+            disabled={readOnly}
+            title={noUpdate}
+            onClick={() => {
+              setPicking(true);
+            }}
+          >
+            {heroMediaId ? 'Đổi ảnh' : 'Chọn ảnh'}
+          </Button>
+          {heroMediaId ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={X}
+              disabled={readOnly}
+              title={noUpdate}
+              onClick={() => {
+                setValue('heroMediaId', null, { shouldDirty: true });
+              }}
+            >
+              Bỏ ảnh
+            </Button>
+          ) : null}
+        </div>
+        <SettingsText
+          form={form}
+          readOnly={readOnly}
+          warnings={warnings}
+          name="heroImageLabel"
+          hint="Hiện trên khung khi chưa có ảnh, và là chữ thay thế của ảnh"
+        />
+      </div>
+      <MediaPicker
+        crop={PORTRAIT_ASPECT}
+        open={picking}
+        title="Chọn ảnh hero"
+        onClose={() => {
+          setPicking(false);
+        }}
+        onPick={(m) => {
+          onHeroMedia(m);
+          setValue('heroMediaId', m.id, { shouldDirty: true });
+          form.clearErrors('heroMediaId');
+          setPicking(false);
+        }}
+      />
+    </div>
   );
 }

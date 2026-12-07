@@ -7,12 +7,14 @@ export type SectionProps = {
   /** Right side of the heading row, e.g. an "add" button. */
   actions?: ReactNode;
   children?: ReactNode;
+  /** Anchor for in-page jumps. */
+  id?: string;
 };
 
 /** A titled block of the site page: ink rule, heading and mono label (prototype layout). */
-export function Section({ title, meta, actions, children }: SectionProps) {
+export function Section({ title, meta, actions, children, id }: SectionProps) {
   return (
-    <section className={styles.section}>
+    <section id={id} className={styles.section}>
       <div className={styles.head}>
         <div className={styles.titleRow}>
           <h3 className={styles.title}>{title}</h3>
