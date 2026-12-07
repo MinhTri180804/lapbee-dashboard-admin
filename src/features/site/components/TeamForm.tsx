@@ -1,7 +1,7 @@
 import { ImageUp, X } from 'lucide-react';
 import { useState } from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
-import { MediaPicker, type MediaThumb } from '@/features/media';
+import { PORTRAIT_ASPECT, MediaPicker, type MediaThumb } from '@/features/media';
 import { Button, CharCount, TextArea, TextField } from '@/shared/ui';
 import type { MediaUrls, TeamForm as TeamValues } from '../model/types';
 import { DisplaySection } from './ItemShell';
@@ -130,6 +130,7 @@ export function TeamForm(props: TeamFormProps) {
         readOnly={readOnly}
       />
       <MediaPicker
+        crop={PORTRAIT_ASPECT}
         open={picking}
         title="Chọn ảnh"
         onClose={() => {

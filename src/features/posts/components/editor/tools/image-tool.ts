@@ -1,7 +1,10 @@
 import type {
+  API,
   BlockAPI,
   BlockTool,
   BlockToolConstructorOptions,
+  PasteConfig,
+  PasteEvent,
   ToolboxConfig,
 } from '@editorjs/editorjs';
 import type { LocalImage } from '../../../model/adapters';
@@ -27,6 +30,11 @@ export type ImageToolConfig = {
   pickFromLibrary: () => Promise<LibraryImage | null>;
   /** Keeps a file from the computer until the post is saved, or the `validateImageFile` message. */
   addLocalImage: (file: File) => LocalImage | string;
+  /**
+   * Opens the image editor on a file from the computer: the edited file, `null` when cancelled, or
+   * an error message.
+   */
+  editImage: (file: File) => Promise<File | string | null>;
   /** `media.upload` and `media.update` (its folders); read when the choices are drawn. */
   canUpload: () => boolean;
   /** `media.read`. */
@@ -56,6 +64,14 @@ export class ImageTool implements BlockTool {
     return { title: 'Image', icon: ICON };
   }
 
+  /**
+   * An image file pasted (or dropped) into the editor becomes a new image block (then `onPaste`).
+   * Every image type is taken so an unsupported one gets the type message instead of nothing.
+   */
+  static get pasteConfig(): PasteConfig {
+    return { files: { mimeTypes: ['image/*'] } };
+  }
+
   static get isReadOnlySupported(): boolean {
     return true;
   }
@@ -70,6 +86,7 @@ export class ImageTool implements BlockTool {
     });
   }
 
+  private readonly api: API;
   private readonly block: BlockAPI;
   private readonly readOnly: boolean;
   private readonly config: ImageToolConfig;
@@ -85,9 +102,11 @@ export class ImageTool implements BlockTool {
   constructor({
     data,
     config,
+    api,
     block,
     readOnly,
   }: BlockToolConstructorOptions<Partial<ImageData>, ImageToolConfig>) {
+    this.api = api;
     this.block = block;
     this.readOnly = readOnly;
     if (!config) throw new Error('ImageTool needs its ImageToolConfig');
@@ -159,7 +178,7 @@ export class ImageTool implements BlockTool {
     input.addEventListener('change', () => {
       const picked = input.files?.[0];
       input.value = '';
-      if (picked) this.useLocal(picked);
+      if (picked) void this.useLocal(picked);
     });
     const actions = [
       deny(
@@ -193,14 +212,42 @@ export class ImageTool implements BlockTool {
     return h('div', { className: 'chooser' }, [...actions, input]);
   }
 
-  private useLocal(picked: File): void {
-    const result = this.config.addLocalImage(picked);
+  /** A pasted image file: through the image editor like "Tải ảnh từ máy". */
+  onPaste(event: PasteEvent): void {
+    if (event.type !== 'file') return;
+    const { file } = (event as CustomEvent<{ file: File }>).detail;
+    if (!this.config.canUpload()) {
+      this.error = NO_UPLOAD;
+      this.draw();
+      return;
+    }
+    void this.useLocal(file, true);
+  }
+
+  /** `pasted`: the block exists only for this file, so a cancelled edit removes it. */
+  private async useLocal(picked: File, pasted = false): Promise<void> {
+    const edited = await this.config.editImage(picked);
+    if (edited === null) {
+      if (pasted) this.removeSelf();
+      return;
+    }
+    const result = typeof edited === 'string' ? edited : this.config.addLocalImage(edited);
     if (typeof result === 'string') {
       this.error = result;
       this.draw();
       return;
     }
     this.set({ mediaId: localMediaId(result.key), url: result.previewUrl });
+  }
+
+  /**
+   * Removes this block. Editor.js answers `undefined` for a block that is already gone (a re-render
+   * or teardown while the editor was open), and `delete(undefined)` would remove the current block.
+   */
+  private removeSelf(): void {
+    if (!this.body?.isConnected) return;
+    const index = this.api.blocks.getBlockIndex(this.block.id) as number | undefined;
+    if (typeof index === 'number') this.api.blocks.delete(index);
   }
 
   private async useLibrary(): Promise<void> {

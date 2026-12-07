@@ -1,4 +1,4 @@
-import type { BlockAPI, BlockToolConstructorOptions } from '@editorjs/editorjs';
+import type { BlockAPI, BlockToolConstructorOptions, PasteEvent } from '@editorjs/editorjs';
 import EditorJS from '@editorjs/editorjs';
 import { fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -22,17 +22,18 @@ function mount<D extends object, C extends object>(
   config: C = {} as C,
   readOnly = false,
 ) {
-  const block = { dispatchChange: vi.fn() };
+  const block = { id: 'blk-1', dispatchChange: vi.fn() };
+  const api = { blocks: { getBlockIndex: vi.fn(() => 3), delete: vi.fn() } };
   const tool = new Tool({
     data: data as D,
     config,
-    api: {} as BlockToolConstructorOptions['api'],
+    api: api as unknown as BlockToolConstructorOptions['api'],
     block: block as unknown as BlockAPI,
     readOnly,
   });
   const el = tool.render();
   document.body.append(el);
-  return { tool, el, block, save: () => tool.save(el), view: within(el) };
+  return { tool, el, block, api, save: () => tool.save(el), view: within(el) };
 }
 
 afterEach(() => {
@@ -43,6 +44,7 @@ describe('editor config', () => {
   const callbacks: ImageCallbacks = {
     pickFromLibrary: () => Promise.resolve(null),
     addLocalImage: () => 'x',
+    editImage: () => Promise.resolve(null),
     canUpload: () => true,
     canPick: () => true,
   };
@@ -205,6 +207,7 @@ describe('image tool', () => {
         const error = validateImageFile(file);
         return error ?? { key: 'k1', file, previewUrl: 'blob:http://localhost/k1' };
       }),
+      editImage: vi.fn((file: File) => Promise.resolve<File | string | null>(file)),
       canUpload: () => true,
       canPick: () => true,
       ...over,
@@ -229,12 +232,122 @@ describe('image tool', () => {
     expect(tool.validate?.(save() as never)).toBe(true);
   });
 
-  it('shows the error of a file that is too large', () => {
+  it('edits a computer image before keeping it', async () => {
+    const edited = new File(['y'], 'a.png', { type: 'image/png' });
+    const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(edited)) });
+    const { view } = mount(ImageTool, {}, cb);
+    const file = new File(['x'], 'a.png', { type: 'image/png' });
+    await userEvent.upload(view.getByLabelText('Tệp ảnh'), file);
+    expect(cb.editImage).toHaveBeenCalledWith(file);
+    expect(cb.addLocalImage).toHaveBeenCalledWith(edited);
+    expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
+  });
+
+  it('keeps nothing when the edit is cancelled', async () => {
+    const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(null)) });
+    const { view, save, tool, api } = mount(ImageTool, {}, cb);
+    await userEvent.upload(
+      view.getByLabelText('Tệp ảnh'),
+      new File(['x'], 'a.png', { type: 'image/png' }),
+    );
+    expect(cb.editImage).toHaveBeenCalled();
+    expect(cb.addLocalImage).not.toHaveBeenCalled();
+    expect(view.queryByRole('img')).toBeNull();
+    expect(view.getByRole('button', { name: 'Tải ảnh từ máy' })).toBeInTheDocument();
+    expect(tool.validate?.(save() as never)).toBe(false);
+    // A block made with the button stays.
+    expect(api.blocks.delete).not.toHaveBeenCalled();
+  });
+
+  describe('paste', () => {
+    const fileEvent = (file: File) => ({ type: 'file', detail: { file } }) as unknown as PasteEvent;
+    const paste = (tool: unknown, file: File) => {
+      (tool as ImageTool).onPaste(fileEvent(file));
+    };
+
+    it('takes every pasted image file, so a wrong type gets its message', () => {
+      expect(ImageTool.pasteConfig).toEqual({ files: { mimeTypes: ['image/*'] } });
+    });
+
+    it('keeps a pasted block with the error the editor gives back', async () => {
+      const cb = callbacks({
+        editImage: vi.fn(() => Promise.resolve('Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.')),
+      });
+      const { view, tool, api } = mount(ImageTool, {}, cb);
+      paste(tool, new File(['x'], 'a.gif', { type: 'image/gif' }));
+      expect(await view.findByRole('alert')).toHaveTextContent(
+        'Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.',
+      );
+      expect(api.blocks.delete).not.toHaveBeenCalled();
+    });
+
+    it('deletes nothing when the pasted block is already gone', async () => {
+      const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(null)) });
+      const { tool, api } = mount(ImageTool, {}, cb);
+      // Editor.js answers undefined for an unknown id, and delete(undefined) removes the current block.
+      api.blocks.getBlockIndex.mockReturnValue(undefined as unknown as number);
+      paste(tool, new File(['x'], 'image.png', { type: 'image/png' }));
+      await waitFor(() => {
+        expect(api.blocks.getBlockIndex).toHaveBeenCalledWith('blk-1');
+      });
+      expect(api.blocks.delete).not.toHaveBeenCalled();
+    });
+
+    it('edits a pasted image and keeps it', async () => {
+      const edited = new File(['y'], 'image.png', { type: 'image/png' });
+      const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(edited)) });
+      const { view, tool } = mount(ImageTool, {}, cb);
+      const file = new File(['x'], 'image.png', { type: 'image/png' });
+      paste(tool, file);
+      await waitFor(() => {
+        expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
+      });
+      expect(cb.editImage).toHaveBeenCalledWith(file);
+      expect(cb.addLocalImage).toHaveBeenCalledWith(edited);
+    });
+
+    it('removes the pasted block when the edit is cancelled', async () => {
+      const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(null)) });
+      const { tool, api } = mount(ImageTool, {}, cb);
+      paste(tool, new File(['x'], 'image.png', { type: 'image/png' }));
+      await waitFor(() => {
+        expect(api.blocks.delete).toHaveBeenCalledWith(3);
+      });
+      expect(api.blocks.getBlockIndex).toHaveBeenCalledWith('blk-1');
+      expect(cb.addLocalImage).not.toHaveBeenCalled();
+    });
+
+    it('refuses a paste without upload permission', () => {
+      const cb = callbacks({ canUpload: () => false });
+      const { view, tool, api } = mount(ImageTool, {}, cb);
+      paste(tool, new File(['x'], 'image.png', { type: 'image/png' }));
+      expect(cb.editImage).not.toHaveBeenCalled();
+      expect(view.getByRole('alert')).toHaveTextContent('Bạn không có quyền tải ảnh lên');
+      expect(api.blocks.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  it('shows the error the editor gives back', async () => {
+    const cb = callbacks({
+      editImage: vi.fn(() => Promise.resolve('Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.')),
+    });
+    const { view } = mount(ImageTool, {}, cb);
+    await userEvent.upload(
+      view.getByLabelText('Tệp ảnh'),
+      new File(['x'], 'a.png', { type: 'image/png' }),
+    );
+    expect(await view.findByRole('alert')).toHaveTextContent(
+      'Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.',
+    );
+    expect(cb.addLocalImage).not.toHaveBeenCalled();
+  });
+
+  it('shows the error of a file that is too large', async () => {
     const { view, save, tool } = mount(ImageTool, {}, callbacks());
     const big = new File(['x'], 'big.png', { type: 'image/png' });
     Object.defineProperty(big, 'size', { value: 11 * 1024 * 1024 });
     fireEvent.change(view.getByLabelText('Tệp ảnh'), { target: { files: [big] } });
-    expect(view.getByRole('alert')).toHaveTextContent('Ảnh vượt quá 10 MB.');
+    expect(await view.findByRole('alert')).toHaveTextContent('Ảnh vượt quá 10 MB.');
     expect(view.queryByRole('img')).toBeNull();
     expect(tool.validate?.(save() as never)).toBe(false);
   });
@@ -388,6 +501,7 @@ describe('tools inside Editor.js', () => {
         callbacks: {
           pickFromLibrary: () => Promise.resolve(null),
           addLocalImage: () => 'x',
+          editImage: () => Promise.resolve(null),
           canUpload: () => true,
           canPick: () => true,
         },

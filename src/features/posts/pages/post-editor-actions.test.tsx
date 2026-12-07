@@ -578,6 +578,8 @@ describe('post editor actions', () => {
     async function pickCover(user: ReturnType<typeof userEvent.setup>, name = 'bia.png') {
       const input = screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' });
       await user.upload(input, new File(['x'], name, { type: 'image/png' }));
+      // The cover goes through the image editor (16:9) first.
+      await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
     }
 
     function mediaIds(doc: unknown): string[] {
@@ -622,7 +624,13 @@ describe('post editor actions', () => {
         '00000000-0000-4000-8000-000000000002',
       ]);
       expect(body.coverMediaId).toBe('00000000-0000-4000-8000-000000000003');
-      expect(revoked.sort()).toEqual(['blob:preview-1', 'blob:preview-2', 'blob:preview-3']);
+      // Two content images, the image editor's own preview (3) and the cover: all revoked.
+      expect(revoked.sort()).toEqual([
+        'blob:preview-1',
+        'blob:preview-2',
+        'blob:preview-3',
+        'blob:preview-4',
+      ]);
       await loaded('Cách vệ sinh');
       clean();
     });

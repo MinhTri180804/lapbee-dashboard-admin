@@ -7,6 +7,7 @@ import EditorJS, { type BlockMutationEvent } from '@editorjs/editorjs';
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import type { EditorDoc } from '../../model/blocks';
 import { createEditorConfig, toEditorDoc, type ImageCallbacks } from './editor-config';
+import { installPasteGuard } from './paste-guard';
 
 export type { ImageCallbacks, LibraryImage } from './editor-config';
 
@@ -26,7 +27,10 @@ export type BlockEditorHandle = {
   focusBlock(blockId: string): void;
 };
 
-export type BlockEditorProps = Pick<ImageCallbacks, 'pickFromLibrary' | 'addLocalImage'> & {
+export type BlockEditorProps = Pick<
+  ImageCallbacks,
+  'pickFromLibrary' | 'addLocalImage' | 'editImage'
+> & {
   /** The image block's "Tải ảnh từ máy" (`media.upload` and `media.update`). */
   canUpload: boolean;
   /** The image block's "Chọn từ thư viện" (`media.read`). */
@@ -89,6 +93,7 @@ export function BlockEditor({
   onSettled,
   pickFromLibrary,
   addLocalImage,
+  editImage,
   canUpload,
   canPick,
   ref,
@@ -103,6 +108,7 @@ export function BlockEditor({
     onSettled,
     pickFromLibrary,
     addLocalImage,
+    editImage,
     canUpload,
     canPick,
   });
@@ -115,6 +121,7 @@ export function BlockEditor({
       onSettled,
       pickFromLibrary,
       addLocalImage,
+      editImage,
       canUpload,
       canPick,
     };
@@ -125,6 +132,8 @@ export function BlockEditor({
     if (!holder) return;
     const mount = document.createElement('div');
     holder.append(mount);
+    // Office apps copy a picture next to text: keep the text (see paste-guard).
+    const removePasteGuard = installPasteGuard(mount);
     let disposed = false;
     let rendering = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -169,6 +178,7 @@ export function BlockEditor({
         callbacks: {
           pickFromLibrary: () => latest.current.pickFromLibrary(),
           addLocalImage: (file) => latest.current.addLocalImage(file),
+          editImage: (file) => latest.current.editImage(file),
           canUpload: () => latest.current.canUpload,
           canPick: () => latest.current.canPick,
         },
@@ -235,6 +245,7 @@ export function BlockEditor({
       disposed = true;
       clearTimeout(timer);
       if (instanceRef.current?.editor === editor) instanceRef.current = null;
+      removePasteGuard();
       mount.remove();
       // Destroyed once ready; also when initialisation failed, to drop what it built.
       const destroy = () => {

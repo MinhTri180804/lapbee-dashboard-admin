@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { isReauthPending, rejectReauth } from '@/shared/api/reauth-coordinator';
 import { sessionStore } from '@/shared/auth/session-store';
+import { installCanvasFakes } from './canvas';
 import { server } from './msw/server';
 
 beforeAll(() => {
@@ -45,3 +46,9 @@ if (typeof window.matchMedia !== 'function') {
     return list as MediaQueryList;
   };
 }
+
+// jsdom has no canvas: fakes for the image editor's export (src/test/canvas.ts).
+installCanvasFakes();
+
+// jsdom never loads images: a cropper that reports its area at once (src/test/fake-cropper.tsx).
+vi.mock('react-easy-crop', () => import('./fake-cropper'));

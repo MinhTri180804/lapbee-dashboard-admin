@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http as mock, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,16 +7,18 @@ import { FOLDER, foldersFixture, mediaItem, mediaListFixture } from '@/test/fixt
 import { problem } from '@/test/msw/problem';
 import { server } from '@/test/msw/server';
 import { renderWithProviders } from '@/test/render';
+import { PORTRAIT_ASPECT, type CropAspect } from '../model/image-edit';
 import { MediaPicker } from './MediaPicker';
 
 const BASE = 'http://localhost/admin/v1';
 const READ = ['media.read'];
 const UPLOAD = ['media.read', 'media.upload'];
 
-function setup(permissions: string[], props: { onPick?: () => void } = {}) {
+function setup(permissions: string[], props: { onPick?: () => void; crop?: CropAspect } = {}) {
   const onPick = vi.fn(props.onPick);
   const onClose = vi.fn();
-  renderWithProviders(<MediaPicker open onClose={onClose} onPick={onPick} />, {
+  const crop = props.crop ? { crop: props.crop } : {};
+  renderWithProviders(<MediaPicker open onClose={onClose} onPick={onPick} {...crop} />, {
     session: { permissions },
   });
   return { onPick, onClose };
@@ -123,6 +125,89 @@ describe('MediaPicker', () => {
     });
     expect(contentType).toContain('multipart/form-data; boundary=');
     expect(fileName).toBe('moi.png');
+  });
+
+  describe('with crop', () => {
+    function serveUpload() {
+      const posts: string[] = [];
+      server.use(
+        mock.get(`${BASE}/media`, () => HttpResponse.json(mediaListFixture)),
+        mock.post(`${BASE}/media`, async ({ request }) => {
+          const f = (await request.formData()).get('file');
+          posts.push(typeof f === 'object' && f !== null ? `${f.name} ${f.type}` : '');
+          return HttpResponse.json(mediaItem(99), { status: 201 });
+        }),
+      );
+      return posts;
+    }
+
+    it('edits on the given frame before uploading', async () => {
+      const posts = serveUpload();
+      const user = userEvent.setup();
+      const { onPick } = setup(UPLOAD, { crop: PORTRAIT_ASPECT });
+      await screen.findByAltText('anh-1.jpg');
+      await user.upload(
+        screen.getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'chan-dung.jpg', { type: 'image/jpeg' }),
+      );
+      const editor = screen.getByRole('dialog', { name: 'Chỉnh ảnh' });
+      expect(within(editor).getByTestId('cropper')).toHaveAttribute('data-aspect', String(4 / 5));
+      expect(posts).toEqual([]);
+      await user.click(within(editor).getByRole('button', { name: 'Dùng ảnh này' }));
+      await waitFor(() => {
+        expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: mediaItem(99).id }));
+      });
+      expect(posts).toEqual(['chan-dung.jpg image/jpeg']);
+    });
+
+    it('sends nothing when the editor is cancelled, and the picker stays open', async () => {
+      const posts = serveUpload();
+      const user = userEvent.setup();
+      const { onPick, onClose } = setup(UPLOAD, { crop: PORTRAIT_ASPECT });
+      await screen.findByAltText('anh-1.jpg');
+      await user.upload(
+        screen.getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'a.jpg', { type: 'image/jpeg' }),
+      );
+      await user.click(screen.getByRole('button', { name: 'Huỷ' }));
+      expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'Chọn ảnh' })).toBeInTheDocument();
+      expect(posts).toEqual([]);
+      expect(onPick).not.toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('Escape in the editor closes only the editor', async () => {
+      serveUpload();
+      const user = userEvent.setup();
+      const { onClose } = setup(UPLOAD, { crop: PORTRAIT_ASPECT });
+      await screen.findByAltText('anh-1.jpg');
+      await user.upload(
+        screen.getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'a.jpg', { type: 'image/jpeg' }),
+      );
+      const editor = screen.getByRole('dialog', { name: 'Chỉnh ảnh' });
+      fireEvent(editor, new Event('cancel', { cancelable: true }));
+      expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+      expect(screen.getByRole('dialog', { name: 'Chọn ảnh' })).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('shows the type error without opening the editor', async () => {
+      const posts = serveUpload();
+      const user = userEvent.setup({ applyAccept: false });
+      setup(UPLOAD, { crop: PORTRAIT_ASPECT });
+      await screen.findByAltText('anh-1.jpg');
+      await user.upload(
+        screen.getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'a.gif', { type: 'image/gif' }),
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.',
+      );
+      expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+      expect(posts).toEqual([]);
+    });
   });
 
   it.each([

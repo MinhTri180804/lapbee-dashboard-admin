@@ -7,7 +7,9 @@ import { useFolders } from '../hooks/use-folders';
 import { useMediaList } from '../hooks/use-media-list';
 import { FolderTree } from './FolderTree';
 import { folderPath } from '../model/folder-tree';
+import { useImageEditor } from '../hooks/use-image-editor';
 import { useUploadMedia } from '../hooks/use-upload-media';
+import type { CropAspect } from '../model/image-edit';
 import { toMediaThumb, uploadErrorText, type MediaThumb } from '../model/adapters';
 import styles from './MediaPicker.module.css';
 
@@ -18,6 +20,8 @@ export type MediaPickerProps = {
   title?: string;
   /** Library-only mode when false: the upload control is not rendered. Default true. */
   allowUpload?: boolean;
+  /** Opens the image editor on this frame before an upload; without it the file goes as it is. */
+  crop?: CropAspect;
 };
 
 const DEBOUNCE_MS = 300;
@@ -30,6 +34,7 @@ export function MediaPicker({
   onPick,
   title = 'Chọn ảnh',
   allowUpload = true,
+  crop,
 }: MediaPickerProps) {
   const canRead = useCan('media.read');
   const canUpload = useCan('media.upload');
@@ -112,9 +117,17 @@ export function MediaPicker({
     onPick(thumb);
   }
 
-  function onFile(file: File | undefined) {
-    if (!file) return;
+  const editor = useImageEditor();
+
+  async function onFile(picked: File | undefined) {
+    if (!picked) return;
     setUploadError(null);
+    const file = crop ? await editor.edit(picked, crop) : picked;
+    if (file === null) return;
+    if (typeof file === 'string') {
+      setUploadError(file);
+      return;
+    }
     upload.mutate(
       { file, folderId: activeFolder },
       {
@@ -188,7 +201,7 @@ export function MediaPicker({
                     accept="image/jpeg,image/png,image/webp,image/avif"
                     disabled={!canUpload || upload.isPending}
                     onChange={(e) => {
-                      onFile(e.target.files?.[0]);
+                      void onFile(e.target.files?.[0]);
                       e.target.value = '';
                     }}
                   />
@@ -234,6 +247,7 @@ export function MediaPicker({
           </div>
         </div>
       )}
+      {editor.dialog}
     </Dialog>
   );
 }

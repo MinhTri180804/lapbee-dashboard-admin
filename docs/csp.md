@@ -41,6 +41,8 @@ Khi backend dùng driver media `local`, URL ảnh là URL tuyệt đối dựng 
 
 Editor.js và các tool chính thức chèn thẻ `<style>` lúc chạy (core khi khởi tạo, mỗi tool khi module của nó được nạp). Quyết định (ADR 0005, `docs/adr/0005-editorjs-style-csp.md`): cho phép từng thẻ bằng hash `'sha256-…'` trong `style-src`, không dùng nonce, và không dùng `'unsafe-inline'` cho thẻ `<style>`. Bốn tool tự viết (`code`, `callout`, `embed`, `image`) không chèn `<style>`: CSS của chúng nằm trong CSS module, đi vào file CSS của bundle.
 
+`react-easy-crop` (hộp "Chỉnh ảnh" trước khi tải ảnh lên) mặc định chèn một thẻ `<style>` lúc chạy. Dashboard tắt việc này bằng `disableAutomaticStylesInjection` và import `react-easy-crop/react-easy-crop.css`, nên CSS của nó đi vào file CSS của bundle và không cần thêm hash. Vị trí và độ phóng của ảnh dùng thuộc tính `style=""` (được `style-src-attr 'unsafe-inline'` cho phép).
+
 `style-src` đầy đủ:
 
 ```

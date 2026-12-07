@@ -1,6 +1,6 @@
 import { ImageUp, Images } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { MediaPicker, validateImageFile } from '@/features/media';
+import { COVER_ASPECT, MediaPicker, useImageEditor, validateImageFile } from '@/features/media';
 import { Button, TextField } from '@/shared/ui';
 import type { CoverValue } from '../model/adapters';
 import styles from './CoverField.module.css';
@@ -56,13 +56,19 @@ export function CoverField({
   }
   const showChoices = value === null || choosing;
 
-  function onFile(file: File | undefined) {
+  const editor = useImageEditor();
+
+  /** The editor crops to 16:9 first; the 10 MB check runs on what it returns. */
+  async function onFile(file: File | undefined) {
     if (!file) return;
-    const problem = validateImageFile(file);
+    setFileError(null);
+    const edited = await editor.edit(file, COVER_ASPECT);
+    if (edited === null) return;
+    const problem = typeof edited === 'string' ? edited : validateImageFile(edited);
     setFileError(problem);
-    if (problem) return;
+    if (problem || typeof edited === 'string') return;
     setChoosing(false);
-    onPickLocal(file);
+    onPickLocal(edited);
   }
 
   const choices = (
@@ -153,7 +159,7 @@ export function CoverField({
         aria-label="Tải ảnh từ máy"
         disabled={locked || !canUpload}
         onChange={(e) => {
-          onFile(e.target.files?.[0]);
+          void onFile(e.target.files?.[0]);
           e.target.value = '';
         }}
       />
@@ -190,6 +196,7 @@ export function CoverField({
           }}
         />
       ) : null}
+      {editor.dialog}
     </div>
   );
 }

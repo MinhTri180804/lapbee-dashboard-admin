@@ -309,7 +309,15 @@ describe('CoverField', () => {
       const input = screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' });
       expect(input).toHaveAttribute('accept', 'image/jpeg,image/png,image/webp,image/avif');
       await user.upload(input, file);
-      expect(onPickLocal).toHaveBeenCalledWith(file);
+      // The editor opens on the 16:9 frame before the image is kept.
+      expect(onPickLocal).not.toHaveBeenCalled();
+      const editor = screen.getByRole('dialog', { name: 'Chỉnh ảnh' });
+      expect(within(editor).getByTestId('cropper')).toHaveAttribute('data-aspect', String(16 / 9));
+      await user.click(within(editor).getByRole('button', { name: 'Dùng ảnh này' }));
+      expect(onPickLocal).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'bia.png', type: 'image/png' }),
+      );
+      expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
       expect(screen.getByText('Chưa tải lên')).toBeInTheDocument();
       expect(screen.getByRole('img', { name: 'Ảnh bìa' })).toHaveAttribute('src', 'blob:preview-1');
       expect(requests).toEqual([]);
@@ -345,6 +353,68 @@ describe('CoverField', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('keeps nothing when the editor is cancelled', async () => {
+    const onPickLocal = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={onPickLocal} />);
+    await user.upload(
+      screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' }),
+      new File(['x'], 'bia.jpg', { type: 'image/jpeg' }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Huỷ' }));
+    expect(onPickLocal).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Chưa tải lên')).not.toBeInTheDocument();
+  });
+
+  it('lets a file over 10 MB through once the editor has shrunk it', async () => {
+    const onPickLocal = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={onPickLocal} />);
+    const big = new File([new Uint8Array(11 * 1024 * 1024)], 'to.jpg', { type: 'image/jpeg' });
+    await user.upload(screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' }), big);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Vừa · 1280' }));
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    const kept = onPickLocal.mock.calls[0]?.[0] as File;
+    expect(kept.size).toBeLessThan(10 * 1024 * 1024);
+  });
+
+  it('refuses a file over 10 MB kept as it is', async () => {
+    const onPickLocal = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={onPickLocal} />);
+    const big = new File([new Uint8Array(11 * 1024 * 1024)], 'to.jpg', { type: 'image/jpeg' });
+    await user.upload(screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' }), big);
+    // The fake image is 1600 × 900: the 16:9 frame at Giữ gốc keeps the original file.
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    expect(onPickLocal).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Ảnh vượt quá 10 MB.');
+  });
+
+  it('still refuses an edited file over 10 MB', async () => {
+    const onPickLocal = vi.fn();
+    const user = userEvent.setup();
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation((cb, type) => {
+        cb(new Blob([new Uint8Array(11 * 1024 * 1024)], { type: type ?? 'image/png' }));
+      });
+    try {
+      renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={onPickLocal} />);
+      await user.upload(
+        screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' }),
+        new File(['x'], 'bia.png', { type: 'image/png' }),
+      );
+      await user.click(screen.getByRole('radio', { name: 'Vừa · 1280' }));
+      await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+      expect(onPickLocal).not.toHaveBeenCalled();
+      expect(screen.getByRole('alert')).toHaveTextContent('Ảnh vượt quá 10 MB.');
+    } finally {
+      toBlob.mockRestore();
+    }
+  });
+
   it('shows the validation error for a wrong file type', async () => {
     const onPickLocal = vi.fn();
     const user = userEvent.setup({ applyAccept: false });
@@ -355,6 +425,7 @@ describe('CoverField', () => {
     );
     expect(onPickLocal).not.toHaveBeenCalled();
     expect(screen.getByRole('alert')).toHaveTextContent('Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.');
+    expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
   });
 
   it('Đổi ảnh shows both choices again and Bỏ ảnh clears the cover', async () => {
