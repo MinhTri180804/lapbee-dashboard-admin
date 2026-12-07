@@ -202,6 +202,31 @@ describe('SitePage · settings 1.6', () => {
     expect(screen.getByLabelText('Nút')).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it('edits the services block heading on the services tab, above the cards', async () => {
+    mockSite();
+    const bodies = capturePatch();
+    const user = userEvent.setup();
+    renderPage('/site?tab=services');
+    const title = await screen.findByLabelText('Tiêu đề khối');
+    expect(title).toHaveValue('Dịch vụ');
+    expect(screen.getByText('Sửa laptop')).toBeInTheDocument();
+    await user.clear(title);
+    await user.type(title, 'Chúng tôi sửa gì');
+    await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
+    await waitFor(() => {
+      expect(bodies).toHaveLength(1);
+    });
+    expect(bodies[0]).toEqual({ version: 7, servicesTitle: 'Chúng tôi sửa gì' });
+  });
+
+  it('no longer shows the services heading on the home tab', async () => {
+    mockSite();
+    renderPage();
+    await screen.findByLabelText('Tiêu đề · dòng 1');
+    expect(document.querySelector('[name="servicesTitle"]')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Khối Dịch vụ' })).not.toBeInTheDocument();
+  });
+
   it('shows SEO warnings of the team page under their field', async () => {
     mockSite({
       ...cleanSite,

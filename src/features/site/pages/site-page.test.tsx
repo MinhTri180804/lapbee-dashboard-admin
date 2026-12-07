@@ -672,7 +672,8 @@ describe('SitePage', () => {
     expect(router.state.location.search).toBe('?tab=services');
     expect(router.state.historyAction).toBe('REPLACE');
     expect(screen.getByRole('heading', { name: 'Dịch vụ' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Lưu nháp' })).not.toBeInTheDocument();
+    // The services block heading is a setting, so the tab can save a draft.
+    expect(screen.getByRole('button', { name: 'Lưu nháp' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Xem trước · Trang chủ' })).not.toBeInTheDocument();
   });
 

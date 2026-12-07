@@ -10,7 +10,7 @@ export type TimelineDto = SiteDraft['timeline'][number];
 export type ItemKind = 'services' | 'team' | 'timeline';
 export type SiteTab = 'general' | 'home' | 'services' | 'team' | 'journey';
 /** Tabs that hold settings fields (and the "Lưu nháp" button). */
-export type SettingsTab = 'general' | 'home' | 'team' | 'journey';
+export type SettingsTab = 'general' | 'home' | 'services' | 'team' | 'journey';
 
 export type ProcessStep = Settings['processSteps'][number];
 export type Principle = Settings['principles'][number];

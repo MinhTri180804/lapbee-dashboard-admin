@@ -112,9 +112,9 @@ export const SETTINGS_TAB: Record<keyof SettingsForm, SettingsTab> = {
   heroImageLabel: 'home',
   showHeroBadge: 'home',
   heroBadge: 'home',
-  servicesTitle: 'home',
-  servicesIntro: 'home',
-  servicesCta: 'home',
+  servicesTitle: 'services',
+  servicesIntro: 'services',
+  servicesCta: 'services',
   processEyebrow: 'home',
   processTitle: 'home',
   processLead: 'home',
@@ -147,7 +147,13 @@ export const SETTINGS_TAB: Record<keyof SettingsForm, SettingsTab> = {
   journeyCta: 'journey',
 };
 
-export const SETTINGS_TABS: readonly SettingsTab[] = ['general', 'home', 'team', 'journey'];
+export const SETTINGS_TABS: readonly SettingsTab[] = [
+  'general',
+  'home',
+  'services',
+  'team',
+  'journey',
+];
 
 export function isSettingsTab(tab: SiteTab): tab is SettingsTab {
   return (SETTINGS_TABS as readonly string[]).includes(tab);

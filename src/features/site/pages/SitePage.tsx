@@ -14,6 +14,7 @@ import { ServicesList } from '../components/ServicesList';
 import { SettingsGeneral } from '../components/SettingsGeneral';
 import { SettingsHome } from '../components/SettingsHome';
 import { SettingsJourney } from '../components/SettingsJourney';
+import { SettingsServices } from '../components/SettingsServices';
 import { SettingsTeam } from '../components/SettingsTeam';
 import { SiteHeader } from '../components/SiteHeader';
 import { TeamGrid } from '../components/TeamGrid';
@@ -281,7 +282,12 @@ function SiteEditor({ site }: { site: SiteView }) {
           {tab === 'home' ? (
             <SettingsHome {...panel} heroImage={heroImage} onHeroMedia={onHeroMedia} />
           ) : null}
-          {tab === 'services' ? <ServicesList /> : null}
+          {tab === 'services' ? (
+            <>
+              <SettingsServices {...panel} />
+              <ServicesList />
+            </>
+          ) : null}
           {tab === 'team' ? (
             <>
               <SettingsTeam {...panel} />

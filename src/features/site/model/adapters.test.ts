@@ -148,7 +148,8 @@ describe('settings form 1.6', () => {
     expect(SETTINGS_TAB.journeyCta).toBe('journey');
     expect(SETTINGS_TAB.processSteps).toBe('home');
     expect(isSettingsTab('team')).toBe(true);
-    expect(isSettingsTab('services')).toBe(false);
+    expect(SETTINGS_TAB.servicesTitle).toBe('services');
+    expect(isSettingsTab('services')).toBe(true);
     expect(locateError('settings.principles.0.title', dto.draft)).toEqual({
       tab: 'team',
       field: 'principles.0.title',

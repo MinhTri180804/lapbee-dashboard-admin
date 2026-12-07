@@ -22,7 +22,6 @@ const STAT_ROWS = [
 const BLOCKS = [
   { id: 'site-home-hero', label: 'Phần mở đầu' },
   { id: 'site-home-stats', label: 'Dải số liệu' },
-  { id: 'site-home-services', label: 'Dịch vụ' },
   { id: 'site-home-process', label: 'Quy trình' },
   { id: 'site-home-biz', label: 'Doanh nghiệp' },
   { id: 'site-home-posts', label: 'Bài đăng mới' },
@@ -200,17 +199,6 @@ export function SettingsHome(props: SettingsHomeProps) {
             );
           })}
         </div>
-      </Section>
-      <Section
-        id="site-home-services"
-        title="Khối Dịch vụ"
-        meta="Tiêu đề · các thẻ sửa ở tab Dịch vụ"
-      >
-        <div className={styles.grid}>
-          <SettingsText {...text} name="servicesTitle" placeholder="vd. Dịch vụ" />
-          <SettingsText {...text} name="servicesCta" placeholder="vd. Nhận báo giá" />
-        </div>
-        <SettingsText {...text} name="servicesIntro" rows={2} />
       </Section>
       <Section id="site-home-process" title="Quy trình" meta="Tối đa 6 bước · tự đánh số">
         <div className={styles.grid}>
