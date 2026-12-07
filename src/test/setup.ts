@@ -49,3 +49,6 @@ if (typeof window.matchMedia !== 'function') {
 
 // jsdom has no canvas: fakes for the image editor's export (src/test/canvas.ts).
 installCanvasFakes();
+
+// jsdom never loads images: a cropper that reports its area at once (src/test/fake-cropper.tsx).
+vi.mock('react-easy-crop', () => import('./fake-cropper'));

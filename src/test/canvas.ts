@@ -25,4 +25,15 @@ export function installCanvasFakes(): void {
     const out = type === 'image/avif' || type === undefined ? 'image/png' : type;
     cb(new Blob(['x'], { type: out }));
   };
+  // jsdom has no blob urls; a test that counts them sets its own.
+  if (typeof URL.createObjectURL !== 'function') URL.createObjectURL = () => 'blob:fake';
+  if (typeof URL.revokeObjectURL !== 'function') URL.revokeObjectURL = () => undefined;
+}
+
+/** The largest `aspect` area centred in the fake image, as react-easy-crop reports at zoom 1. */
+export function fakeCropArea(aspect: number) {
+  const { width: w, height: h } = FAKE_IMAGE;
+  const width = Math.min(w, Math.round(h * aspect));
+  const height = Math.min(h, Math.round(width / aspect));
+  return { x: Math.round((w - width) / 2), y: Math.round((h - height) / 2), width, height };
 }

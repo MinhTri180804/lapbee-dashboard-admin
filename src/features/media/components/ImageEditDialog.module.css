@@ -1,0 +1,71 @@
+.stage {
+  position: relative;
+  height: min(60vh, 480px);
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--fs-14);
+}
+.zoom input {
+  flex: 1;
+}
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.group legend {
+  float: left;
+  min-width: 72px;
+  margin-right: var(--space-2);
+  padding: 0;
+  font-size: var(--fs-14);
+}
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-1);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-14);
+  cursor: pointer;
+}
+.option:has(input:checked) {
+  border-color: var(--fg-1);
+  font-weight: 600;
+}
+.option:has(input:disabled) {
+  color: var(--fg-2);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+.option:has(input:focus-visible) {
+  box-shadow: var(--shadow-focus);
+}
+.result {
+  margin: 0;
+  font-size: var(--fs-14);
+  color: var(--fg-2);
+}
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--fs-14);
+}

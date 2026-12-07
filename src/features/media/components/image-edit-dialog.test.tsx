@@ -1,0 +1,164 @@
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { useImageEditor } from '../hooks/use-image-editor';
+import { COVER_ASPECT, FREE_ASPECT, PORTRAIT_ASPECT, type CropAspect } from '../model/image-edit';
+import { ImageEditDialog } from './ImageEditDialog';
+
+const jpg = () => new File(['x'], 'anh.jpg', { type: 'image/jpeg' });
+
+function renderDialog(aspect: CropAspect, file = jpg()) {
+  const onDone = vi.fn();
+  const onCancel = vi.fn();
+  render(<ImageEditDialog file={file} aspect={aspect} onDone={onDone} onCancel={onCancel} />);
+  return { onDone, onCancel, file };
+}
+
+describe('ImageEditDialog', () => {
+  it('locks the aspect: no aspect choices, the cropper gets 16:9', () => {
+    renderDialog(COVER_ASPECT);
+    expect(screen.getByRole('dialog', { name: 'Chỉnh ảnh' })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Tự do' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('cropper')).toHaveAttribute('data-aspect', String(16 / 9));
+  });
+
+  it('offers the free choices with Tự do checked, and switches the frame', async () => {
+    const user = userEvent.setup();
+    renderDialog(FREE_ASPECT);
+    for (const n of ['Tự do', '16:9', '4:3', '1:1', '4:5']) {
+      expect(screen.getByRole('radio', { name: n })).toBeInTheDocument();
+    }
+    expect(screen.getByRole('radio', { name: 'Tự do' })).toBeChecked();
+    // Free keeps the image's own ratio (the fake image is 1600 × 900).
+    expect(screen.getByTestId('cropper')).toHaveAttribute('data-aspect', String(1600 / 900));
+    await user.click(screen.getByRole('radio', { name: '1:1' }));
+    expect(screen.getByTestId('cropper')).toHaveAttribute('data-aspect', '1');
+    expect(screen.getByText('Kết quả: 900 × 900 px')).toBeInTheDocument();
+  });
+
+  it('disables sizes above the crop and shows the result size', async () => {
+    const user = userEvent.setup();
+    renderDialog(COVER_ASPECT);
+    expect(screen.getByRole('radio', { name: 'Lớn · 1920' })).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Vừa · 1280' })).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Giữ gốc' })).toBeChecked();
+    expect(screen.getByText('Kết quả: 1600 × 900 px')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Nhỏ · 800' }));
+    expect(screen.getByText('Kết quả: 800 × 450 px')).toBeInTheDocument();
+  });
+
+  it('has a labelled zoom slider', () => {
+    renderDialog(PORTRAIT_ASPECT);
+    const zoom = screen.getByRole('slider', { name: 'Thu phóng' });
+    expect(zoom).toHaveAttribute('min', '1');
+    expect(zoom).toHaveAttribute('max', '3');
+  });
+
+  it('returns a new file of the same type on Dùng ảnh này', async () => {
+    const user = userEvent.setup();
+    const { onDone, file } = renderDialog(PORTRAIT_ASPECT);
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    const out = onDone.mock.calls[0]?.[0] as File;
+    expect(out).not.toBe(file);
+    expect(out).toMatchObject({ name: 'anh.jpg', type: 'image/jpeg' });
+  });
+
+  it('returns the original file when nothing changed', async () => {
+    const user = userEvent.setup();
+    const { onDone, file } = renderDialog(FREE_ASPECT);
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    expect(onDone).toHaveBeenCalledWith(file);
+  });
+
+  it('shows an error and stays open when the export fails', async () => {
+    const user = userEvent.setup();
+    vi.mocked(createImageBitmap).mockRejectedValueOnce(new Error('bad'));
+    const { onDone } = renderDialog(COVER_ASPECT);
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Không xử lý được ảnh này.');
+    expect(onDone).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: 'Chỉnh ảnh' })).toBeInTheDocument();
+  });
+
+  it('Huỷ calls onCancel, never onDone', async () => {
+    const user = userEvent.setup();
+    const { onDone, onCancel } = renderDialog(COVER_ASPECT);
+    await user.click(screen.getByRole('button', { name: 'Huỷ' }));
+    expect(onCancel).toHaveBeenCalled();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+function Harness({ onResult }: { onResult: (r: File | string | null) => void }) {
+  const editor = useImageEditor();
+  const [n, setN] = useState(0);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setN(n + 1);
+          void editor.edit(jpg(), FREE_ASPECT).then(onResult);
+        }}
+      >
+        jpg
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          void editor
+            .edit(new File(['x'], 'a.gif', { type: 'image/gif' }), FREE_ASPECT)
+            .then(onResult);
+        }}
+      >
+        gif
+      </button>
+      {editor.dialog}
+    </>
+  );
+}
+
+describe('useImageEditor', () => {
+  it('rejects an unsupported type without opening the dialog', async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn();
+    render(<Harness onResult={onResult} />);
+    await user.click(screen.getByRole('button', { name: 'gif' }));
+    expect(onResult).toHaveBeenCalledWith('Chỉ nhận ảnh JPEG, PNG, WebP hoặc AVIF.');
+    expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+  });
+
+  it('resolves null on cancel and closes the dialog', async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn();
+    render(<Harness onResult={onResult} />);
+    await user.click(screen.getByRole('button', { name: 'jpg' }));
+    await user.click(screen.getByRole('button', { name: 'Huỷ' }));
+    expect(onResult).toHaveBeenCalledWith(null);
+    expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+  });
+
+  it('resolves the chosen file on done', async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn();
+    render(<Harness onResult={onResult} />);
+    await user.click(screen.getByRole('button', { name: 'jpg' }));
+    await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+    expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ name: 'anh.jpg' }));
+    expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+  });
+
+  it('a second edit while one is open resolves the first with null', async () => {
+    const user = userEvent.setup();
+    const onResult = vi.fn();
+    render(<Harness onResult={onResult} />);
+    await user.click(screen.getByRole('button', { name: 'jpg' }));
+    await act(async () => {
+      screen.getByRole('button', { name: 'jpg', hidden: true }).click();
+      await Promise.resolve();
+    });
+    expect(onResult).toHaveBeenNthCalledWith(1, null);
+    expect(screen.getByRole('dialog', { name: 'Chỉnh ảnh' })).toBeInTheDocument();
+  });
+});
