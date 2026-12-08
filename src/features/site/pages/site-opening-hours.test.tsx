@@ -39,13 +39,15 @@ function renderPage(route = '/site?tab=general') {
 }
 
 const day = (name: string) => within(screen.getByRole('group', { name }));
+/** The first render of the page is slow on a busy machine. */
+const loaded = () => screen.findByRole('heading', { name: 'Giờ hoạt động' }, { timeout: 5000 });
 const save = () => screen.getByRole('button', { name: 'Lưu nháp' });
 
 describe('SitePage · opening hours (1.9.0)', () => {
   it('shows the common hours, the 7 days and what the website shows', async () => {
     mockSite();
     renderPage();
-    await screen.findByRole('heading', { name: 'Giờ hoạt động' });
+    await loaded();
     expect(screen.getByLabelText('Khung giờ chung: mở cửa')).toHaveValue('08:00');
     expect(screen.getByLabelText('Khung giờ chung: đóng cửa')).toHaveValue('20:00');
     expect(screen.getByLabelText('Lý do nghỉ chung')).toHaveValue('Nghỉ cuối tuần');
@@ -80,15 +82,14 @@ describe('SitePage · opening hours (1.9.0)', () => {
     const bodies = capturePatch();
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('heading', { name: 'Giờ hoạt động' });
+    await loaded();
 
     await user.click(day('Chủ nhật').getByRole('switch', { name: 'Nghỉ' }));
     await user.selectOptions(day('Chủ nhật').getByLabelText('Chủ nhật: khung giờ'), 'custom');
     // Custom hours start from the common hours.
     expect(day('Chủ nhật').getByLabelText('Chủ nhật: mở cửa')).toHaveValue('08:00');
-    const sunClose = day('Chủ nhật').getByLabelText('Chủ nhật: đóng cửa');
-    await user.clear(sunClose);
-    await user.type(sunClose, '1130');
+    await user.click(day('Chủ nhật').getByLabelText('Chủ nhật: đóng cửa'));
+    await user.keyboard('1130');
     await user.selectOptions(day('Thứ 7').getByLabelText('Thứ 7: khung giờ'), 'default');
     await user.click(save());
 
@@ -115,7 +116,7 @@ describe('SitePage · opening hours (1.9.0)', () => {
     const bodies = capturePatch();
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('heading', { name: 'Giờ hoạt động' });
+    await loaded();
 
     await user.click(day('Thứ 7').getByRole('switch', { name: 'Mở' }));
     expect(day('Thứ 7').queryByLabelText('Thứ 7: khung giờ')).not.toBeInTheDocument();
@@ -138,63 +139,78 @@ describe('SitePage · opening hours (1.9.0)', () => {
     mockSite();
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('heading', { name: 'Giờ hoạt động' });
+    await loaded();
     expect(screen.queryByText('Giờ đóng cửa phải sau giờ mở cửa.')).not.toBeInTheDocument();
     const close = screen.getByLabelText('Khung giờ chung: đóng cửa');
-    await user.clear(close);
-    await user.type(close, '7');
+    await user.click(close);
+    await user.keyboard('7');
     await user.tab();
+    // A half-typed time is completed with zeros.
     expect(close).toHaveValue('07:00');
     expect(screen.getByText('Giờ đóng cửa phải sau giờ mở cửa.')).toBeInTheDocument();
     expect(close).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('Khung giờ chung: mở cửa')).not.toHaveAttribute('aria-invalid');
   });
 
-  it('tidies a typed time on leaving the field and steps it with the arrow keys', async () => {
+  it('types a time like an OTP code and moves on to the closing time', async () => {
     mockSite();
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('heading', { name: 'Giờ hoạt động' });
+    await loaded();
     const open = screen.getByLabelText('Khung giờ chung: mở cửa');
+    const close = screen.getByLabelText('Khung giờ chung: đóng cửa');
 
-    await user.clear(open);
-    await user.type(open, '7h30');
+    // A full field starts over; `8` is a one-digit hour; the colon is fixed.
+    await user.click(open);
+    await user.keyboard('8:30');
+    expect(open).toHaveValue('08:30');
+    expect(close).toHaveFocus();
+
+    // Impossible digits are refused: hour 24, minutes 7x, a last digit other than 0 or 5.
+    await user.keyboard('24');
+    expect(close).toHaveValue('2');
+    await user.keyboard('3735');
+    expect(close).toHaveValue('23:35');
+
+    // Backspace removes the last digit; leaving completes with zeros.
+    await user.keyboard('{Backspace}');
+    expect(close).toHaveValue('23:3');
     await user.tab();
-    expect(open).toHaveValue('07:30');
+    expect(close).toHaveValue('23:30');
+  });
+
+  it('steps with the arrow keys and reads a pasted time', async () => {
+    mockSite();
+    const user = userEvent.setup();
+    renderPage();
+    await loaded();
+    const open = screen.getByLabelText('Khung giờ chung: mở cửa');
 
     await user.click(open);
     await user.keyboard('{ArrowUp}{ArrowUp}');
-    expect(open).toHaveValue('07:40');
+    expect(open).toHaveValue('08:10');
     await user.keyboard('{ArrowDown}');
-    expect(open).toHaveValue('07:35');
+    expect(open).toHaveValue('08:05');
+    await user.paste('7h30');
+    expect(open).toHaveValue('07:30');
   });
 
-  it('flags a time off the 5-minute grid or not a time', async () => {
-    mockSite();
-    const user = userEvent.setup();
+  it('flags a stored time off the 5-minute grid', async () => {
+    mockSite(
+      withSettings({
+        openingHours: {
+          ...openingHoursFixture,
+          days: openingHoursFixture.days.map((d) =>
+            d.day === 'sat' ? { ...d, hours: { open: '08:03', close: '12:00' } } : d,
+          ),
+        },
+      }),
+    );
     renderPage();
-    await screen.findByRole('heading', { name: 'Giờ hoạt động' });
-    const open = day('Thứ 7').getByLabelText('Thứ 7: mở cửa');
-
-    await user.clear(open);
-    await user.type(open, '8:03');
-    await user.tab();
+    const open = await screen.findByLabelText('Thứ 7: mở cửa');
     expect(open).toHaveValue('08:03');
-    expect(day('Thứ 7').getByText('Giờ có dạng HH:MM, phút chia hết cho 5.')).toBeInTheDocument();
     expect(open).toHaveAttribute('aria-invalid', 'true');
-
-    // Unreadable input is kept as typed so it can be fixed.
-    await user.clear(open);
-    await user.type(open, 'abc');
-    await user.tab();
-    expect(open).toHaveValue('abc');
     expect(day('Thứ 7').getByText('Giờ có dạng HH:MM, phút chia hết cho 5.')).toBeInTheDocument();
-
-    await user.clear(open);
-    await user.type(open, '0900');
-    await user.tab();
-    expect(open).toHaveValue('09:00');
-    expect(day('Thứ 7').queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('starts an unconfigured site from defaults and sends them only once edited', async () => {
@@ -202,7 +218,7 @@ describe('SitePage · opening hours (1.9.0)', () => {
     const bodies = capturePatch();
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('heading', { name: 'Giờ hoạt động' });
+    await loaded();
 
     expect(screen.getByText(/Chưa cấu hình giờ hoạt động/)).toBeInTheDocument();
     expect(

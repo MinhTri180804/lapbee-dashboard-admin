@@ -32,13 +32,6 @@
   gap: var(--space-2);
   color: var(--fg-3);
 }
-.time {
-  width: 88px;
-}
-.time input {
-  font-family: var(--font-mono);
-  text-align: center;
-}
 .mode {
   width: 170px;
 }

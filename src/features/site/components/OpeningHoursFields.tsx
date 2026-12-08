@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Controller, useWatch, type Control, type UseFormReturn } from 'react-hook-form';
 import { Button, CharCount, ConfirmDialog, Select, Switch, TextField } from '@/shared/ui';
 import { cx } from '@/shared/ui/cx';
@@ -6,14 +6,13 @@ import {
   DAY_LABEL,
   isTimeValue,
   openingHoursToForm,
-  parseTime,
   rangeError,
-  stepTime,
   TIME_FORMAT_ERROR,
   type TimeRange,
 } from '../model/opening-hours';
 import type { SettingsForm } from '../model/types';
 import { SETTINGS_LABEL } from './labels';
+import { TimeInput } from './TimeInput';
 import { Field, fieldError, Section } from './Section';
 import styles from './OpeningHours.module.css';
 
@@ -28,55 +27,41 @@ type TimeName =
   | `openingHours.days.${number}.hours.open`
   | `openingHours.days.${number}.hours.close`;
 
-/**
- * A typed `HH:MM` time. Leaving the field tidies what was typed (`830` → `08:30`); ↑ and ↓
- * move it by 5 minutes. What cannot be read stays as typed, and the range reports it.
- */
-function TimeInput({
+/** A `TimeInput` bound to a form path. */
+function TimeField({
   control,
   name,
   label,
   invalid,
   readOnly,
+  onFilled,
+  inputRef,
 }: {
   control: Control<SettingsForm>;
   name: TimeName;
   label: string;
   invalid: boolean;
   readOnly: boolean;
+  onFilled?: () => void;
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   return (
     <Controller
       control={control}
       name={name}
       render={({ field }) => (
-        <TextField
+        <TimeInput
           label={label}
-          className={cx(styles.time, styles.hideLabel)}
-          ref={field.ref}
-          name={field.name}
+          ref={(node) => {
+            field.ref(node);
+            if (inputRef) inputRef.current = node;
+          }}
           value={field.value}
-          placeholder="HH:MM"
-          inputMode="numeric"
-          autoComplete="off"
-          maxLength={5}
-          readOnly={readOnly}
+          onChange={field.onChange}
+          onBlur={field.onBlur}
           invalid={invalid}
-          onChange={(e) => {
-            field.onChange(e.target.value);
-          }}
-          onBlur={() => {
-            const time = parseTime(field.value);
-            if (time !== null && time !== field.value) field.onChange(time);
-            field.onBlur();
-          }}
-          onKeyDown={(e) => {
-            if (readOnly || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-            const next = stepTime(field.value, e.key === 'ArrowUp' ? 1 : -1);
-            if (next === null) return;
-            e.preventDefault();
-            field.onChange(next);
-          }}
+          readOnly={readOnly}
+          {...(onFilled ? { onFilled } : {})}
         />
       )}
     />
@@ -99,6 +84,7 @@ function RangeFields({
   errors: { open?: { message?: string }; close?: { message?: string } } | undefined;
   readOnly: boolean;
 }) {
+  const closeRef = useRef<HTMLInputElement | null>(null);
   const local = rangeError(range);
   const message = errors?.open?.message ?? errors?.close?.message ?? local;
   const badOpen = Boolean(errors?.open?.message) || !isTimeValue(range.open);
@@ -109,20 +95,24 @@ function RangeFields({
   return (
     <div className={styles.rangeCol}>
       <div className={styles.range}>
-        <TimeInput
+        <TimeField
           control={control}
           name={`${base}.open`}
           label={`${label}: mở cửa`}
           invalid={badOpen}
           readOnly={readOnly}
+          onFilled={() => {
+            closeRef.current?.focus();
+          }}
         />
         <span aria-hidden="true">–</span>
-        <TimeInput
+        <TimeField
           control={control}
           name={`${base}.close`}
           label={`${label}: đóng cửa`}
           invalid={badClose}
           readOnly={readOnly}
+          inputRef={closeRef}
         />
       </div>
       {message ? (

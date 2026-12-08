@@ -5,7 +5,10 @@ import {
   openingHoursFromForm,
   openingHoursPartLabel,
   openingHoursToForm,
+  completeDigits,
   isTimeValue,
+  timeDigits,
+  typeDigits,
   parseTime,
   rangeError,
   stepTime,
@@ -31,6 +34,31 @@ describe('opening hours model', () => {
     for (const raw of ['', 'abc', '24:00', '8:60', '12345', '8:30:00']) {
       expect(parseTime(raw), raw).toBeNull();
     }
+  });
+
+  it('fills the 4 slots OTP style, dropping digits that cannot fit', () => {
+    expect(typeDigits('', '0830')).toEqual({ digits: '0830', rejected: false });
+    // A first hour digit above 2 is a single-digit hour.
+    expect(typeDigits('', '8')).toEqual({ digits: '08', rejected: false });
+    expect(typeDigits('', '830')).toEqual({ digits: '0830', rejected: false });
+    expect(typeDigits('', '2')).toEqual({ digits: '2', rejected: false });
+    expect(typeDigits('2', '4')).toEqual({ digits: '2', rejected: true });
+    expect(typeDigits('2', '3')).toEqual({ digits: '23', rejected: false });
+    expect(typeDigits('08', '7')).toEqual({ digits: '08', rejected: true });
+    expect(typeDigits('083', '2')).toEqual({ digits: '083', rejected: true });
+    expect(typeDigits('083', '5')).toEqual({ digits: '0835', rejected: false });
+    expect(typeDigits('0835', '1')).toEqual({ digits: '0835', rejected: true });
+    expect(typeDigits('', '1x2')).toEqual({ digits: '12', rejected: false });
+  });
+
+  it('completes a partly typed time and reads the digits of one', () => {
+    expect(completeDigits('')).toBeNull();
+    expect(completeDigits('1')).toBe('01:00');
+    expect(completeDigits('08')).toBe('08:00');
+    expect(completeDigits('083')).toBe('08:30');
+    expect(completeDigits('0835')).toBe('08:35');
+    expect(timeDigits('08:30')).toBe('0830');
+    expect(timeDigits('abc')).toBe('');
   });
 
   it('accepts HH:MM with minutes on the 5-minute grid only', () => {
