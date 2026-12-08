@@ -39,6 +39,21 @@ describe('Tabs', () => {
     expect(onChange).toHaveBeenLastCalledWith('a');
   });
 
+  it('names a marked tab for screen readers, in the pill variant too', () => {
+    render(
+      <Tabs
+        label="Mục"
+        idPrefix="t"
+        variant="pill"
+        items={[...items.slice(0, 2), { value: 'c', label: 'Ba', marked: true }]}
+        value="a"
+        onChange={() => {}}
+      />,
+    );
+    expect(screen.getByRole('tab', { name: 'Ba (có lỗi)' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Một' })).toHaveAttribute('aria-selected', 'true');
+  });
+
   it('pairs each tab with its panel', () => {
     render(
       <>

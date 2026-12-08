@@ -10,6 +10,11 @@ import type {
   Settings,
   SettingsForm,
   SettingsPatch,
+  HomeBlock,
+  JourneyBlock,
+  SiteBlock,
+  SitePlace,
+  TeamBlock,
   SiteDraft,
   SiteDto,
   SiteTab,
@@ -60,9 +65,20 @@ function changedFields<T extends object>(form: T, initial: T): Partial<T> {
 const STATS_CELLS = 4;
 
 export function settingsToForm(settings: Settings): SettingsForm {
+  const { bizPoints, ...withImage } = settings;
+  // `heroImage` is response-only: it never goes back in a PATCH.
+  const rest: Partial<typeof withImage> = { ...withImage };
+  delete rest.heroImage;
   const stats = settings.stats.slice(0, STATS_CELLS).map((s) => ({ v: s.v, l: s.l }));
   while (stats.length < STATS_CELLS) stats.push({ v: '', l: '' });
-  return { ...settings, stats };
+  return {
+    ...(rest as Omit<typeof withImage, 'heroImage'>),
+    stats,
+    heroBadge: { v: settings.heroBadge.v, l: settings.heroBadge.l },
+    bizPoints: bizPoints.map((text) => ({ text })),
+    processSteps: settings.processSteps.map((s) => ({ ...s })),
+    principles: settings.principles.map((p) => ({ ...p })),
+  };
 }
 
 export function settingsPatch(
@@ -70,12 +86,16 @@ export function settingsPatch(
   initial: SettingsForm,
   version: number,
 ): SettingsPatch | null {
-  const changed = changedFields(form, initial);
-  if (Object.keys(changed).length === 0) return null;
-  return { version, ...changed };
+  const { bizPoints, ...changed } = changedFields(form, initial);
+  if (Object.keys(changed).length === 0 && bizPoints === undefined) return null;
+  return {
+    version,
+    ...changed,
+    ...(bizPoints ? { bizPoints: bizPoints.map((p) => p.text) } : {}),
+  };
 }
 
-export const SETTINGS_TAB: Record<keyof Settings, 'general' | 'home'> = {
+export const SETTINGS_TAB: Record<keyof SettingsForm, SiteTab> = {
   name: 'general',
   phone: 'general',
   email: 'general',
@@ -92,7 +112,141 @@ export const SETTINGS_TAB: Record<keyof Settings, 'general' | 'home'> = {
   cta1: 'home',
   cta2: 'home',
   stats: 'home',
+  heroMediaId: 'home',
+  heroImageLabel: 'home',
+  showHeroBadge: 'home',
+  heroBadge: 'home',
+  servicesTitle: 'home',
+  servicesIntro: 'home',
+  servicesCta: 'home',
+  processEyebrow: 'home',
+  processTitle: 'home',
+  processLead: 'home',
+  processCta: 'home',
+  processSteps: 'home',
+  bizEyebrow: 'home',
+  bizTitle: 'home',
+  bizLead: 'home',
+  bizCta: 'home',
+  showBizPhone: 'home',
+  bizPoints: 'home',
+  postsTitle: 'home',
+  postsCta: 'home',
+  postsCount: 'home',
+  teamSeoTitle: 'team',
+  teamSeoDesc: 'team',
+  teamEyebrow: 'team',
+  teamTitle: 'team',
+  teamLead: 'team',
+  principlesLabel: 'team',
+  principlesTitle: 'team',
+  principlesIntro: 'team',
+  principles: 'team',
+  journeySeoTitle: 'journey',
+  journeySeoDesc: 'journey',
+  journeyEyebrow: 'journey',
+  journeyTitle: 'journey',
+  journeyLead: 'journey',
+  journeyCtaTitle: 'journey',
+  journeyCta: 'journey',
 };
+
+/** Sub-tabs of each tab in landing order, SEO last; the general tab has none. */
+export const SITE_BLOCKS: Record<SiteTab, readonly SiteBlock[]> = {
+  general: [],
+  home: ['hero', 'stats', 'services', 'process', 'biz', 'posts'] satisfies HomeBlock[],
+  team: ['intro', 'members', 'principles', 'seo'] satisfies TeamBlock[],
+  journey: ['intro', 'milestones', 'cta', 'seo'] satisfies JourneyBlock[],
+};
+
+/** The sub-tab of `tab` named `value`, else its first one (undefined for a tab without any). */
+export function blockFor(tab: SiteTab, value: string | null): SiteBlock | undefined {
+  const blocks = SITE_BLOCKS[tab];
+  return blocks.find((b) => b === value) ?? blocks[0];
+}
+
+/** The sub-tab of each setting outside the general tab. */
+export const BLOCK_OF: Partial<Record<keyof SettingsForm, SiteBlock>> = {
+  showEyebrow: 'hero',
+  eyebrow: 'hero',
+  h1a: 'hero',
+  h1b: 'hero',
+  h1hl: 'hero',
+  lead: 'hero',
+  cta1: 'hero',
+  cta2: 'hero',
+  heroMediaId: 'hero',
+  heroImageLabel: 'hero',
+  showHeroBadge: 'hero',
+  heroBadge: 'hero',
+  stats: 'stats',
+  servicesTitle: 'services',
+  servicesIntro: 'services',
+  servicesCta: 'services',
+  processEyebrow: 'process',
+  processTitle: 'process',
+  processLead: 'process',
+  processCta: 'process',
+  processSteps: 'process',
+  bizEyebrow: 'biz',
+  bizTitle: 'biz',
+  bizLead: 'biz',
+  bizCta: 'biz',
+  showBizPhone: 'biz',
+  bizPoints: 'biz',
+  postsTitle: 'posts',
+  postsCta: 'posts',
+  postsCount: 'posts',
+  teamEyebrow: 'intro',
+  teamTitle: 'intro',
+  teamLead: 'intro',
+  principlesLabel: 'principles',
+  principlesTitle: 'principles',
+  principlesIntro: 'principles',
+  principles: 'principles',
+  teamSeoTitle: 'seo',
+  teamSeoDesc: 'seo',
+  journeyEyebrow: 'intro',
+  journeyTitle: 'intro',
+  journeyLead: 'intro',
+  journeyCtaTitle: 'cta',
+  journeyCta: 'cta',
+  journeySeoTitle: 'seo',
+  journeySeoDesc: 'seo',
+};
+
+/** Where a settings field (or a path under it, `processSteps.2.title`) is edited. */
+export function settingsLocation(path: string): SitePlace | null {
+  const [key] = path.split('.');
+  if (key === undefined || !isSettingsKey(key)) return null;
+  const block = BLOCK_OF[key];
+  return block ? { tab: SETTINGS_TAB[key], block } : { tab: SETTINGS_TAB[key] };
+}
+
+/** Leaf fields of the list entries, by list. */
+const LIST_FIELDS: Partial<Record<keyof SettingsForm, readonly string[]>> = {
+  stats: ['v', 'l'],
+  processSteps: ['icon', 'title', 'desc', 'badge'],
+  principles: ['icon', 'title', 'desc', 'proof'],
+};
+
+/**
+ * The form path for a `PATCH /site/settings` error path, or null when the form has no such
+ * field: `bizPoints.1` → `bizPoints.1.text`, `heroBadge.l` and `processSteps.2.title` as is.
+ */
+export function settingsFormPath(path: string): string | null {
+  const [key, index, field, ...extra] = path.split('.');
+  if (key === undefined || !isSettingsKey(key) || extra.length > 0) return null;
+  if (index === undefined) return key;
+  if (key === 'heroBadge') return (index === 'v' || index === 'l') && !field ? path : null;
+  if (!/^\d+$/.test(index)) return null;
+  if (key === 'bizPoints') return field === undefined ? `${path}.text` : null;
+  const fields = LIST_FIELDS[key];
+  if (!fields) return null;
+  // A list entry itself (`processSteps.2`) has no control: report it on its title.
+  if (field === undefined) return fields.includes('title') ? `${path}.title` : null;
+  return fields.includes(field) ? path : null;
+}
 
 export function serviceToForm(s: ServiceDto): ServiceForm {
   return {
@@ -189,17 +343,28 @@ export function itemPatchBody(
   return { version, ...changedFields(form, initial) };
 }
 
-const ITEM_TAB: Record<ItemKind, SiteTab> = {
-  services: 'services',
-  team: 'team',
-  timeline: 'journey',
+/** The sub-tab holding each item list. */
+const ITEM_PLACE: Record<ItemKind, SitePlace> = {
+  services: { tab: 'home', block: 'services' },
+  team: { tab: 'team', block: 'members' },
+  timeline: { tab: 'journey', block: 'milestones' },
 };
+
+/** `/site?tab=home&block=services`, or `/site?tab=general`. */
+export function siteHref(place: SitePlace): string {
+  return place.block ? `/site?tab=${place.tab}&block=${place.block}` : `/site?tab=${place.tab}`;
+}
+
+/** The site page tab (and sub-tab) holding an item list. */
+export function itemPlace(kind: ItemKind): SitePlace {
+  return ITEM_PLACE[kind];
+}
 
 export function isItemKind(s: string): s is ItemKind {
   return s === 'services' || s === 'team' || s === 'timeline';
 }
 
-function isSettingsKey(s: string): s is keyof Settings {
+function isSettingsKey(s: string): s is keyof SettingsForm {
   return Object.hasOwn(SETTINGS_TAB, s);
 }
 
@@ -208,14 +373,14 @@ export function locateError(path: string, draft: SiteDraft): ErrorLocation | nul
   const [head, ...rest] = path.split('.');
   if (head === undefined || rest.length === 0) return null;
   if (head === 'settings') {
-    const [key] = rest;
-    if (key === undefined || !isSettingsKey(key)) return null;
-    return { tab: SETTINGS_TAB[key], field: rest.join('.') };
+    const field = rest.join('.');
+    const loc = settingsLocation(field);
+    return loc ? { ...loc, field } : null;
   }
   if (!isItemKind(head)) return null;
   const [index, ...fieldParts] = rest;
   if (index === undefined || !/^\d+$/.test(index) || fieldParts.length === 0) return null;
   const item = draft[head][Number(index)];
   if (!item) return null;
-  return { tab: ITEM_TAB[head], kind: head, itemId: item.id, field: fieldParts.join('.') };
+  return { ...ITEM_PLACE[head], kind: head, itemId: item.id, field: fieldParts.join('.') };
 }

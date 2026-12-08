@@ -76,6 +76,8 @@ export function folderErrorMessage(code: string | undefined): string | null {
 
 /** Where an image is used; an unknown `kind` falls back to its `source` at the call site. */
 export const USAGE_KIND_LABEL: Record<string, string> = {
+  // Shown with the backend label: "Website · Trang chủ · ảnh hero".
+  site_settings: 'Website',
   team_member: 'Đội ngũ',
   timeline_entry: 'Hành trình',
   site_publication: 'Bản xuất bản website',

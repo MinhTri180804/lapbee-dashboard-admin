@@ -7,8 +7,22 @@ import styles from './HeroPreview.module.css';
 
 export type HeroValues = Pick<
   SettingsForm,
-  'showEyebrow' | 'eyebrow' | 'h1a' | 'h1b' | 'h1hl' | 'lead' | 'cta1' | 'cta2' | 'stats'
->;
+  | 'showEyebrow'
+  | 'eyebrow'
+  | 'h1a'
+  | 'h1b'
+  | 'h1hl'
+  | 'lead'
+  | 'cta1'
+  | 'cta2'
+  | 'stats'
+  | 'heroImageLabel'
+  | 'showHeroBadge'
+  | 'heroBadge'
+> & {
+  /** The chosen hero image, or null for the hatched placeholder. */
+  image: { url: string } | null;
+};
 
 /** `https://lapbee.vn/` → `lapbee.vn`; empty when unset. */
 function landingDomain(): { href: string; label: string } | null {
@@ -54,6 +68,21 @@ export function HeroPreview({ values }: { values: HeroValues }) {
               <ArrowRight size={14} aria-hidden="true" />
             </span>
             <span className={cx(styles.cta, styles.ctaSecondary)}>{values.cta2}</span>
+          </div>
+          <div className={styles.media}>
+            {values.image ? (
+              <img className={styles.image} src={values.image.url} alt={values.heroImageLabel} />
+            ) : (
+              <div className={styles.placeholder}>
+                <span className="lb-label">{values.heroImageLabel || 'Ảnh hero'}</span>
+              </div>
+            )}
+            {values.showHeroBadge ? (
+              <div className={styles.badge} data-testid="hero-badge">
+                <span className={styles.badgeValue}>{values.heroBadge.v}</span>
+                <span className={styles.badgeLabel}>{values.heroBadge.l}</span>
+              </div>
+            ) : null}
           </div>
           <dl className={styles.stats}>
             {values.stats.map((s, i) => (

@@ -3,16 +3,24 @@ import { siteFixture } from '@/test/fixtures/site';
 import {
   itemCreateBody,
   itemPatchBody,
+  BLOCK_OF,
+  blockFor,
+  itemPlace,
   locateError,
   newItemForm,
   serviceToForm,
   settingsPatch,
   settingsToForm,
   SETTINGS_TAB,
+  SITE_BLOCKS,
+  settingsFormPath,
+  siteHref,
   teamToForm,
   timelineToForm,
   toSiteView,
 } from './adapters';
+import { SECTION_ICONS } from './section-icons';
+import type { SiteTab } from './types';
 import { SERVICE_ICONS, type ServiceIcon } from './service-icons';
 import { siteKeys } from './keys';
 import type { SiteDto } from './types';
@@ -88,6 +96,120 @@ describe('settings form', () => {
     const patch = settingsPatch({ ...initial, stats }, initial, 7);
     expect(patch).toEqual({ version: 7, stats });
     expect(patch?.stats).toHaveLength(4);
+  });
+});
+
+describe('settings form 1.6', () => {
+  it('drops heroImage and wraps bizPoints', () => {
+    const form = settingsToForm(dto.draft.settings);
+    expect(form).not.toHaveProperty('heroImage');
+    expect(form.heroMediaId).toBe('5b1f0c2e-7a4d-4e6b-8c3a-1d2e3f4a5b6c');
+    expect(form.bizPoints).toEqual([
+      { text: 'Hợp đồng bảo trì theo quý' },
+      { text: 'Xuất hoá đơn VAT' },
+    ]);
+    expect(form.processSteps).toEqual(dto.draft.settings.processSteps);
+    expect(form.processSteps[0]).not.toBe(dto.draft.settings.processSteps[0]);
+  });
+
+  it('sends bizPoints back as strings, the whole array', () => {
+    const initial = settingsToForm(dto.draft.settings);
+    const bizPoints = [{ text: 'Xuất hoá đơn VAT' }, { text: 'Ưu tiên trong ngày' }];
+    expect(settingsPatch({ ...initial, bizPoints }, initial, 7)).toEqual({
+      version: 7,
+      bizPoints: ['Xuất hoá đơn VAT', 'Ưu tiên trong ngày'],
+    });
+  });
+
+  it('sends the whole steps array, reordered, and a cleared hero image', () => {
+    const initial = settingsToForm(dto.draft.settings);
+    const processSteps = [...initial.processSteps].reverse();
+    expect(settingsPatch({ ...initial, processSteps, heroMediaId: null }, initial, 7)).toEqual({
+      version: 7,
+      processSteps,
+      heroMediaId: null,
+    });
+  });
+
+  it('maps server error paths onto form paths', () => {
+    expect(settingsFormPath('heroMediaId')).toBe('heroMediaId');
+    expect(settingsFormPath('bizPoints')).toBe('bizPoints');
+    expect(settingsFormPath('bizPoints.1')).toBe('bizPoints.1.text');
+    expect(settingsFormPath('processSteps.2.title')).toBe('processSteps.2.title');
+    expect(settingsFormPath('processSteps.2')).toBe('processSteps.2.title');
+    expect(settingsFormPath('principles.0.proof')).toBe('principles.0.proof');
+    expect(settingsFormPath('stats.0.v')).toBe('stats.0.v');
+    expect(settingsFormPath('heroBadge.l')).toBe('heroBadge.l');
+    expect(settingsFormPath('heroBadge.x')).toBeNull();
+    expect(settingsFormPath('processSteps.x.title')).toBeNull();
+    expect(settingsFormPath('processSteps.0.nope')).toBeNull();
+    expect(settingsFormPath('heroImage')).toBeNull();
+    expect(settingsFormPath('nope')).toBeNull();
+  });
+
+  it('routes team and journey settings to their tabs', () => {
+    expect(SETTINGS_TAB.principles).toBe('team');
+    expect(SETTINGS_TAB.teamSeoTitle).toBe('team');
+    expect(SETTINGS_TAB.journeyCta).toBe('journey');
+    expect(SETTINGS_TAB.processSteps).toBe('home');
+    expect(SETTINGS_TAB.servicesTitle).toBe('home');
+    expect(BLOCK_OF.servicesTitle).toBe('services');
+    expect(locateError('settings.principles.0.title', dto.draft)).toEqual({
+      tab: 'team',
+      block: 'principles',
+      field: 'principles.0.title',
+    });
+    expect(locateError('settings.heroMediaId', dto.draft)).toEqual({
+      tab: 'home',
+      block: 'hero',
+      field: 'heroMediaId',
+    });
+    expect(blockFor('home', 'process')).toBe('process');
+    expect(blockFor('home', 'services')).toBe('services');
+    expect(blockFor('home', 'members')).toBe('hero');
+    expect(blockFor('home', null)).toBe('hero');
+    expect(blockFor('team', 'principles')).toBe('principles');
+    expect(blockFor('team', 'process')).toBe('intro');
+    expect(blockFor('journey', 'milestones')).toBe('milestones');
+    expect(blockFor('general', 'hero')).toBeUndefined();
+    expect(locateError('settings.teamSeoTitle', dto.draft)).toEqual({
+      tab: 'team',
+      block: 'seo',
+      field: 'teamSeoTitle',
+    });
+    expect(locateError('settings.journeyCta', dto.draft)).toEqual({
+      tab: 'journey',
+      block: 'cta',
+      field: 'journeyCta',
+    });
+    // Every setting outside the general tab belongs to a sub-tab of its own tab.
+    for (const [key, tab] of Object.entries(SETTINGS_TAB) as [
+      keyof typeof SETTINGS_TAB,
+      SiteTab,
+    ][]) {
+      const block = BLOCK_OF[key];
+      if (tab === 'general') expect(block).toBeUndefined();
+      else expect(SITE_BLOCKS[tab]).toContain(block);
+    }
+  });
+
+  it('lists the 14 section icons of the contract', () => {
+    expect(SECTION_ICONS.map((i) => i.name)).toEqual([
+      'phone-call',
+      'phone',
+      'message-square-text',
+      'scan-search',
+      'search',
+      'receipt-text',
+      'wrench',
+      'cpu',
+      'laptop',
+      'shield-check',
+      'check',
+      'clock',
+      'refresh-cw',
+      'map-pin',
+    ]);
   });
 });
 
@@ -254,30 +376,54 @@ describe('itemPatchBody', () => {
   });
 });
 
+describe('itemPlace and siteHref', () => {
+  it('links each item list to its tab, services to the home sub-tab', () => {
+    expect(siteHref(itemPlace('services'))).toBe('/site?tab=home&block=services');
+    expect(siteHref(itemPlace('team'))).toBe('/site?tab=team&block=members');
+    expect(siteHref(itemPlace('timeline'))).toBe('/site?tab=journey&block=milestones');
+  });
+});
+
 describe('locateError', () => {
   const draft = dto.draft;
 
   it('maps settings paths to tabs', () => {
     expect(locateError('settings.seoTitle', draft)).toEqual({ tab: 'general', field: 'seoTitle' });
-    expect(locateError('settings.h1a', draft)).toEqual({ tab: 'home', field: 'h1a' });
-    expect(locateError('settings.stats.0.v', draft)).toEqual({ tab: 'home', field: 'stats.0.v' });
+    expect(locateError('settings.h1a', draft)).toEqual({
+      tab: 'home',
+      block: 'hero',
+      field: 'h1a',
+    });
+    expect(locateError('settings.stats.0.v', draft)).toEqual({
+      tab: 'home',
+      block: 'stats',
+      field: 'stats.0.v',
+    });
+    expect(locateError('settings.bizPoints.1', draft)).toEqual({
+      tab: 'home',
+      block: 'biz',
+      field: 'bizPoints.1',
+    });
   });
 
   it('maps item paths to the item', () => {
     expect(locateError('services.1.title', draft)).toEqual({
-      tab: 'services',
+      tab: 'home',
+      block: 'services',
       kind: 'services',
       itemId: draft.services[1]!.id,
       field: 'title',
     });
     expect(locateError('team.0.name', draft)).toEqual({
       tab: 'team',
+      block: 'members',
       kind: 'team',
       itemId: draft.team[0]!.id,
       field: 'name',
     });
     expect(locateError('timeline.0.quote.text', draft)).toEqual({
       tab: 'journey',
+      block: 'milestones',
       kind: 'timeline',
       itemId: draft.timeline[0]!.id,
       field: 'quote.text',

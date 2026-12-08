@@ -57,6 +57,7 @@ describe('constants', () => {
   it('labels usage kinds', () => {
     expect(USAGE_KIND_LABEL.team_member).toBe('Đội ngũ');
     expect(USAGE_KIND_LABEL.post_image).toBe('Ảnh trong bài viết');
+    expect(USAGE_KIND_LABEL.site_settings).toBe('Website');
   });
 
   it('builds query keys', () => {

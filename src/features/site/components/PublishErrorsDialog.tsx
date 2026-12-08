@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
 import type { FieldError } from '@/shared/api/errors';
 import { Dialog } from '@/shared/ui';
-import { locateError } from '../model/adapters';
-import type { ErrorLocation, Settings, SiteDraft } from '../model/types';
-import { SETTINGS_LABEL, TAB_LABEL } from './labels';
+import { locateError, siteHref } from '../model/adapters';
+import type { ErrorLocation, SettingsForm, SiteDraft } from '../model/types';
+import { ITEM_META, SETTINGS_GROUP, SETTINGS_LABEL, TAB_LABEL } from './labels';
 import styles from './PublishErrorsDialog.module.css';
 
 export type PublishErrorsDialogProps = {
@@ -13,12 +13,17 @@ export type PublishErrorsDialogProps = {
   onClose: () => void;
 };
 
+/** "Ảnh hero", "Quy trình · Bước 03", "Dải số liệu · 01". */
 function settingsFieldLabel(field: string): string {
   const [key, index] = field.split('.');
-  const label = SETTINGS_LABEL[key as keyof Settings];
-  return index !== undefined && /^\d+$/.test(index)
-    ? `${label} · 0${String(Number(index) + 1)}`
-    : label;
+  const name = key as keyof SettingsForm;
+  const label = SETTINGS_LABEL[name];
+  const numbered =
+    index !== undefined && /^\d+$/.test(index)
+      ? `${label} ${String(Number(index) + 1).padStart(2, '0')}`
+      : label;
+  const group = SETTINGS_GROUP[name];
+  return group && group !== label ? `${group} · ${numbered}` : numbered;
 }
 
 function itemName(loc: ErrorLocation, draft: SiteDraft): string {
@@ -37,13 +42,13 @@ function toRow(e: FieldError, i: number, draft: SiteDraft): Row {
   const key = `${e.path}-${String(i)}`;
   if (!loc) return { key, text: e.message, to: null };
   if (loc.kind && loc.itemId) {
-    const where = [TAB_LABEL[loc.tab], itemName(loc, draft)].filter(Boolean).join(' · ');
+    const where = [ITEM_META[loc.kind].section, itemName(loc, draft)].filter(Boolean).join(' · ');
     return { key, text: `${where}: ${e.message}`, to: `/site/${loc.kind}/${loc.itemId}` };
   }
   return {
     key,
     text: `${TAB_LABEL[loc.tab]} · ${settingsFieldLabel(loc.field)}: ${e.message}`,
-    to: `/site?tab=${loc.tab}`,
+    to: siteHref(loc),
   };
 }
 

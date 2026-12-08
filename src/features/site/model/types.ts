@@ -8,9 +8,20 @@ export type TeamDto = SiteDraft['team'][number];
 export type TimelineDto = SiteDraft['timeline'][number];
 
 export type ItemKind = 'services' | 'team' | 'timeline';
-export type SiteTab = 'general' | 'home' | 'services' | 'team' | 'journey';
+/** Every tab holds settings fields, so every tab offers "Lưu nháp". */
+export type SiteTab = 'general' | 'home' | 'team' | 'journey';
 
-export type SettingsForm = Settings;
+export type ProcessStep = Settings['processSteps'][number];
+export type Principle = Settings['principles'][number];
+export type SectionIcon = ProcessStep['icon'];
+
+/**
+ * The settings form. `heroImage` is response-only; `bizPoints` are wrapped in objects so
+ * `useFieldArray` can key them.
+ */
+export type SettingsForm = Omit<Settings, 'heroImage' | 'bizPoints'> & {
+  bizPoints: { text: string }[];
+};
 
 /** `position` is only set when editing an existing item. */
 export type ServiceForm = Pick<ServiceDto, 'icon' | 'title' | 'desc' | 'time' | 'visible'> & {
@@ -57,8 +68,21 @@ export type SiteView = {
   warnings: Map<string, string>;
 };
 
+/** Sub-tabs of the home tab, one per block of the landing home page. */
+export type HomeBlock = 'hero' | 'stats' | 'services' | 'process' | 'biz' | 'posts';
+/** Sub-tabs of the team tab. */
+export type TeamBlock = 'intro' | 'members' | 'principles' | 'seo';
+/** Sub-tabs of the journey tab. */
+export type JourneyBlock = 'intro' | 'milestones' | 'cta' | 'seo';
+export type SiteBlock = HomeBlock | TeamBlock | JourneyBlock;
+
+/** A tab of the site page and, for a tab split into sub-tabs, one of them. */
+export type SitePlace = { tab: SiteTab; block?: SiteBlock | undefined };
+
 export type ErrorLocation = {
   tab: SiteTab;
+  /** The sub-tab, for a setting of a tab split into sub-tabs. */
+  block?: SiteBlock | undefined;
   itemId?: string;
   kind?: ItemKind;
   field: string;

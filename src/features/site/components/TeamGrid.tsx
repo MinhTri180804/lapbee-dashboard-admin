@@ -19,7 +19,7 @@ export function TeamGrid() {
 
   return (
     <Section
-      title="Đội ngũ"
+      title="Thành viên"
       meta={`${String(team.length)} thành viên`}
       actions={
         <Button

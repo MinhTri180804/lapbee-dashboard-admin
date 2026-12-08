@@ -4,7 +4,12 @@ import { cx } from './cx';
 import styles from './Tabs.module.css';
 
 export type TabsProps = {
-  items: { value: string; label: string }[];
+  /** `marked` adds a dot, e.g. for a tab holding errors; `markLabel` names it for screen readers. */
+  items: { value: string; label: string; marked?: boolean }[];
+  /** `pill` is for tabs nested under a `line` tab row. Default `line`. */
+  variant?: 'line' | 'pill';
+  /** Accessible text of a mark. Default "có lỗi". */
+  markLabel?: string;
   value: string;
   onChange: (value: string) => void;
   label: string;
@@ -21,7 +26,16 @@ export function tabPanelProps(idPrefix: string, value: string) {
   };
 }
 
-export function Tabs({ items, value, onChange, label, idPrefix, className }: TabsProps) {
+export function Tabs({
+  items,
+  value,
+  onChange,
+  label,
+  idPrefix,
+  className,
+  variant = 'line',
+  markLabel = 'có lỗi',
+}: TabsProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const move = (index: number) => {
@@ -48,7 +62,11 @@ export function Tabs({ items, value, onChange, label, idPrefix, className }: Tab
   };
 
   return (
-    <div role="tablist" aria-label={label} className={cx(styles.list, className)}>
+    <div
+      role="tablist"
+      aria-label={label}
+      className={cx(variant === 'pill' ? styles.pillList : styles.list, className)}
+    >
       {items.map((item, i) => {
         const selected = item.value === value;
         return (
@@ -63,7 +81,11 @@ export function Tabs({ items, value, onChange, label, idPrefix, className }: Tab
             role="tab"
             aria-selected={selected}
             tabIndex={selected ? 0 : -1}
-            className={cx(styles.tab, selected && styles.selected)}
+            className={
+              variant === 'pill'
+                ? cx(styles.pill, selected && styles.pillSelected)
+                : cx(styles.tab, selected && styles.selected)
+            }
             onClick={() => {
               onChange(item.value);
             }}
@@ -72,6 +94,13 @@ export function Tabs({ items, value, onChange, label, idPrefix, className }: Tab
             }}
           >
             {item.label}
+            {item.marked ? (
+              <>
+                {' '}
+                <span className={styles.srOnly}>({markLabel})</span>
+                <span className={styles.mark} aria-hidden="true" />
+              </>
+            ) : null}
           </button>
         );
       })}
