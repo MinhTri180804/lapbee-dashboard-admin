@@ -210,7 +210,7 @@ export function SettingsHome(props: SettingsHomeProps) {
         </Block>
       ) : null}
       {block === 'process' ? (
-        <Block hint="Tối đa 6 bước · tự đánh số">
+        <Block hint="Các bước tự đánh số theo thứ tự">
           <div className={styles.grid}>
             <SettingsText {...text} name="processEyebrow" placeholder="vd. Quy trình" />
             <SettingsText {...text} name="processCta" placeholder="vd. Bắt đầu bước 1" />

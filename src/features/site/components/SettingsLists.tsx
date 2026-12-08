@@ -15,7 +15,7 @@ type ListProps = {
 /** "01", "02"… */
 const ordinal = (i: number) => String(i + 1).padStart(2, '0');
 
-/** Error set on a whole list, e.g. "Tối đa 8 mục." at `bizPoints`. */
+/** Error set on a whole list, at `bizPoints` itself rather than at one of its rows. */
 function listError(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null) return undefined;
   const e = error as { message?: unknown; root?: { message?: unknown } };
@@ -67,37 +67,26 @@ function RowActions({ index, count, noun, readOnly, onMove, onRemove }: RowActio
   );
 }
 
-function AddButton(props: {
-  label: string;
-  count: number;
-  max: number;
-  readOnly: boolean;
-  onAdd: () => void;
-}) {
-  const full = props.count >= props.max;
+/** The add button, with how many rows the list has (no upper limit since contract 1.7.0). */
+function AddButton(props: { label: string; count: number; readOnly: boolean; onAdd: () => void }) {
   return (
     <div className={styles.addRow}>
       <Button
         variant="secondary"
         size="sm"
         icon={Plus}
-        disabled={props.readOnly || full}
+        disabled={props.readOnly}
         title={props.readOnly ? NO_UPDATE_TITLE : undefined}
         onClick={props.onAdd}
       >
         {props.label}
       </Button>
-      <span className="lb-label">
-        {full ? `Đã đủ ${String(props.max)} mục` : `${String(props.count)} / ${String(props.max)}`}
-      </span>
+      <span className="lb-label">{`${String(props.count)} mục`}</span>
     </div>
   );
 }
 
-export const BIZ_POINTS_MAX = 8;
-export const ENTRIES_MAX = 6;
-
-/** The business block's ticked points: short lines, up to 8. */
+/** The business block's ticked points: short lines. */
 export function PointList({ form, readOnly }: ListProps) {
   const { control, register, formState } = form;
   const { fields, append, remove, move } = useFieldArray({ control, name: 'bizPoints' });
@@ -141,7 +130,6 @@ export function PointList({ form, readOnly }: ListProps) {
       <AddButton
         label="Thêm lợi ích"
         count={fields.length}
-        max={BIZ_POINTS_MAX}
         readOnly={readOnly}
         onAdd={() => {
           append({ text: '' });
@@ -163,7 +151,7 @@ export type EntryListProps = ListProps & {
   defaultIcon: ProcessStep['icon'];
 };
 
-/** Process steps or principles: icon, title, description and one extra line each, up to 6. */
+/** Process steps or principles: icon, title, description and one extra line each. */
 export function EntryList(props: EntryListProps) {
   const { form, readOnly, name, noun } = props;
   const { fields, append, remove, move } = useFieldArray({ control: form.control, name });
@@ -200,7 +188,6 @@ export function EntryList(props: EntryListProps) {
       <AddButton
         label={props.addLabel}
         count={fields.length}
-        max={ENTRIES_MAX}
         readOnly={readOnly}
         onAdd={() => {
           const entry = { icon: props.defaultIcon, title: '', desc: '' };

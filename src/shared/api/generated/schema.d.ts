@@ -1,4 +1,4 @@
-// SINH TỰ ĐỘNG từ openapi.json 1.6.0. Không sửa tay. Chạy npm run gen:api.
+// SINH TỰ ĐỘNG từ openapi.json 1.7.0. Không sửa tay. Chạy npm run gen:api.
 export interface paths {
     "/admin/v1/api-tokens": {
         parameters: {
@@ -4794,7 +4794,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -4819,7 +4819,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -4905,7 +4905,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -5157,7 +5157,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -5182,7 +5182,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -5268,7 +5268,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -5639,7 +5639,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -5664,7 +5664,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -5750,7 +5750,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -6002,7 +6002,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -6027,7 +6027,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -6113,7 +6113,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -6464,7 +6464,7 @@ export interface operations {
                                      */
                                     showBizPhone: boolean;
                                     /**
-                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     bizPoints: string[];
@@ -6489,7 +6489,7 @@ export interface operations {
                                      */
                                     processCta: string;
                                     /**
-                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     processSteps: {
@@ -6575,7 +6575,7 @@ export interface operations {
                                      */
                                     principlesIntro: string;
                                     /**
-                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     principles: {
@@ -6827,7 +6827,7 @@ export interface operations {
                                      */
                                     showBizPhone: boolean;
                                     /**
-                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     bizPoints: string[];
@@ -6852,7 +6852,7 @@ export interface operations {
                                      */
                                     processCta: string;
                                     /**
-                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     processSteps: {
@@ -6938,7 +6938,7 @@ export interface operations {
                                      */
                                     principlesIntro: string;
                                     /**
-                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     principles: {
@@ -7280,7 +7280,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -7305,7 +7305,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -7391,7 +7391,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -7643,7 +7643,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -7668,7 +7668,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -7754,7 +7754,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -8101,7 +8101,7 @@ export interface operations {
                                      */
                                     showBizPhone: boolean;
                                     /**
-                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     bizPoints: string[];
@@ -8126,7 +8126,7 @@ export interface operations {
                                      */
                                     processCta: string;
                                     /**
-                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     processSteps: {
@@ -8212,7 +8212,7 @@ export interface operations {
                                      */
                                     principlesIntro: string;
                                     /**
-                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     principles: {
@@ -8464,7 +8464,7 @@ export interface operations {
                                      */
                                     showBizPhone: boolean;
                                     /**
-                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     bizPoints: string[];
@@ -8489,7 +8489,7 @@ export interface operations {
                                      */
                                     processCta: string;
                                     /**
-                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     processSteps: {
@@ -8575,7 +8575,7 @@ export interface operations {
                                      */
                                     principlesIntro: string;
                                     /**
-                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     principles: {
@@ -8906,7 +8906,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -8931,7 +8931,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -9017,7 +9017,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -9269,7 +9269,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -9294,7 +9294,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -9380,7 +9380,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -9721,7 +9721,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -9746,7 +9746,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -9832,7 +9832,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -10084,7 +10084,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -10109,7 +10109,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -10195,7 +10195,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -10477,7 +10477,7 @@ export interface operations {
                     bizCta?: string;
                     /** @description Hiện nút gọi hotline (số lấy từ `phone`) ở khối doanh nghiệp. */
                     showBizPhone?: boolean;
-                    /** @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng. */
+                    /** @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng. */
                     bizPoints?: string[];
                     /** @description Nhãn nhỏ trên tiêu đề phần quy trình. */
                     processEyebrow?: string;
@@ -10487,7 +10487,7 @@ export interface operations {
                     processLead?: string;
                     /** @description Chữ của nút ở phần quy trình, ví dụ `Bắt đầu bước 1` (link do landing quyết định). */
                     processCta?: string;
-                    /** @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng. */
+                    /** @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng. */
                     processSteps?: {
                         /** @enum {string} */
                         icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
@@ -10528,7 +10528,7 @@ export interface operations {
                     principlesTitle?: string;
                     /** @description Đoạn giới thiệu khối nguyên tắc. */
                     principlesIntro?: string;
-                    /** @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng. */
+                    /** @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng. */
                     principles?: {
                         /** @enum {string} */
                         icon: "phone-call" | "phone" | "message-square-text" | "scan-search" | "search" | "receipt-text" | "wrench" | "cpu" | "laptop" | "shield-check" | "check" | "clock" | "refresh-cw" | "map-pin";
@@ -10658,7 +10658,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -10683,7 +10683,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -10769,7 +10769,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -11021,7 +11021,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -11046,7 +11046,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -11132,7 +11132,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -11483,7 +11483,7 @@ export interface operations {
                                      */
                                     showBizPhone: boolean;
                                     /**
-                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     bizPoints: string[];
@@ -11508,7 +11508,7 @@ export interface operations {
                                      */
                                     processCta: string;
                                     /**
-                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     processSteps: {
@@ -11594,7 +11594,7 @@ export interface operations {
                                      */
                                     principlesIntro: string;
                                     /**
-                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     principles: {
@@ -11846,7 +11846,7 @@ export interface operations {
                                      */
                                     showBizPhone: boolean;
                                     /**
-                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     bizPoints: string[];
@@ -11871,7 +11871,7 @@ export interface operations {
                                      */
                                     processCta: string;
                                     /**
-                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     processSteps: {
@@ -11957,7 +11957,7 @@ export interface operations {
                                      */
                                     principlesIntro: string;
                                     /**
-                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     principles: {
@@ -12288,7 +12288,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -12313,7 +12313,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -12399,7 +12399,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -12651,7 +12651,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -12676,7 +12676,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -12762,7 +12762,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -13104,7 +13104,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -13129,7 +13129,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -13215,7 +13215,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -13467,7 +13467,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -13492,7 +13492,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -13578,7 +13578,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -13957,7 +13957,7 @@ export interface operations {
                                      */
                                     showBizPhone: boolean;
                                     /**
-                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     bizPoints: string[];
@@ -13982,7 +13982,7 @@ export interface operations {
                                      */
                                     processCta: string;
                                     /**
-                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     processSteps: {
@@ -14068,7 +14068,7 @@ export interface operations {
                                      */
                                     principlesIntro: string;
                                     /**
-                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     principles: {
@@ -14320,7 +14320,7 @@ export interface operations {
                                      */
                                     showBizPhone: boolean;
                                     /**
-                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     bizPoints: string[];
@@ -14345,7 +14345,7 @@ export interface operations {
                                      */
                                     processCta: string;
                                     /**
-                                     * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     processSteps: {
@@ -14431,7 +14431,7 @@ export interface operations {
                                      */
                                     principlesIntro: string;
                                     /**
-                                     * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                     * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                      * @default []
                                      */
                                     principles: {
@@ -14762,7 +14762,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -14787,7 +14787,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -14873,7 +14873,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -15125,7 +15125,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -15150,7 +15150,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -15236,7 +15236,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -15586,7 +15586,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -15611,7 +15611,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -15697,7 +15697,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {
@@ -15949,7 +15949,7 @@ export interface operations {
                                  */
                                 showBizPhone: boolean;
                                 /**
-                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị; tối đa 8. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Danh sách lợi ích có dấu tích, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 bizPoints: string[];
@@ -15974,7 +15974,7 @@ export interface operations {
                                  */
                                 processCta: string;
                                 /**
-                                 * @description Các bước, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các bước, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 processSteps: {
@@ -16060,7 +16060,7 @@ export interface operations {
                                  */
                                 principlesIntro: string;
                                 /**
-                                 * @description Các nguyên tắc, theo thứ tự hiển thị; tối đa 6. Khi sửa, gửi thì thay cả mảng.
+                                 * @description Các nguyên tắc, theo thứ tự hiển thị. Khi sửa, gửi thì thay cả mảng.
                                  * @default []
                                  */
                                 principles: {

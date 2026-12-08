@@ -134,7 +134,7 @@ describe('SitePage · settings 1.6', () => {
     });
   });
 
-  it('stops adding at the limits: 6 steps and 8 points', async () => {
+  it('keeps adding past the old limits of 6 steps and 8 points (contract 1.7.0)', async () => {
     const step = { icon: 'check' as const, title: 'B', desc: '', badge: '' };
     mockSite(
       withSettings({
@@ -144,11 +144,13 @@ describe('SitePage · settings 1.6', () => {
     );
     const user = userEvent.setup();
     renderPage('/site?tab=home&block=process');
-    expect(await screen.findByRole('button', { name: 'Thêm bước' })).toBeDisabled();
-    expect(screen.getByText('Đã đủ 6 mục')).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Thêm bước' }));
+    expect(screen.getByLabelText('Tiêu đề · Bước 07')).toBeInTheDocument();
+    expect(screen.getByText('7 mục')).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Doanh nghiệp' }));
-    expect(screen.getByRole('button', { name: 'Thêm lợi ích' })).toBeDisabled();
-    expect(screen.getByText('Đã đủ 8 mục')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Thêm lợi ích' }));
+    expect(screen.getByLabelText('Lợi ích 09')).toBeInTheDocument();
+    expect(screen.getByText('9 mục')).toBeInTheDocument();
   });
 
   it('puts list errors on their rows, opens the first one and marks the sub-tabs', async () => {
@@ -159,7 +161,7 @@ describe('SitePage · settings 1.6', () => {
           errors: [
             { path: 'bizPoints.1', message: 'Không được để trống.' },
             { path: 'processSteps.0.title', message: 'Cần tiêu đề.' },
-            { path: 'processSteps', message: 'Tối đa 6 bước.' },
+            { path: 'processSteps', message: 'Danh sách không hợp lệ.' },
           ],
         }),
       ),
@@ -176,7 +178,7 @@ describe('SitePage · settings 1.6', () => {
     expect(screen.getByRole('tab', { name: 'Phần mở đầu' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: 'Quy trình (có lỗi)' }));
     expect(screen.getByLabelText('Tiêu đề · Bước 01')).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getByText('Tối đa 6 bước.')).toBeInTheDocument();
+    expect(screen.getByText('Danh sách không hợp lệ.')).toBeInTheDocument();
   });
 
   it('shows the saved hero image, picks another and clears it', async () => {

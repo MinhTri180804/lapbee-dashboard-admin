@@ -42,7 +42,7 @@ export function SettingsTeam(props: SettingsPanelProps & BlockTabsProps<TeamBloc
         </Block>
       ) : null}
       {block === 'principles' ? (
-        <Block hint="Tối đa 6 · dưới danh sách thành viên">
+        <Block hint="Dưới danh sách thành viên">
           <div className={styles.grid}>
             <SettingsText {...text} name="principlesLabel" placeholder="vd. Nguyên tắc" />
             <SettingsText {...text} name="principlesTitle" rows={2} hint="Xuống dòng được" />
