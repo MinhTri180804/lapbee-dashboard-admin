@@ -273,6 +273,7 @@ function DetailForm({
       >
         <TextField
           label="Tên ảnh"
+          placeholder="vd. Thay màn hình MacBook"
           readOnly={!canUpdate}
           {...(errors.name?.message ? { error: errors.name.message } : {})}
           {...register('name')}
@@ -280,6 +281,7 @@ function DetailForm({
         <div className={styles.field}>
           <TextArea
             label="Văn bản thay thế"
+            placeholder="Mô tả nội dung ảnh cho người không xem được ảnh."
             rows={3}
             hint="Tự điền vào alt khi chèn ảnh vào bài viết."
             readOnly={!canUpdate}

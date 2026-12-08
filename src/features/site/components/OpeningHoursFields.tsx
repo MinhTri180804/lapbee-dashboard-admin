@@ -11,7 +11,7 @@ import {
   type TimeRange,
 } from '../model/opening-hours';
 import type { SettingsForm } from '../model/types';
-import { SETTINGS_LABEL } from './labels';
+import { SETTINGS_LABEL, SETTINGS_PLACEHOLDER } from './labels';
 import { TimeInput } from './TimeInput';
 import { Field, fieldError, Section } from './Section';
 import styles from './OpeningHours.module.css';
@@ -211,6 +211,7 @@ export function OpeningHoursFields({
         <Field extra={<CharCount value={value.closedReason} max={200} />}>
           <TextField
             label="Lý do nghỉ chung"
+            placeholder="vd. Nghỉ Tết Nguyên đán"
             hint="Dùng cho ngày nghỉ không ghi lý do riêng"
             readOnly={readOnly}
             {...fieldError(hoursErrors?.closedReason?.message)}
@@ -308,6 +309,7 @@ export function OpeningHoursFields({
       <Field warning={warnings.get('settings.hours')}>
         <TextField
           label={`${SETTINGS_LABEL.hours} (để trống để tự sinh)`}
+          placeholder={SETTINGS_PLACEHOLDER.hours}
           {...(hours.trim() && value.configured
             ? {
                 hint: 'Đang có chữ nên website bỏ qua giờ tự sinh. Xoá chuỗi này để dùng giờ hoạt động ở trên.',

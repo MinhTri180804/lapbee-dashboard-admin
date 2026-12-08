@@ -30,7 +30,7 @@ export function SettingsTeam(props: SettingsPanelProps & BlockTabsProps<TeamBloc
       {block === 'intro' ? (
         <Block hint="Đầu trang Đội ngũ">
           <div className={styles.grid}>
-            <SettingsText {...text} name="teamEyebrow" placeholder="vd. Đội ngũ" />
+            <SettingsText {...text} name="teamEyebrow" />
             <SettingsText {...text} name="teamTitle" />
           </div>
           <SettingsText {...text} name="teamLead" rows={2} />
@@ -44,7 +44,7 @@ export function SettingsTeam(props: SettingsPanelProps & BlockTabsProps<TeamBloc
       {block === 'principles' ? (
         <Block hint="Dưới danh sách thành viên">
           <div className={styles.grid}>
-            <SettingsText {...text} name="principlesLabel" placeholder="vd. Nguyên tắc" />
+            <SettingsText {...text} name="principlesLabel" />
             <SettingsText {...text} name="principlesTitle" rows={2} hint="Xuống dòng được" />
           </div>
           <SettingsText {...text} name="principlesIntro" rows={2} />

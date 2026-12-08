@@ -1,7 +1,7 @@
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { CharCount, TextArea, TextField } from '@/shared/ui';
 import type { SettingsForm } from '../model/types';
-import { SETTINGS_LABEL } from './labels';
+import { SETTINGS_LABEL, SETTINGS_PLACEHOLDER } from './labels';
 import { OpeningHoursFields } from './OpeningHoursFields';
 import { Field, fieldError, Section } from './Section';
 import styles from './Settings.module.css';
@@ -34,6 +34,7 @@ export function SettingsGeneral({ form, readOnly, warnings, hoursDisplay }: Sett
             <Field key={name} warning={warn(name)}>
               <TextField
                 label={SETTINGS_LABEL[name]}
+                placeholder={SETTINGS_PLACEHOLDER[name]}
                 readOnly={readOnly}
                 {...fieldError(errors[name]?.message)}
                 {...register(name)}
@@ -44,6 +45,7 @@ export function SettingsGeneral({ form, readOnly, warnings, hoursDisplay }: Sett
         <Field warning={warn('address')}>
           <TextField
             label={SETTINGS_LABEL.address}
+            placeholder={SETTINGS_PLACEHOLDER.address}
             readOnly={readOnly}
             {...fieldError(errors.address?.message)}
             {...register('address')}
@@ -60,6 +62,7 @@ export function SettingsGeneral({ form, readOnly, warnings, hoursDisplay }: Sett
         <Field warning={warn('seoTitle')} extra={<CharCount value={seoTitle} max={60} />}>
           <TextField
             label={SETTINGS_LABEL.seoTitle}
+            placeholder={SETTINGS_PLACEHOLDER.seoTitle}
             readOnly={readOnly}
             {...fieldError(errors.seoTitle?.message)}
             {...register('seoTitle')}
@@ -68,6 +71,7 @@ export function SettingsGeneral({ form, readOnly, warnings, hoursDisplay }: Sett
         <Field warning={warn('seoDesc')} extra={<CharCount value={seoDesc} max={160} />}>
           <TextArea
             label={SETTINGS_LABEL.seoDesc}
+            placeholder={SETTINGS_PLACEHOLDER.seoDesc}
             rows={3}
             readOnly={readOnly}
             {...fieldError(errors.seoDesc?.message)}

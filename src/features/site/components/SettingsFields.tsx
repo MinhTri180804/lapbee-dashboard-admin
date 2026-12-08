@@ -1,8 +1,10 @@
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { CharCount, TextArea, TextField } from '@/shared/ui';
 import type { SettingsForm } from '../model/types';
-import { SETTINGS_LABEL } from './labels';
+import { SETTINGS_LABEL, SETTINGS_PLACEHOLDER } from './labels';
 import { Field, fieldError } from './Section';
+
+const PLACEHOLDERS: Partial<Record<keyof SettingsForm, string>> = SETTINGS_PLACEHOLDER;
 
 /** Settings fields holding plain text. */
 export type SettingsTextKey = {
@@ -27,11 +29,12 @@ export type SettingsTextProps = {
 export function SettingsText(props: SettingsTextProps) {
   const { form, name, readOnly, rows, max } = props;
   const message = form.formState.errors[name]?.message;
+  const placeholder = props.placeholder ?? PLACEHOLDERS[name];
   const common = {
     label: SETTINGS_LABEL[name],
     readOnly,
     ...(props.hint ? { hint: props.hint } : {}),
-    ...(props.placeholder ? { placeholder: props.placeholder } : {}),
+    ...(placeholder ? { placeholder } : {}),
     ...fieldError(message),
     ...form.register(name),
   };

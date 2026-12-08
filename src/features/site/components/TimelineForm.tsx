@@ -44,6 +44,7 @@ export function TimelineForm({ form, readOnly, media, onMedia }: TimelineFormPro
         <div className={styles.yearRow}>
           <TextField
             label="Năm"
+            placeholder="vd. 2012"
             inputMode="numeric"
             readOnly={readOnly}
             {...fieldError(errors.year?.message)}
@@ -60,6 +61,7 @@ export function TimelineForm({ form, readOnly, media, onMedia }: TimelineFormPro
         <Field extra={<CharCount value={body} max={160} />}>
           <TextArea
             label="Nội dung"
+            placeholder="Kể ngắn điều đã diễn ra năm đó."
             rows={3}
             readOnly={readOnly}
             {...fieldError(errors.body?.message)}
@@ -155,6 +157,7 @@ export function TimelineForm({ form, readOnly, media, onMedia }: TimelineFormPro
           <>
             <TextArea
               label="Trích dẫn"
+              placeholder="Một câu nói gắn với mốc này."
               rows={3}
               readOnly={readOnly}
               {...fieldError(errors.quote?.text?.message)}
@@ -163,12 +166,14 @@ export function TimelineForm({ form, readOnly, media, onMedia }: TimelineFormPro
             <div className={styles.grid}>
               <TextField
                 label="Người nói"
+                placeholder="vd. Nguyễn Văn An"
                 readOnly={readOnly}
                 {...fieldError(errors.quote?.by?.message)}
                 {...register('quote.by')}
               />
               <TextField
                 label="Vai trò"
+                placeholder="vd. Người sáng lập"
                 readOnly={readOnly}
                 {...fieldError(errors.quote?.role?.message)}
                 {...register('quote.role')}

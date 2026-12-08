@@ -8,8 +8,8 @@ export function SettingsServices({ form, readOnly, warnings }: SettingsPanelProp
   return (
     <>
       <div className={styles.grid}>
-        <SettingsText {...text} name="servicesTitle" placeholder="vd. Dịch vụ" />
-        <SettingsText {...text} name="servicesCta" placeholder="vd. Nhận báo giá" />
+        <SettingsText {...text} name="servicesTitle" />
+        <SettingsText {...text} name="servicesCta" />
       </div>
       <SettingsText {...text} name="servicesIntro" rows={2} />
     </>

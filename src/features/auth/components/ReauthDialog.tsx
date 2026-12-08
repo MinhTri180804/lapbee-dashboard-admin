@@ -112,6 +112,7 @@ export function ReauthDialog() {
           <p>Thao tác này cần nhập lại mật khẩu.</p>
           <PasswordField
             label="Mật khẩu"
+            placeholder="Mật khẩu đăng nhập"
             autoComplete="current-password"
             value={password}
             onChange={(e) => {
