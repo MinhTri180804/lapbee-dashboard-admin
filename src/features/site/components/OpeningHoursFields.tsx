@@ -4,9 +4,12 @@ import { Button, CharCount, ConfirmDialog, Select, Switch, TextField } from '@/s
 import { cx } from '@/shared/ui/cx';
 import {
   DAY_LABEL,
-  isValidRange,
+  isTimeValue,
   openingHoursToForm,
-  TIME_OPTIONS,
+  parseTime,
+  rangeError,
+  stepTime,
+  TIME_FORMAT_ERROR,
   type TimeRange,
 } from '../model/opening-hours';
 import type { SettingsForm } from '../model/types';
@@ -19,45 +22,63 @@ function dayPath<S extends string>(i: number, field: S): `openingHours.days.${nu
   return `openingHours.days.${String(i)}.${field}` as `openingHours.days.${number}.${S}`;
 }
 
-const RANGE_ERROR = 'Giờ đóng cửa phải sau giờ mở cửa.';
-
 type TimeName =
   | 'openingHours.defaultHours.open'
   | 'openingHours.defaultHours.close'
   | `openingHours.days.${number}.hours.open`
   | `openingHours.days.${number}.hours.close`;
 
-function TimeSelect({
+/**
+ * A typed `HH:MM` time. Leaving the field tidies what was typed (`830` → `08:30`); ↑ and ↓
+ * move it by 5 minutes. What cannot be read stays as typed, and the range reports it.
+ */
+function TimeInput({
   control,
   name,
   label,
-  disabled,
+  invalid,
+  readOnly,
 }: {
   control: Control<SettingsForm>;
   name: TimeName;
   label: string;
-  disabled: boolean;
+  invalid: boolean;
+  readOnly: boolean;
 }) {
   return (
     <Controller
       control={control}
       name={name}
-      render={({ field }) => {
-        // A stored time off the 5-minute grid stays selectable until it is changed.
-        const times = TIME_OPTIONS.includes(field.value)
-          ? TIME_OPTIONS
-          : [field.value, ...TIME_OPTIONS];
-        return (
-          <Select
-            label={label}
-            className={cx(styles.time, styles.hideLabel)}
-            options={times.map((t) => ({ value: t, label: t }))}
-            value={field.value}
-            onChange={field.onChange}
-            disabled={disabled}
-          />
-        );
-      }}
+      render={({ field }) => (
+        <TextField
+          label={label}
+          className={cx(styles.time, styles.hideLabel)}
+          ref={field.ref}
+          name={field.name}
+          value={field.value}
+          placeholder="HH:MM"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={5}
+          readOnly={readOnly}
+          invalid={invalid}
+          onChange={(e) => {
+            field.onChange(e.target.value);
+          }}
+          onBlur={() => {
+            const time = parseTime(field.value);
+            if (time !== null && time !== field.value) field.onChange(time);
+            field.onBlur();
+          }}
+          onKeyDown={(e) => {
+            if (readOnly || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+            const next = stepTime(field.value, e.key === 'ArrowUp' ? 1 : -1);
+            if (next === null) return;
+            e.preventDefault();
+            field.onChange(next);
+          }}
+        />
+      )}
     />
   );
 }
@@ -69,34 +90,39 @@ function RangeFields({
   label,
   range,
   errors,
-  disabled,
+  readOnly,
 }: {
   control: Control<SettingsForm>;
   base: 'openingHours.defaultHours' | `openingHours.days.${number}.hours`;
   label: string;
   range: TimeRange;
   errors: { open?: { message?: string }; close?: { message?: string } } | undefined;
-  disabled: boolean;
+  readOnly: boolean;
 }) {
-  const message =
-    errors?.open?.message ??
-    errors?.close?.message ??
-    (isValidRange(range) ? undefined : RANGE_ERROR);
+  const local = rangeError(range);
+  const message = errors?.open?.message ?? errors?.close?.message ?? local;
+  const badOpen = Boolean(errors?.open?.message) || !isTimeValue(range.open);
+  const badClose =
+    Boolean(errors?.close?.message) ||
+    !isTimeValue(range.close) ||
+    (local !== undefined && local !== TIME_FORMAT_ERROR);
   return (
     <div className={styles.rangeCol}>
       <div className={styles.range}>
-        <TimeSelect
+        <TimeInput
           control={control}
           name={`${base}.open`}
           label={`${label}: mở cửa`}
-          disabled={disabled}
+          invalid={badOpen}
+          readOnly={readOnly}
         />
         <span aria-hidden="true">–</span>
-        <TimeSelect
+        <TimeInput
           control={control}
           name={`${base}.close`}
           label={`${label}: đóng cửa`}
-          disabled={disabled}
+          invalid={badClose}
+          readOnly={readOnly}
         />
       </div>
       {message ? (
@@ -189,7 +215,7 @@ export function OpeningHoursFields({
             label="Khung giờ chung"
             range={value.defaultHours}
             errors={hoursErrors?.defaultHours}
-            disabled={disabled}
+            readOnly={readOnly}
           />
         </div>
         <Field extra={<CharCount value={value.closedReason} max={200} />}>
@@ -265,7 +291,7 @@ export function OpeningHoursFields({
                         label={label}
                         range={day.hours}
                         errors={dayErrors?.hours}
-                        disabled={disabled}
+                        readOnly={readOnly}
                       />
                     ) : (
                       <span className={styles.inherited}>

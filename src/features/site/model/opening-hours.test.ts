@@ -5,15 +5,59 @@ import {
   openingHoursFromForm,
   openingHoursPartLabel,
   openingHoursToForm,
-  TIME_OPTIONS,
+  isTimeValue,
+  parseTime,
+  rangeError,
+  stepTime,
 } from './opening-hours';
 
 describe('opening hours model', () => {
-  it('offers 00:00 to 23:55 in 5-minute steps', () => {
-    expect(TIME_OPTIONS).toHaveLength(288);
-    expect(TIME_OPTIONS[0]).toBe('00:00');
-    expect(TIME_OPTIONS[1]).toBe('00:05');
-    expect(TIME_OPTIONS.at(-1)).toBe('23:55');
+  it('reads the ways a time gets typed', () => {
+    for (const [raw, time] of [
+      ['8', '08:00'],
+      ['08', '08:00'],
+      ['830', '08:30'],
+      ['0830', '08:30'],
+      ['8:30', '08:30'],
+      ['8h30', '08:30'],
+      ['8H', '08:00'],
+      ['8.30', '08:30'],
+      [' 20 00 ', '20:00'],
+      ['23:55', '23:55'],
+      ['8:3', '08:03'],
+    ] as const) {
+      expect(parseTime(raw), raw).toBe(time);
+    }
+    for (const raw of ['', 'abc', '24:00', '8:60', '12345', '8:30:00']) {
+      expect(parseTime(raw), raw).toBeNull();
+    }
+  });
+
+  it('accepts HH:MM with minutes on the 5-minute grid only', () => {
+    expect(isTimeValue('00:00')).toBe(true);
+    expect(isTimeValue('23:55')).toBe(true);
+    expect(isTimeValue('08:03')).toBe(false);
+    expect(isTimeValue('8:00')).toBe(false);
+    expect(isTimeValue('24:00')).toBe(false);
+  });
+
+  it('steps by 5 minutes within the day, snapping off-grid minutes', () => {
+    expect(stepTime('08:00', 1)).toBe('08:05');
+    expect(stepTime('08:00', -1)).toBe('07:55');
+    expect(stepTime('08:03', 1)).toBe('08:05');
+    expect(stepTime('08:03', -1)).toBe('08:00');
+    expect(stepTime('23:55', 1)).toBe('23:55');
+    expect(stepTime('00:00', -1)).toBe('00:00');
+    expect(stepTime('8h', 12)).toBe('09:00');
+    expect(stepTime('xx', 1)).toBeNull();
+  });
+
+  it('reports a bad time before the order of the range', () => {
+    expect(rangeError({ open: '08:00', close: '20:00' })).toBeUndefined();
+    expect(rangeError({ open: '08:03', close: '07:00' })).toBe(
+      'Giờ có dạng HH:MM, phút chia hết cho 5.',
+    );
+    expect(rangeError({ open: '20:00', close: '08:00' })).toBe('Giờ đóng cửa phải sau giờ mở cửa.');
   });
 
   it('starts an unconfigured form at 08:00–20:00, open every day', () => {
