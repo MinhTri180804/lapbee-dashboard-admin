@@ -5,10 +5,10 @@ import {
   openingHoursFromForm,
   openingHoursPartLabel,
   openingHoursToForm,
-  completeDigits,
   isTimeValue,
-  timeDigits,
-  typeDigits,
+  joinTime,
+  splitTime,
+  typePart,
   parseTime,
   rangeError,
   stepTime,
@@ -36,29 +36,26 @@ describe('opening hours model', () => {
     }
   });
 
-  it('fills the 4 slots OTP style, dropping digits that cannot fit', () => {
-    expect(typeDigits('', '0830')).toEqual({ digits: '0830', rejected: false });
-    // A first hour digit above 2 is a single-digit hour.
-    expect(typeDigits('', '8')).toEqual({ digits: '08', rejected: false });
-    expect(typeDigits('', '830')).toEqual({ digits: '0830', rejected: false });
-    expect(typeDigits('', '2')).toEqual({ digits: '2', rejected: false });
-    expect(typeDigits('2', '4')).toEqual({ digits: '2', rejected: true });
-    expect(typeDigits('2', '3')).toEqual({ digits: '23', rejected: false });
-    expect(typeDigits('08', '7')).toEqual({ digits: '08', rejected: true });
-    expect(typeDigits('083', '2')).toEqual({ digits: '083', rejected: true });
-    expect(typeDigits('083', '5')).toEqual({ digits: '0835', rejected: false });
-    expect(typeDigits('0835', '1')).toEqual({ digits: '0835', rejected: true });
-    expect(typeDigits('', '1x2')).toEqual({ digits: '12', rejected: false });
+  it('types an hour up to 23 and a minute up to 59', () => {
+    expect(typePart('0', 23)).toEqual({ value: '0', done: false, rejected: false });
+    expect(typePart('08', 23)).toEqual({ value: '08', done: true, rejected: false });
+    // A first digit above the tens of the limit stands alone.
+    expect(typePart('8', 23)).toEqual({ value: '08', done: true, rejected: false });
+    expect(typePart('23', 23)).toEqual({ value: '23', done: true, rejected: false });
+    expect(typePart('24', 23)).toEqual({ value: '2', done: false, rejected: true });
+    expect(typePart('59', 59)).toEqual({ value: '59', done: true, rejected: false });
+    expect(typePart('6', 59)).toEqual({ value: '06', done: true, rejected: false });
+    expect(typePart('5', 59)).toEqual({ value: '5', done: false, rejected: false });
+    expect(typePart('x', 59)).toEqual({ value: '', done: false, rejected: false });
   });
 
-  it('completes a partly typed time and reads the digits of one', () => {
-    expect(completeDigits('')).toBeNull();
-    expect(completeDigits('1')).toBe('01:00');
-    expect(completeDigits('08')).toBe('08:00');
-    expect(completeDigits('083')).toBe('08:30');
-    expect(completeDigits('0835')).toBe('08:35');
-    expect(timeDigits('08:30')).toBe('0830');
-    expect(timeDigits('abc')).toBe('');
+  it('splits a time into its parts and joins them back, padded', () => {
+    expect(splitTime('08:30')).toEqual({ h: '08', m: '30' });
+    expect(splitTime('abc')).toEqual({ h: '', m: '' });
+    expect(joinTime('8', '')).toBe('08:00');
+    expect(joinTime('08', '5')).toBe('08:05');
+    expect(joinTime('', '30')).toBe('00:30');
+    expect(joinTime('', '')).toBeNull();
   });
 
   it('accepts HH:MM with minutes on the 5-minute grid only', () => {

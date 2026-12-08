@@ -1,42 +1,56 @@
-import { useEffect, useId, useRef, useState, type Ref } from 'react';
-import { cx } from '@/shared/ui/cx';
 import {
-  completeDigits,
-  parseTime,
-  stepTime,
-  timeDigits,
-  typeDigits,
-} from '../model/opening-hours';
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ClipboardEvent,
+  type FocusEvent,
+  type KeyboardEvent,
+  type Ref,
+} from 'react';
+import { cx } from '@/shared/ui/cx';
+import { joinTime, parseTime, splitTime, stepTime, typePart } from '../model/opening-hours';
 import styles from './TimeInput.module.css';
 
 export type TimeInputProps = {
-  /** Accessible name; the label itself is not shown. */
+  /** Accessible name of the box; the inputs are "<label> (giờ)" and "<label> (phút)". */
   label: string;
   /** `HH:MM`, or whatever was stored. */
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
-  /** Called once all 4 digits are typed, e.g. to move on to the closing time. */
+  /** Called once the minutes are typed, e.g. to move on to the closing time. */
   onFilled?: () => void;
   invalid?: boolean;
   readOnly?: boolean;
+  /** The hour input: the one focused for an error. */
   ref?: Ref<HTMLInputElement>;
   className?: string;
 };
 
-/** `0830` → `08:30`, `083` → `08:3`, `08` → `08:`. */
-function display(digits: string): string {
-  return digits.length < 2 ? digits : `${digits.slice(0, 2)}:${digits.slice(2)}`;
+type Parts = { h: string; m: string };
+
+const SEPARATORS = new Set([':', '.', 'h', 'H', ' ']);
+
+function caretAt(input: HTMLInputElement, where: 'start' | 'end'): boolean {
+  const { selectionStart, selectionEnd, value } = input;
+  if (selectionStart !== selectionEnd) return false;
+  return where === 'start' ? selectionStart === 0 : selectionStart === value.length;
 }
 
-const SLOTS = [0, 1, 2, 3] as const;
+function focusPart(input: HTMLInputElement | null, select: boolean) {
+  if (!input) return;
+  input.focus();
+  if (select) input.select();
+  else input.setSelectionRange(input.value.length, input.value.length);
+}
 
 /**
- * A time typed like an OTP code: 4 digit slots around a fixed colon. Digits fill the next slot
- * and impossible ones are refused (hour 24+, minutes off the 5-minute grid); a first hour digit
- * above 2 is a one-digit hour. Typing into a full field starts over; clicking a slot retypes from
- * there; Backspace removes the last digit; ↑ and ↓ move by 5 minutes; a pasted `8h30` is read.
- * Leaving a half-typed time completes it with zeros (`8` → `08:00`).
+ * A time as one box of two inputs around a fixed colon: hours 00–23, then minutes 00–59.
+ * A full hour moves on to the minutes (`8` alone is `08`; `:` also moves on); a value out of
+ * range is refused with a shake. Backspace on empty minutes goes back to the hour; ↑ and ↓
+ * move the hour by 1 or the minutes by 5; a pasted `8h30` fills both. Leaving the box pads
+ * what was typed with zeros (`8`, `` → `08:00`).
  */
 export function TimeInput({
   label,
@@ -49,11 +63,18 @@ export function TimeInput({
   ref,
   className,
 }: TimeInputProps) {
-  const id = useId();
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const slotRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  /** Digits being typed; null while the field shows `value`. */
-  const [draft, setDraft] = useState<string | null>(null);
+  const hourRef = useRef<HTMLInputElement | null>(null);
+  /** The part just focused: its first digit starts it over. */
+  const fresh = useRef(false);
+  const minuteRef = useRef<HTMLInputElement | null>(null);
+  /** The parts being typed; null while the box shows `value`. */
+  const [draft, setDraftState] = useState<Parts | null>(null);
+  /** `draft` for handlers that run before the next render, e.g. a blur while typing. */
+  const draftRef = useRef<Parts | null>(null);
+  const setDraft = (next: Parts | null) => {
+    draftRef.current = next;
+    setDraftState(next);
+  };
   const [focused, setFocused] = useState(false);
   const [refused, setRefused] = useState(false);
 
@@ -67,135 +88,190 @@ export function TimeInput({
     };
   }, [refused]);
 
-  const digits = draft ?? timeDigits(value);
-  const shown = display(digits);
+  const parts = draft ?? splitTime(value);
 
-  const commit = (next: string | null) => {
-    if (next !== null && next !== value) onChange(next);
-    setDraft(null);
-  };
-
-  const type = (typed: string) => {
-    // A field showing its value starts over; a draft goes on.
-    const result = typeDigits(draft ?? '', typed);
-    if (result.rejected) setRefused(true);
-    if (result.digits.length === 4) {
-      commit(completeDigits(result.digits));
-      onFilled?.();
-    } else {
-      setDraft(result.digits);
+  /** Shows `next`, and saves it once both parts are full. */
+  const update = (next: Parts) => {
+    setDraft(next);
+    if (next.h.length === 2 && next.m.length === 2) {
+      const time = `${next.h}:${next.m}`;
+      if (time !== value) onChange(time);
     }
   };
 
-  const setRefs = (node: HTMLInputElement | null) => {
-    inputRef.current = node;
+  /** Saves what was typed, padded, and goes back to showing `value`. */
+  const finish = () => {
+    const typed = draftRef.current;
+    if (typed !== null) {
+      const time = joinTime(typed.h, typed.m);
+      if (time !== null && time !== value) onChange(time);
+    }
+    setDraft(null);
+  };
+
+  const setTime = (time: string) => {
+    setDraft(splitTime(time));
+    if (time !== value) onChange(time);
+  };
+
+  const setHourRefs = (node: HTMLInputElement | null) => {
+    hourRef.current = node;
     if (typeof ref === 'function') ref(node);
     else if (ref) ref.current = node;
   };
 
+  /** A digit typed into a part: a full or selected part starts over. */
+  const typeInto = (part: 'h' | 'm', digit: string) => {
+    const current = parts[part];
+    const replace = current.length >= 2 || fresh.current;
+    fresh.current = false;
+    const result = typePart((replace ? '' : current) + digit, part === 'h' ? 23 : 59);
+    if (result.rejected) setRefused(true);
+    const next = { ...parts, [part]: result.value };
+    update(next);
+    if (!result.done) return;
+    if (part === 'h') {
+      focusPart(minuteRef.current, true);
+    } else {
+      // A one-digit hour is padded now; a full one was saved by `update`.
+      if (next.h.length === 1) {
+        const time = joinTime(next.h, next.m);
+        if (time !== null && time !== value) onChange(time);
+      }
+      onFilled?.();
+    }
+  };
+
+  /** `8:` or `8h` moves on to the minutes. */
+  const moveToMinutes = () => {
+    if (parts.h === '') return;
+    update({ ...parts, h: parts.h.padStart(2, '0') });
+    focusPart(minuteRef.current, true);
+  };
+
+  const onKeyDown = (part: 'h' | 'm', e: KeyboardEvent<HTMLInputElement>) => {
+    if (readOnly || e.ctrlKey || e.metaKey || e.altKey) return;
+    const input = e.currentTarget;
+    if (/^\d$/.test(e.key)) {
+      e.preventDefault();
+      typeInto(part, e.key);
+    } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      const up = e.key === 'ArrowUp';
+      if (part === 'h') {
+        const hour = Math.min(23, Math.max(0, Number(parts.h || '0') + (up ? 1 : -1)));
+        update({ h: String(hour).padStart(2, '0'), m: parts.m.padStart(2, '0') });
+      } else {
+        const next = stepTime(joinTime(parts.h, parts.m) ?? '00:00', up ? 1 : -1);
+        if (next !== null) setTime(next);
+      }
+    } else if (part === 'h' && SEPARATORS.has(e.key)) {
+      e.preventDefault();
+      moveToMinutes();
+    } else if (part === 'h' && e.key === 'ArrowRight' && caretAt(input, 'end')) {
+      e.preventDefault();
+      focusPart(minuteRef.current, false);
+    } else if (
+      part === 'm' &&
+      (e.key === 'ArrowLeft' || e.key === 'Backspace') &&
+      caretAt(input, 'start')
+    ) {
+      e.preventDefault();
+      focusPart(hourRef.current, false);
+    } else if (e.key === 'Escape') {
+      setDraft(null);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      finish();
+    } else if (e.key.length === 1) {
+      // Only digits go in.
+      e.preventDefault();
+    }
+  };
+
+  /** Deletions, and input that comes without a key: soft keyboards, dictation, autofill. */
+  const onInput = (part: 'h' | 'm', e: ChangeEvent<HTMLInputElement>) => {
+    const native = e.nativeEvent as InputEvent;
+    if (native.inputType.startsWith('insert') && native.data) {
+      // Typed text: feed it as if each character came from a key.
+      const ch = native.data.slice(-1);
+      if (/\d/.test(ch)) typeInto(part, ch);
+      else if (part === 'h' && SEPARATORS.has(ch)) moveToMinutes();
+      return;
+    }
+    update({ ...parts, [part]: e.target.value.replace(/\D/g, '').slice(0, 2) });
+  };
+
+  const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    if (readOnly) return;
+    e.preventDefault();
+    const time = parseTime(e.clipboardData.getData('text'));
+    if (time === null) setRefused(true);
+    else setTime(time);
+  };
+
+  const common = {
+    inputMode: 'numeric' as const,
+    autoComplete: 'off',
+    spellCheck: false,
+    readOnly,
+    placeholder: '--',
+    className: styles.part,
+    'aria-invalid': invalid ? true : undefined,
+    onPaste,
+    onFocus: (e: FocusEvent<HTMLInputElement>) => {
+      fresh.current = true;
+      if (!readOnly) e.currentTarget.select();
+    },
+  };
+
   return (
-    <div className={cx(styles.root, className)}>
-      <label htmlFor={id} className={styles.srOnly}>
-        {label}
-      </label>
-      <div
-        className={styles.box}
-        data-focused={focused ? '' : undefined}
-        data-invalid={invalid ? '' : undefined}
-        data-refused={refused ? '' : undefined}
-        data-readonly={readOnly ? '' : undefined}
-      >
-        <input
-          ref={setRefs}
-          id={id}
-          className={styles.input}
-          value={shown}
-          placeholder="HH:MM"
-          inputMode="numeric"
-          autoComplete="off"
-          spellCheck={false}
-          readOnly={readOnly}
-          aria-invalid={invalid ? true : undefined}
-          onMouseDown={(e) => {
-            if (readOnly) return;
-            // A click on a slot retypes from there; elsewhere the field just takes focus.
-            const i = slotRefs.current.findIndex((el) => {
-              const r = el?.getBoundingClientRect();
-              return r !== undefined && r.width > 0 && e.clientX >= r.left && e.clientX <= r.right;
-            });
-            if (i < 0) return;
-            e.preventDefault();
-            setDraft(digits.slice(0, Math.min(i, digits.length)));
-            inputRef.current?.focus();
-          }}
-          onFocus={() => {
-            setFocused(true);
-          }}
-          onBlur={() => {
-            setFocused(false);
-            if (draft !== null) commit(completeDigits(draft));
-            onBlur?.();
-          }}
-          onKeyDown={(e) => {
-            if (readOnly || e.ctrlKey || e.metaKey || e.altKey) return;
-            if (/^\d$/.test(e.key)) {
-              e.preventDefault();
-              type(e.key);
-            } else if (e.key === 'Backspace' || e.key === 'Delete') {
-              e.preventDefault();
-              setDraft(digits.slice(0, -1));
-            } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-              const from = draft !== null ? completeDigits(draft) : value;
-              const next = from === null ? null : stepTime(from, e.key === 'ArrowUp' ? 1 : -1);
-              if (next === null) return;
-              e.preventDefault();
-              commit(next);
-            } else if (e.key === 'Escape') {
-              setDraft(null);
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              if (draft !== null) commit(completeDigits(draft));
-            } else if (e.key.length === 1) {
-              // Only digits go in; the colon is fixed.
-              e.preventDefault();
-            }
-          }}
-          onChange={(e) => {
-            // Soft keyboards that send no key codes land here.
-            const typed = e.target.value.replace(/\D/g, '');
-            if (typed.length > digits.length) type(typed.slice(digits.length));
-            else setDraft(typed.slice(0, Math.max(0, digits.length - 1)));
-          }}
-          onPaste={(e) => {
-            if (readOnly) return;
-            e.preventDefault();
-            const time = parseTime(e.clipboardData.getData('text'));
-            if (time === null) setRefused(true);
-            else commit(time);
-          }}
-        />
-        <span className={styles.slots} aria-hidden="true">
-          {SLOTS.map((i) => (
-            <span key={i} className={styles.slotWrap}>
-              {i === 2 ? <span className={styles.colon}>:</span> : null}
-              <span
-                ref={(node) => {
-                  slotRefs.current[i] = node;
-                }}
-                className={styles.slot}
-                data-filled={digits[i] !== undefined ? '' : undefined}
-                data-active={
-                  focused && !readOnly && i === Math.min(draft === null ? 0 : digits.length, 3)
-                    ? ''
-                    : undefined
-                }
-              >
-                {digits[i] ?? '–'}
-              </span>
-            </span>
-          ))}
-        </span>
-      </div>
+    <div
+      role="group"
+      aria-label={label}
+      className={cx(styles.box, className)}
+      data-focused={focused ? '' : undefined}
+      data-invalid={invalid ? '' : undefined}
+      data-refused={refused ? '' : undefined}
+      data-readonly={readOnly ? '' : undefined}
+      onFocus={() => {
+        setFocused(true);
+      }}
+      onBlur={(e) => {
+        // Moving between the hour and the minutes stays in the box.
+        if (e.currentTarget.contains(e.relatedTarget)) return;
+        setFocused(false);
+        finish();
+        onBlur?.();
+      }}
+    >
+      <input
+        {...common}
+        ref={setHourRefs}
+        aria-label={`${label} (giờ)`}
+        value={parts.h}
+        onKeyDown={(e) => {
+          onKeyDown('h', e);
+        }}
+        onChange={(e) => {
+          onInput('h', e);
+        }}
+      />
+      <span className={styles.colon} aria-hidden="true">
+        :
+      </span>
+      <input
+        {...common}
+        ref={minuteRef}
+        aria-label={`${label} (phút)`}
+        value={parts.m}
+        onKeyDown={(e) => {
+          onKeyDown('m', e);
+        }}
+        onChange={(e) => {
+          onInput('m', e);
+        }}
+      />
     </div>
   );
 }

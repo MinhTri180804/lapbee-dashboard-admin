@@ -1,20 +1,9 @@
-.root {
-  display: inline-flex;
-}
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .box {
-  position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 2px;
   height: var(--control-h-md);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   background: var(--surface-card);
   border: 1px solid var(--border-2);
   border-radius: var(--radius-sm);
@@ -36,60 +25,38 @@
   animation: refuse 0.3s var(--ease-out);
   border-color: var(--danger);
 }
-/* The real input takes the keys and clicks between the slots; only the slots show. */
-.input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: transparent;
-  caret-color: transparent;
-  font-size: 16px;
-  opacity: 0;
-  cursor: text;
-}
-.input:focus {
-  outline: none;
-}
-.slots {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  pointer-events: none;
-}
-.slotWrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.colon {
-  padding: 0 2px;
-  font-family: var(--font-mono);
-  color: var(--fg-3);
-}
-.slot {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
+/* Hours and minutes: two digits each, highlighted while being typed. */
+.part {
+  width: 3ch;
   height: 26px;
+  padding: 0;
+  border: 0;
   border-radius: 4px;
+  background: transparent;
   font-family: var(--font-mono);
   font-size: var(--fs-14);
+  color: var(--fg-1);
+  text-align: center;
+  caret-color: transparent;
+}
+.part::placeholder {
   color: var(--fg-3);
 }
-.slot[data-filled] {
-  color: var(--fg-1);
-}
-.slot[data-active] {
+.part:focus {
+  outline: none;
   background: var(--surface-sunken);
   box-shadow: inset 0 -2px 0 var(--brand);
 }
-.box[data-readonly] .input {
-  cursor: default;
+.part::selection {
+  background: transparent;
+}
+.box[data-readonly] .part:focus {
+  background: transparent;
+  box-shadow: none;
+}
+.colon {
+  font-family: var(--font-mono);
+  color: var(--fg-3);
 }
 @keyframes refuse {
   0%,

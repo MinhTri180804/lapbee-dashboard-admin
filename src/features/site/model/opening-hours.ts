@@ -85,40 +85,35 @@ export function parseTime(raw: string): string | null {
   return format(h * 60 + m);
 }
 
-/** The 4 digits of a time (`08:30` → `0830`), or '' when `value` is not a time. */
-export function timeDigits(value: string): string {
-  return /^\d{2}:\d{2}$/.test(value) ? value.replace(':', '') : '';
+/** The hour and minute of a time (`08:30` → `08`, `30`), both '' when `value` is not a time. */
+export function splitTime(value: string): { h: string; m: string } {
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  return match ? { h: match[1] ?? '', m: match[2] ?? '' } : { h: '', m: '' };
+}
+
+/** A time from its parts, each padded with a leading zero (`8`, `` → `08:00`), or null if empty. */
+export function joinTime(h: string, m: string): string | null {
+  if (h === '' && m === '') return null;
+  return `${h.padStart(2, '0')}:${m.padStart(2, '0')}`;
 }
 
 /**
- * Feeds typed digits into the 4 slots of a time, OTP style, from `start`. A digit that cannot
- * fit is dropped and reported: hours above 23, a tens of minutes above 5, a last minute digit
- * other than 0 or 5. A first hour digit above 2 means a single-digit hour: `8` → `08`.
+ * Up to 2 typed digits of an hour (`max` 23) or a minute (`max` 59). A first digit above the
+ * tens of `max` stands alone (`8` → `08`); a pair above `max` is refused (the first digit stays).
+ * `done` says the part is full, so typing moves on.
  */
-export function typeDigits(start: string, typed: string): { digits: string; rejected: boolean } {
-  let digits = start;
-  let rejected = false;
-  for (const ch of typed) {
-    if (!/\d/.test(ch) || digits.length >= 4) {
-      rejected = rejected || /\d/.test(ch);
-      continue;
-    }
-    const n = Number(ch);
-    if (digits.length === 0) digits = n > 2 ? `0${ch}` : ch;
-    else if (digits.length === 1 && digits === '2' && n > 3) rejected = true;
-    else if (digits.length === 2 && n > 5) rejected = true;
-    else if (digits.length === 3 && n !== 0 && n !== 5) rejected = true;
-    else digits += ch;
-  }
-  return { digits, rejected };
-}
-
-/** A partly typed time completed with zeros (`8` → `08:00`, `083` → `08:30`), or null. */
-export function completeDigits(digits: string): string | null {
-  if (digits.length === 0) return null;
-  const hours = digits.length === 1 ? `0${digits}` : digits.slice(0, 2);
-  const minutes = digits.slice(2).padEnd(2, '0');
-  return `${hours}:${minutes}`;
+export function typePart(
+  typed: string,
+  max: 23 | 59,
+): { value: string; done: boolean; rejected: boolean } {
+  const digits = typed.replace(/\D/g, '').slice(0, 2);
+  const first = digits.charAt(0);
+  if (first === '') return { value: '', done: false, rejected: false };
+  if (Number(first) > Math.floor(max / 10))
+    return { value: `0${first}`, done: true, rejected: false };
+  if (digits.length === 1) return { value: first, done: false, rejected: false };
+  if (Number(digits) > max) return { value: first, done: false, rejected: true };
+  return { value: digits, done: true, rejected: false };
 }
 
 /** `value` moved by `steps` 5-minute steps within the day, or null when it is not a time. */
