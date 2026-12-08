@@ -17,8 +17,6 @@ export type HeroValues = Pick<
   | 'cta2'
   | 'stats'
   | 'heroImageLabel'
-  | 'showHeroBadge'
-  | 'heroBadge'
 > & {
   /** The chosen hero image, or null for the hatched placeholder. */
   image: { url: string } | null;
@@ -77,12 +75,7 @@ export function HeroPreview({ values }: { values: HeroValues }) {
                 <span className="lb-label">{values.heroImageLabel || 'Ảnh hero'}</span>
               </div>
             )}
-            {values.showHeroBadge ? (
-              <div className={styles.badge} data-testid="hero-badge">
-                <span className={styles.badgeValue}>{values.heroBadge.v}</span>
-                <span className={styles.badgeLabel}>{values.heroBadge.l}</span>
-              </div>
-            ) : null}
+            {/* The landing's fixed "14+" badge is left out: its text is not in the settings. */}
           </div>
           <dl className={styles.stats}>
             {values.stats.map((s, i) => (

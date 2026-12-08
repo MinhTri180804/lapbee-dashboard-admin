@@ -34,8 +34,6 @@ export const SETTINGS_LABEL: Record<keyof SettingsForm, string> = {
   stats: 'Dải số liệu',
   heroMediaId: 'Ảnh hero',
   heroImageLabel: 'Nhãn ảnh',
-  showHeroBadge: 'Hiện ô số liệu nổi trên ảnh',
-  heroBadge: 'Ô số liệu nổi',
   servicesTitle: 'Tiêu đề khối',
   servicesIntro: 'Đoạn giới thiệu',
   servicesCta: 'Nút',
@@ -75,8 +73,6 @@ export const SETTINGS_LABEL: Record<keyof SettingsForm, string> = {
 export const SETTINGS_GROUP: Partial<Record<keyof SettingsForm, string>> = {
   heroMediaId: 'Phần mở đầu',
   heroImageLabel: 'Phần mở đầu',
-  showHeroBadge: 'Phần mở đầu',
-  heroBadge: 'Phần mở đầu',
   servicesTitle: 'Dịch vụ',
   servicesIntro: 'Dịch vụ',
   servicesCta: 'Dịch vụ',

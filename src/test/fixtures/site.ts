@@ -34,8 +34,6 @@ const settings = {
   heroMediaId: photo.id as string | null,
   heroImage: photo as typeof photo | null,
   heroImageLabel: 'Ảnh xưởng sửa chữa',
-  showHeroBadge: true,
-  heroBadge: { v: '14+', l: 'năm kinh nghiệm\ntừ LAPPY 2012' },
   bizEyebrow: 'Doanh nghiệp',
   bizTitle: 'Bộ phận IT thuê ngoài cho văn phòng của bạn.',
   bizLead: 'Bảo trì định kỳ, xử lý sự cố tại chỗ.',

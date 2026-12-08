@@ -139,8 +139,7 @@ describe('settings form 1.6', () => {
     expect(settingsFormPath('processSteps.2')).toBe('processSteps.2.title');
     expect(settingsFormPath('principles.0.proof')).toBe('principles.0.proof');
     expect(settingsFormPath('stats.0.v')).toBe('stats.0.v');
-    expect(settingsFormPath('heroBadge.l')).toBe('heroBadge.l');
-    expect(settingsFormPath('heroBadge.x')).toBeNull();
+    expect(settingsFormPath('heroBadge.l')).toBeNull();
     expect(settingsFormPath('processSteps.x.title')).toBeNull();
     expect(settingsFormPath('processSteps.0.nope')).toBeNull();
     expect(settingsFormPath('heroImage')).toBeNull();

@@ -206,14 +206,14 @@ describe('SitePage · settings 1.6', () => {
     await user.click(screen.getByRole('button', { name: 'Bỏ ảnh' }));
     expect(screen.queryByTestId('hero-thumb')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Chọn ảnh' })).toBeInTheDocument();
-    await user.click(screen.getByRole('switch', { name: 'Hiện ô số liệu nổi trên ảnh' }));
-    expect(screen.getByLabelText('Ô số liệu · giá trị')).toBeDisabled();
+    // The "14+" badge on the image is fixed by the landing since contract 1.8.0.
+    expect(screen.queryByText(/Ô số liệu/)).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
     await waitFor(() => {
       expect(bodies).toHaveLength(1);
     });
-    expect(bodies[0]).toEqual({ version: 7, heroMediaId: null, showHeroBadge: false });
+    expect(bodies[0]).toEqual({ version: 7, heroMediaId: null });
     expect(mediaItem(1).id).not.toBe(siteFixture.draft.settings.heroMediaId);
   });
 

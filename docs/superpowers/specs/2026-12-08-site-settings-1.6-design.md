@@ -1,6 +1,6 @@
-# Settings website theo contract 1.6.0 (cập nhật 1.7.0)
+# Settings website theo contract 1.6.0 (cập nhật 1.7.0, 1.8.0)
 
-Nguồn: `Lapbee/docs/handoff/2026-12-08-dashboard-site-settings-1.6.0.md` (backend PR #7, #8). Contract 1.7.0 (`docs/handoff/2026-12-08-dashboard-site-settings-1.7.0.md`) bỏ giới hạn số mục của `bizPoints`, `processSteps`, `principles`, nên dashboard bỏ chặn số lượng và nút thêm chỉ hiện số mục hiện có.
+Nguồn: `Lapbee/docs/handoff/2026-12-08-dashboard-site-settings-1.6.0.md` (backend PR #7, #8). Contract 1.7.0 (`docs/handoff/2026-12-08-dashboard-site-settings-1.7.0.md`) bỏ giới hạn số mục của `bizPoints`, `processSteps`, `principles`, nên dashboard bỏ chặn số lượng và nút thêm chỉ hiện số mục hiện có. Contract 1.8.0 (`docs/handoff/2026-12-08-dashboard-site-settings-1.8.0.md`, backend PR #10) bỏ `showHeroBadge` và `heroBadge`: ô "14+" trên ảnh hero do landing cố định, nên dashboard bỏ khối ô số liệu nổi ở Phần mở đầu và bỏ ô này khỏi HeroPreview.
 
 ## Mục đích
 
@@ -15,7 +15,7 @@ Không làm: sửa backend hay landing; xem trước các khối mới ngoài He
 | Tab | Nội dung |
 |---|---|
 | Thông tin chung | Giữ nguyên |
-| Trang chủ | Tab con, mỗi tab một khối: Phần mở đầu (thêm ảnh hero, nhãn ảnh, ô số liệu nổi) · Dải số liệu · Dịch vụ (tiêu đề, giới thiệu, nút của khối, sau đó là danh sách thẻ dịch vụ như cũ) · Quy trình (các bước) · Doanh nghiệp (các ý) · Bài đăng mới. Tab con nằm trong URL (`?tab=home&block=process`). Tab con có lỗi được đánh chấm đỏ, và lưu bị lỗi thì mở tab con của lỗi đầu tiên. Chủ dự án chọn cách này thay cho trang dài có thanh nhảy khối |
+| Trang chủ | Tab con, mỗi tab một khối: Phần mở đầu (thêm ảnh hero, nhãn ảnh) · Dải số liệu · Dịch vụ (tiêu đề, giới thiệu, nút của khối, sau đó là danh sách thẻ dịch vụ như cũ) · Quy trình (các bước) · Doanh nghiệp (các ý) · Bài đăng mới. Tab con nằm trong URL (`?tab=home&block=process`). Tab con có lỗi được đánh chấm đỏ, và lưu bị lỗi thì mở tab con của lỗi đầu tiên. Chủ dự án chọn cách này thay cho trang dài có thanh nhảy khối |
 | Đội ngũ | Tab con giống Trang chủ: Phần đầu trang · Thành viên (danh sách như cũ) · Nguyên tắc · SEO trang |
 | Hành trình | Tab con giống Trang chủ: Phần đầu trang · Các mốc (danh sách như cũ) · Kêu gọi cuối trang · SEO trang |
 
