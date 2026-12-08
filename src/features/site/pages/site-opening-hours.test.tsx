@@ -177,10 +177,10 @@ describe('SitePage · opening hours (1.9.0)', () => {
     expect(hour(close)).toHaveFocus();
     await user.keyboard('3');
     expect(minute(close)).toHaveFocus();
-    // Minutes stop at 59: `6` is `06`, `59` fits; off the 5-minute grid is flagged.
+    // Minutes stop at 59: `6` is `06`, `59` fits.
     await user.keyboard('59');
     expect(timeOf(close)).toBe('23:59');
-    expect(screen.getByText('Giờ có dạng HH:MM, phút chia hết cho 5.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await user.click(minute(close));
     await user.keyboard('6');
     expect(minute(close)).toHaveValue('06');
@@ -217,27 +217,49 @@ describe('SitePage · opening hours (1.9.0)', () => {
     expect(timeOf(open)).toBe('09:00');
     await user.click(minute(open));
     await user.keyboard('{ArrowUp}{ArrowUp}{ArrowDown}');
-    expect(timeOf(open)).toBe('09:05');
+    expect(timeOf(open)).toBe('09:01');
     await user.paste('7h30');
     expect(timeOf(open)).toBe('07:30');
   });
 
-  it('flags a stored time off the 5-minute grid', async () => {
+  it('saves a time with any minute (contract 1.9.1)', async () => {
+    mockSite();
+    const bodies = capturePatch();
+    const user = userEvent.setup();
+    renderPage();
+    await loaded();
+
+    await user.click(hour('Khung giờ chung: mở cửa'));
+    await user.keyboard('603');
+    expect(timeOf('Khung giờ chung: mở cửa')).toBe('06:03');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.click(save());
+
+    await waitFor(() => {
+      expect(bodies).toHaveLength(1);
+    });
+    expect(bodies[0]).toEqual({
+      version: siteFixture.version,
+      openingHours: { ...openingHoursFixture, defaultHours: { open: '06:03', close: '20:00' } },
+    });
+  });
+
+  it('flags a stored time that is not a time of day', async () => {
     mockSite(
       withSettings({
         openingHours: {
           ...openingHoursFixture,
           days: openingHoursFixture.days.map((d) =>
-            d.day === 'sat' ? { ...d, hours: { open: '08:03', close: '12:00' } } : d,
+            d.day === 'sat' ? { ...d, hours: { open: '24:00', close: '12:00' } } : d,
           ),
         },
       }),
     );
     renderPage();
-    const open = await screen.findByLabelText('Thứ 7: mở cửa (phút)');
-    expect(timeOf('Thứ 7: mở cửa')).toBe('08:03');
+    const open = await screen.findByLabelText('Thứ 7: mở cửa (giờ)');
+    expect(timeOf('Thứ 7: mở cửa')).toBe('24:00');
     expect(open).toHaveAttribute('aria-invalid', 'true');
-    expect(day('Thứ 7').getByText('Giờ có dạng HH:MM, phút chia hết cho 5.')).toBeInTheDocument();
+    expect(day('Thứ 7').getByText('Giờ có dạng HH:MM (00:00–23:59).')).toBeInTheDocument();
   });
 
   it('starts an unconfigured site from defaults and sends them only once edited', async () => {

@@ -49,7 +49,7 @@ function focusPart(input: HTMLInputElement | null, select: boolean) {
  * A time as one box of two inputs around a fixed colon: hours 00–23, then minutes 00–59.
  * A full hour moves on to the minutes (`8` alone is `08`; `:` also moves on); a value out of
  * range is refused with a shake. Backspace on empty minutes goes back to the hour; ↑ and ↓
- * move the hour by 1 or the minutes by 5; a pasted `8h30` fills both. Leaving the box pads
+ * move the hour or the minutes by 1; a pasted `8h30` fills both. Leaving the box pads
  * what was typed with zeros (`8`, `` → `08:00`).
  */
 export function TimeInput({

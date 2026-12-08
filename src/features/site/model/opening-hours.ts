@@ -40,11 +40,10 @@ export const DAY_LABEL: Record<Weekday, string> = {
 
 export const DEFAULT_HOURS: TimeRange = { open: '08:00', close: '20:00' };
 
-export const TIME_FORMAT_ERROR = 'Giờ có dạng HH:MM, phút chia hết cho 5.';
+export const TIME_FORMAT_ERROR = 'Giờ có dạng HH:MM (00:00–23:59).';
 export const RANGE_ERROR = 'Giờ đóng cửa phải sau giờ mở cửa.';
 
-const STEP = 5;
-const LAST_MINUTE = 23 * 60 + 55;
+const LAST_MINUTE = 23 * 60 + 59;
 
 function format(total: number): string {
   const h = Math.floor(total / 60);
@@ -52,10 +51,9 @@ function format(total: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-/** A time the API accepts: `HH:MM` 24-hour, minutes a multiple of 5. */
+/** A time the API accepts: `HH:MM`, 24-hour, any minute. */
 export function isTimeValue(value: string): boolean {
-  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
-  return match !== null && Number(match[2]) % STEP === 0;
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
 /**
@@ -116,15 +114,12 @@ export function typePart(
   return { value: digits, done: true, rejected: false };
 }
 
-/** `value` moved by `steps` 5-minute steps within the day, or null when it is not a time. */
+/** `value` moved by `steps` minutes within the day, or null when it is not a time. */
 export function stepTime(value: string, steps: number): string | null {
   const time = parseTime(value);
   if (time === null) return null;
   const [h, m] = time.split(':').map(Number) as [number, number];
-  const total = h * 60 + m;
-  // Off-grid minutes snap to the grid in the direction of the step.
-  const snapped = steps > 0 ? Math.floor(total / STEP) * STEP : Math.ceil(total / STEP) * STEP;
-  return format(Math.min(LAST_MINUTE, Math.max(0, snapped + steps * STEP)));
+  return format(Math.min(LAST_MINUTE, Math.max(0, h * 60 + m + steps)));
 }
 
 /** Same-day shifts only: `close` must come after `open` (`HH:MM` compares as text). */

@@ -58,30 +58,29 @@ describe('opening hours model', () => {
     expect(joinTime('', '')).toBeNull();
   });
 
-  it('accepts HH:MM with minutes on the 5-minute grid only', () => {
+  it('accepts HH:MM with any minute (contract 1.9.1)', () => {
     expect(isTimeValue('00:00')).toBe(true);
-    expect(isTimeValue('23:55')).toBe(true);
-    expect(isTimeValue('08:03')).toBe(false);
+    expect(isTimeValue('23:59')).toBe(true);
+    expect(isTimeValue('06:03')).toBe(true);
+    expect(isTimeValue('08:60')).toBe(false);
     expect(isTimeValue('8:00')).toBe(false);
     expect(isTimeValue('24:00')).toBe(false);
   });
 
-  it('steps by 5 minutes within the day, snapping off-grid minutes', () => {
-    expect(stepTime('08:00', 1)).toBe('08:05');
-    expect(stepTime('08:00', -1)).toBe('07:55');
-    expect(stepTime('08:03', 1)).toBe('08:05');
-    expect(stepTime('08:03', -1)).toBe('08:00');
-    expect(stepTime('23:55', 1)).toBe('23:55');
+  it('steps by minutes within the day', () => {
+    expect(stepTime('08:00', 1)).toBe('08:01');
+    expect(stepTime('08:00', -1)).toBe('07:59');
+    expect(stepTime('08:03', 1)).toBe('08:04');
+    expect(stepTime('23:59', 1)).toBe('23:59');
     expect(stepTime('00:00', -1)).toBe('00:00');
-    expect(stepTime('8h', 12)).toBe('09:00');
+    expect(stepTime('8h', 60)).toBe('09:00');
     expect(stepTime('xx', 1)).toBeNull();
   });
 
   it('reports a bad time before the order of the range', () => {
     expect(rangeError({ open: '08:00', close: '20:00' })).toBeUndefined();
-    expect(rangeError({ open: '08:03', close: '07:00' })).toBe(
-      'Giờ có dạng HH:MM, phút chia hết cho 5.',
-    );
+    expect(rangeError({ open: '06:03', close: '20:00' })).toBeUndefined();
+    expect(rangeError({ open: '24:00', close: '07:00' })).toBe('Giờ có dạng HH:MM (00:00–23:59).');
     expect(rangeError({ open: '20:00', close: '08:00' })).toBe('Giờ đóng cửa phải sau giờ mở cửa.');
   });
 

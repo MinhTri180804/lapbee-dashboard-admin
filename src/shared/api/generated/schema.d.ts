@@ -1,4 +1,4 @@
-// SINH TỰ ĐỘNG từ openapi.json 1.9.0. Không sửa tay. Chạy npm run gen:api.
+// SINH TỰ ĐỘNG từ openapi.json 1.9.1. Không sửa tay. Chạy npm run gen:api.
 export interface paths {
     "/admin/v1/api-tokens": {
         parameters: {
@@ -4722,9 +4722,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -4743,9 +4743,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -5117,9 +5117,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -5138,9 +5138,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -5631,9 +5631,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -5652,9 +5652,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -6026,9 +6026,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -6047,9 +6047,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -6520,9 +6520,9 @@ export interface operations {
                                     openingHours: {
                                         /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                         defaultHours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         };
                                         /**
@@ -6541,9 +6541,9 @@ export interface operations {
                                              * @default null
                                              */
                                             hours: {
-                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                                 open: string;
-                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                                 close: string;
                                             } | null;
                                             /**
@@ -6915,9 +6915,9 @@ export interface operations {
                                     openingHours: {
                                         /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                         defaultHours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         };
                                         /**
@@ -6936,9 +6936,9 @@ export interface operations {
                                              * @default null
                                              */
                                             hours: {
-                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                                 open: string;
-                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                                 close: string;
                                             } | null;
                                             /**
@@ -7400,9 +7400,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -7421,9 +7421,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -7795,9 +7795,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -7816,9 +7816,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -8285,9 +8285,9 @@ export interface operations {
                                     openingHours: {
                                         /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                         defaultHours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         };
                                         /**
@@ -8306,9 +8306,9 @@ export interface operations {
                                              * @default null
                                              */
                                             hours: {
-                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                                 open: string;
-                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                                 close: string;
                                             } | null;
                                             /**
@@ -8680,9 +8680,9 @@ export interface operations {
                                     openingHours: {
                                         /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                         defaultHours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         };
                                         /**
@@ -8701,9 +8701,9 @@ export interface operations {
                                              * @default null
                                              */
                                             hours: {
-                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                                 open: string;
-                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                                 close: string;
                                             } | null;
                                             /**
@@ -9154,9 +9154,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -9175,9 +9175,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -9549,9 +9549,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -9570,9 +9570,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -10033,9 +10033,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -10054,9 +10054,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -10428,9 +10428,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -10449,9 +10449,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -10890,9 +10890,9 @@ export interface operations {
                     openingHours?: {
                         /** @description Khung giờ chung cho mọi ngày mở cửa. */
                         defaultHours: {
-                            /** @description Giờ mở cửa, `HH:MM`. */
+                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                             open: string;
-                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                             close: string;
                         };
                         /**
@@ -10911,9 +10911,9 @@ export interface operations {
                              * @default null
                              */
                             hours?: {
-                                /** @description Giờ mở cửa, `HH:MM`. */
+                                /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                 open: string;
-                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                 close: string;
                             } | null;
                             /**
@@ -11065,9 +11065,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -11086,9 +11086,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -11460,9 +11460,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -11481,9 +11481,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -11954,9 +11954,9 @@ export interface operations {
                                     openingHours: {
                                         /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                         defaultHours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         };
                                         /**
@@ -11975,9 +11975,9 @@ export interface operations {
                                              * @default null
                                              */
                                             hours: {
-                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                                 open: string;
-                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                                 close: string;
                                             } | null;
                                             /**
@@ -12349,9 +12349,9 @@ export interface operations {
                                     openingHours: {
                                         /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                         defaultHours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         };
                                         /**
@@ -12370,9 +12370,9 @@ export interface operations {
                                              * @default null
                                              */
                                             hours: {
-                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                                 open: string;
-                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                                 close: string;
                                             } | null;
                                             /**
@@ -12823,9 +12823,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -12844,9 +12844,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -13218,9 +13218,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -13239,9 +13239,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -13703,9 +13703,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -13724,9 +13724,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -14098,9 +14098,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -14119,9 +14119,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -14620,9 +14620,9 @@ export interface operations {
                                     openingHours: {
                                         /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                         defaultHours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         };
                                         /**
@@ -14641,9 +14641,9 @@ export interface operations {
                                              * @default null
                                              */
                                             hours: {
-                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                                 open: string;
-                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                                 close: string;
                                             } | null;
                                             /**
@@ -15015,9 +15015,9 @@ export interface operations {
                                     openingHours: {
                                         /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                         defaultHours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         };
                                         /**
@@ -15036,9 +15036,9 @@ export interface operations {
                                              * @default null
                                              */
                                             hours: {
-                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                                 open: string;
-                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                                 close: string;
                                             } | null;
                                             /**
@@ -15489,9 +15489,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -15510,9 +15510,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -15884,9 +15884,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -15905,9 +15905,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -16377,9 +16377,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -16398,9 +16398,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
@@ -16772,9 +16772,9 @@ export interface operations {
                                 openingHours: {
                                     /** @description Khung giờ chung cho mọi ngày mở cửa. */
                                     defaultHours: {
-                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                         open: string;
-                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                         close: string;
                                     };
                                     /**
@@ -16793,9 +16793,9 @@ export interface operations {
                                          * @default null
                                          */
                                         hours: {
-                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            /** @description Giờ mở cửa, `HH:MM` (24 giờ, phút bất kỳ). */
                                             open: string;
-                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            /** @description Giờ đóng cửa, `HH:MM` (24 giờ, phút bất kỳ), sau giờ mở cửa. */
                                             close: string;
                                         } | null;
                                         /**
