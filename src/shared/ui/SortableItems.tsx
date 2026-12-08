@@ -14,6 +14,7 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
+  verticalListSortingStrategy,
   type SortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -22,6 +23,32 @@ import { createContext, use, useState, type CSSProperties, type ReactNode } from
 import styles from './SortableItems.module.css';
 
 type Sortable = { id: string; version: number };
+
+function useSortSensors() {
+  return useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+}
+
+/** Screen reader announcements, by item name and 1-based place. */
+function announcementsFor(
+  title: (id: UniqueIdentifier) => string,
+  place: (id: UniqueIdentifier) => string,
+): Announcements {
+  return {
+    onDragStart: ({ active }) => `Đã nhấc ${title(active.id)}.`,
+    onDragOver: ({ active, over }) =>
+      over ? `Đã chuyển ${title(active.id)} tới vị trí ${place(over.id)}.` : undefined,
+    onDragEnd: ({ active, over }) =>
+      over ? `Đã thả ${title(active.id)} ở vị trí ${place(over.id)}.` : undefined,
+    onDragCancel: ({ active }) => `Đã huỷ kéo ${title(active.id)}.`,
+  };
+}
+
+const SCREEN_READER_INSTRUCTIONS = {
+  draggable: 'Nhấn Space để nhấc, mũi tên để di chuyển, Space để thả, Esc để huỷ.',
+};
 
 export type SortableItemsProps<T extends Sortable> = {
   /** Server order. */
@@ -55,10 +82,7 @@ export function SortableItems<T extends Sortable>({
   children,
 }: SortableItemsProps<T>) {
   const [pending, setPending] = useState<readonly string[] | null>(null);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const sensors = useSortSensors();
 
   const byId = new Map(items.map((item) => [item.id, item]));
   const ordered = pending
@@ -75,14 +99,7 @@ export function SortableItems<T extends Sortable>({
   };
   const place = (id: UniqueIdentifier) => String(ids.indexOf(String(id)) + 1);
 
-  const announcements: Announcements = {
-    onDragStart: ({ active }) => `Đã nhấc ${title(active.id)}.`,
-    onDragOver: ({ active, over }) =>
-      over ? `Đã chuyển ${title(active.id)} tới vị trí ${place(over.id)}.` : undefined,
-    onDragEnd: ({ active, over }) =>
-      over ? `Đã thả ${title(active.id)} ở vị trí ${place(over.id)}.` : undefined,
-    onDragCancel: ({ active }) => `Đã huỷ kéo ${title(active.id)}.`,
-  };
+  const announcements = announcementsFor(title, place);
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     if (pending || !over || active.id === over.id) return;
@@ -103,15 +120,53 @@ export function SortableItems<T extends Sortable>({
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={onDragEnd}
-      accessibility={{
-        announcements,
-        screenReaderInstructions: {
-          draggable: 'Nhấn Space để nhấc, mũi tên để di chuyển, Space để thả, Esc để huỷ.',
-        },
-      }}
+      accessibility={{ announcements, screenReaderInstructions: SCREEN_READER_INSTRUCTIONS }}
     >
       <SortableContext items={ids} strategy={strategy}>
         <ReorderBusy value={pending !== null}>{children(ordered)}</ReorderBusy>
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+export type SortableFieldsProps = {
+  /** Row ids in their current order, e.g. the `id` of `useFieldArray` fields. */
+  ids: readonly string[];
+  /** Name of the row at an index, for announcements. */
+  titleAt: (index: number) => string;
+  /** Moves a row; the caller owns the order (e.g. `useFieldArray().move`). */
+  onMove: (from: number, to: number) => void;
+  children: ReactNode;
+};
+
+/**
+ * Keyboard and pointer reordering of rows the caller holds, such as form rows saved later: unlike
+ * `SortableItems` nothing is sent, the move is applied at once. Rows are `SortableItem`s.
+ */
+export function SortableFields({ ids, titleAt, onMove, children }: SortableFieldsProps) {
+  const sensors = useSortSensors();
+  const index = (id: UniqueIdentifier) => ids.indexOf(String(id));
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return;
+    const from = index(active.id);
+    const to = index(over.id);
+    if (from >= 0 && to >= 0) onMove(from, to);
+  };
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={onDragEnd}
+      accessibility={{
+        announcements: announcementsFor(
+          (id) => titleAt(index(id)),
+          (id) => String(index(id) + 1),
+        ),
+        screenReaderInstructions: SCREEN_READER_INSTRUCTIONS,
+      }}
+    >
+      <SortableContext items={[...ids]} strategy={verticalListSortingStrategy}>
+        {children}
       </SortableContext>
     </DndContext>
   );

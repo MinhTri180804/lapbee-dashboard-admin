@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { useFieldArray, useWatch, type Path, type UseFormReturn } from 'react-hook-form';
-import { Button, IconButton, TextArea, TextField } from '@/shared/ui';
+import { Button, IconButton, SortableFields, SortableItem, TextArea, TextField } from '@/shared/ui';
 import { SECTION_ICONS } from '../model/section-icons';
 import type { ProcessStep, SettingsForm } from '../model/types';
 import { NO_UPDATE_TITLE } from './labels';
@@ -23,51 +23,19 @@ function listError(error: unknown): string | undefined {
   return typeof message === 'string' ? message : undefined;
 }
 
-type RowActionsProps = {
-  index: number;
-  count: number;
-  noun: string;
-  readOnly: boolean;
-  onMove: (from: number, to: number) => void;
-  onRemove: (index: number) => void;
-};
-
-function RowActions({ index, count, noun, readOnly, onMove, onRemove }: RowActionsProps) {
-  const n = ordinal(index);
+/** Deletes a row; reordering is by dragging the row's handle. */
+function DeleteButton(props: { label: string; readOnly: boolean; onRemove: () => void }) {
   return (
-    <div className={styles.actions}>
-      <IconButton
-        icon={ArrowUp}
-        size="sm"
-        label={`Đưa ${noun} ${n} lên`}
-        disabled={readOnly || index === 0}
-        onClick={() => {
-          onMove(index, index - 1);
-        }}
-      />
-      <IconButton
-        icon={ArrowDown}
-        size="sm"
-        label={`Đưa ${noun} ${n} xuống`}
-        disabled={readOnly || index === count - 1}
-        onClick={() => {
-          onMove(index, index + 1);
-        }}
-      />
-      <IconButton
-        icon={Trash2}
-        size="sm"
-        label={`Xoá ${noun} ${n}`}
-        disabled={readOnly}
-        onClick={() => {
-          onRemove(index);
-        }}
-      />
-    </div>
+    <IconButton
+      icon={Trash2}
+      size="sm"
+      label={props.label}
+      disabled={props.readOnly}
+      onClick={props.onRemove}
+    />
   );
 }
 
-/** The add button, with how many rows the list has (no upper limit since contract 1.7.0). */
 function AddButton(props: { label: string; count: number; readOnly: boolean; onAdd: () => void }) {
   return (
     <div className={styles.addRow}>
@@ -95,30 +63,47 @@ export function PointList({ form, readOnly }: ListProps) {
   return (
     <div className={styles.list}>
       {fields.length > 0 ? (
-        <ol className={styles.points}>
-          {fields.map((f, i) => (
-            <li key={f.id} className={styles.point}>
-              <span className={styles.no} aria-hidden="true">
-                {ordinal(i)}
-              </span>
-              <TextField
-                label={`Lợi ích ${ordinal(i)}`}
-                className={styles.hideLabel}
-                readOnly={readOnly}
-                {...fieldError(errors?.[i]?.text?.message)}
-                {...register(`bizPoints.${String(i)}.text` as `bizPoints.${number}.text`)}
-              />
-              <RowActions
-                index={i}
-                count={fields.length}
-                noun="lợi ích"
-                readOnly={readOnly}
-                onMove={move}
-                onRemove={remove}
-              />
-            </li>
-          ))}
-        </ol>
+        <SortableFields
+          ids={fields.map((f) => f.id)}
+          titleAt={(i) => `lợi ích ${ordinal(i)}`}
+          onMove={move}
+        >
+          <ol className={styles.points}>
+            {fields.map((f, i) => (
+              <SortableItem
+                key={f.id}
+                id={f.id}
+                title={`lợi ích ${ordinal(i)}`}
+                disabled={readOnly}
+                disabledTitle={NO_UPDATE_TITLE}
+                className={styles.point}
+              >
+                {(handle) => (
+                  <>
+                    {handle}
+                    <span className={styles.no} aria-hidden="true">
+                      {ordinal(i)}
+                    </span>
+                    <TextField
+                      label={`Lợi ích ${ordinal(i)}`}
+                      className={styles.hideLabel}
+                      readOnly={readOnly}
+                      {...fieldError(errors?.[i]?.text?.message)}
+                      {...register(`bizPoints.${String(i)}.text` as `bizPoints.${number}.text`)}
+                    />
+                    <DeleteButton
+                      label={`Xoá lợi ích ${ordinal(i)}`}
+                      readOnly={readOnly}
+                      onRemove={() => {
+                        remove(i);
+                      }}
+                    />
+                  </>
+                )}
+              </SortableItem>
+            ))}
+          </ol>
+        </SortableFields>
       ) : (
         <p className={styles.empty}>Chưa có lợi ích nào.</p>
       )}
@@ -159,24 +144,43 @@ export function EntryList(props: EntryListProps) {
   return (
     <div className={styles.list}>
       {fields.length > 0 ? (
-        <ol className={styles.entries}>
-          {fields.map((f, i) => (
-            <li key={f.id} className={styles.entry}>
-              <div className={styles.entryHead}>
-                <span className="lb-label">{`${noun} ${ordinal(i)}`}</span>
-                <RowActions
-                  index={i}
-                  count={fields.length}
-                  noun={noun}
-                  readOnly={readOnly}
-                  onMove={move}
-                  onRemove={remove}
-                />
-              </div>
-              <EntryFields {...props} index={i} />
-            </li>
-          ))}
-        </ol>
+        <SortableFields
+          ids={fields.map((f) => f.id)}
+          titleAt={(i) => `${noun} ${ordinal(i)}`}
+          onMove={move}
+        >
+          <ol className={styles.entries}>
+            {fields.map((f, i) => (
+              <SortableItem
+                key={f.id}
+                id={f.id}
+                title={`${noun} ${ordinal(i)}`}
+                disabled={readOnly}
+                disabledTitle={NO_UPDATE_TITLE}
+                className={styles.entry}
+              >
+                {(handle) => (
+                  <>
+                    <div className={styles.entryHead}>
+                      <div className={styles.entryName}>
+                        {handle}
+                        <span className="lb-label">{`${noun} ${ordinal(i)}`}</span>
+                      </div>
+                      <DeleteButton
+                        label={`Xoá ${noun} ${ordinal(i)}`}
+                        readOnly={readOnly}
+                        onRemove={() => {
+                          remove(i);
+                        }}
+                      />
+                    </div>
+                    <EntryFields {...props} index={i} />
+                  </>
+                )}
+              </SortableItem>
+            ))}
+          </ol>
+        </SortableFields>
       ) : (
         <p className={styles.empty}>{`Chưa có ${noun.toLowerCase()} nào.`}</p>
       )}

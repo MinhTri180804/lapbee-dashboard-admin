@@ -116,12 +116,17 @@ describe('SitePage · settings 1.6', () => {
     });
   });
 
-  it('reorders and adds business points, sent back as strings', async () => {
+  it('reorders business points by dragging, and adds one, sent back as strings', async () => {
     mockSite();
     const bodies = capturePatch();
     const user = userEvent.setup();
     renderPage('/site?tab=home&block=biz');
-    await user.click(await screen.findByRole('button', { name: 'Đưa lợi ích 02 lên' }));
+    // Drag point 02 above point 01 with the keyboard, as a screen reader user would.
+    (await screen.findByRole('button', { name: 'Đổi thứ tự lợi ích 02' })).focus();
+    await user.keyboard(' ');
+    await user.keyboard('{ArrowUp}');
+    await user.keyboard(' ');
+    expect(screen.getByLabelText('Lợi ích 01')).toHaveValue('Xuất hoá đơn VAT');
     await user.click(screen.getByRole('button', { name: 'Thêm lợi ích' }));
     await user.type(screen.getByLabelText('Lợi ích 03'), 'Ưu tiên trong ngày');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
