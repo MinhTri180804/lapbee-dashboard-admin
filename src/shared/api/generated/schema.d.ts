@@ -1,4 +1,4 @@
-// SINH TỰ ĐỘNG từ openapi.json 1.8.0. Không sửa tay. Chạy npm run gen:api.
+// SINH TỰ ĐỘNG từ openapi.json 1.9.0. Không sửa tay. Chạy npm run gen:api.
 export interface paths {
     "/admin/v1/api-tokens": {
         parameters: {
@@ -4710,8 +4710,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -4722,6 +4765,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -4949,6 +4997,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -5055,8 +5105,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -5067,6 +5160,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -5294,6 +5392,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -5519,8 +5619,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -5531,6 +5674,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -5758,6 +5906,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -5864,8 +6014,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -5876,6 +6069,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -6103,6 +6301,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -6308,8 +6508,51 @@ export interface operations {
                                     phone: string;
                                     /** @default  */
                                     email: string;
-                                    /** @default  */
+                                    /**
+                                     * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                     * @default
+                                     */
                                     hours: string;
+                                    /**
+                                     * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                     * @default null
+                                     */
+                                    openingHours: {
+                                        /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                        defaultHours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        };
+                                        /**
+                                         * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                        /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                        days: {
+                                            /** @enum {string} */
+                                            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                            /** @description `false`: ngày nghỉ. */
+                                            isOpen: boolean;
+                                            /**
+                                             * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                             * @default null
+                                             */
+                                            hours: {
+                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                open: string;
+                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                close: string;
+                                            } | null;
+                                            /**
+                                             * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                             * @default
+                                             */
+                                            closedReason: string;
+                                        }[];
+                                    } | null;
                                     /** @default  */
                                     address: string;
                                     /** @default  */
@@ -6320,6 +6563,11 @@ export interface operations {
                                     showEyebrow: boolean;
                                     /** @default  */
                                     eyebrow: string;
+                                    /**
+                                     * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                     * @default false
+                                     */
+                                    eyebrowShowHours: boolean;
                                     /** @default  */
                                     h1a: string;
                                     /** @default  */
@@ -6547,6 +6795,8 @@ export interface operations {
                                         height: number;
                                         alt: string;
                                     } | null;
+                                    /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                    hoursDisplay: string;
                                 };
                                 /** @description Sắp theo `position`. */
                                 services: {
@@ -6653,8 +6903,51 @@ export interface operations {
                                     phone: string;
                                     /** @default  */
                                     email: string;
-                                    /** @default  */
+                                    /**
+                                     * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                     * @default
+                                     */
                                     hours: string;
+                                    /**
+                                     * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                     * @default null
+                                     */
+                                    openingHours: {
+                                        /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                        defaultHours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        };
+                                        /**
+                                         * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                        /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                        days: {
+                                            /** @enum {string} */
+                                            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                            /** @description `false`: ngày nghỉ. */
+                                            isOpen: boolean;
+                                            /**
+                                             * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                             * @default null
+                                             */
+                                            hours: {
+                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                open: string;
+                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                close: string;
+                                            } | null;
+                                            /**
+                                             * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                             * @default
+                                             */
+                                            closedReason: string;
+                                        }[];
+                                    } | null;
                                     /** @default  */
                                     address: string;
                                     /** @default  */
@@ -6665,6 +6958,11 @@ export interface operations {
                                     showEyebrow: boolean;
                                     /** @default  */
                                     eyebrow: string;
+                                    /**
+                                     * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                     * @default false
+                                     */
+                                    eyebrowShowHours: boolean;
                                     /** @default  */
                                     h1a: string;
                                     /** @default  */
@@ -6892,6 +7190,8 @@ export interface operations {
                                         height: number;
                                         alt: string;
                                     } | null;
+                                    /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                    hoursDisplay: string;
                                 };
                                 services: {
                                     /** @enum {string} */
@@ -7088,8 +7388,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -7100,6 +7443,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -7327,6 +7675,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -7433,8 +7783,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -7445,6 +7838,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -7672,6 +8070,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -7873,8 +8273,51 @@ export interface operations {
                                     phone: string;
                                     /** @default  */
                                     email: string;
-                                    /** @default  */
+                                    /**
+                                     * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                     * @default
+                                     */
                                     hours: string;
+                                    /**
+                                     * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                     * @default null
+                                     */
+                                    openingHours: {
+                                        /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                        defaultHours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        };
+                                        /**
+                                         * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                        /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                        days: {
+                                            /** @enum {string} */
+                                            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                            /** @description `false`: ngày nghỉ. */
+                                            isOpen: boolean;
+                                            /**
+                                             * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                             * @default null
+                                             */
+                                            hours: {
+                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                open: string;
+                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                close: string;
+                                            } | null;
+                                            /**
+                                             * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                             * @default
+                                             */
+                                            closedReason: string;
+                                        }[];
+                                    } | null;
                                     /** @default  */
                                     address: string;
                                     /** @default  */
@@ -7885,6 +8328,11 @@ export interface operations {
                                     showEyebrow: boolean;
                                     /** @default  */
                                     eyebrow: string;
+                                    /**
+                                     * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                     * @default false
+                                     */
+                                    eyebrowShowHours: boolean;
                                     /** @default  */
                                     h1a: string;
                                     /** @default  */
@@ -8112,6 +8560,8 @@ export interface operations {
                                         height: number;
                                         alt: string;
                                     } | null;
+                                    /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                    hoursDisplay: string;
                                 };
                                 /** @description Sắp theo `position`. */
                                 services: {
@@ -8218,8 +8668,51 @@ export interface operations {
                                     phone: string;
                                     /** @default  */
                                     email: string;
-                                    /** @default  */
+                                    /**
+                                     * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                     * @default
+                                     */
                                     hours: string;
+                                    /**
+                                     * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                     * @default null
+                                     */
+                                    openingHours: {
+                                        /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                        defaultHours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        };
+                                        /**
+                                         * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                        /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                        days: {
+                                            /** @enum {string} */
+                                            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                            /** @description `false`: ngày nghỉ. */
+                                            isOpen: boolean;
+                                            /**
+                                             * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                             * @default null
+                                             */
+                                            hours: {
+                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                open: string;
+                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                close: string;
+                                            } | null;
+                                            /**
+                                             * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                             * @default
+                                             */
+                                            closedReason: string;
+                                        }[];
+                                    } | null;
                                     /** @default  */
                                     address: string;
                                     /** @default  */
@@ -8230,6 +8723,11 @@ export interface operations {
                                     showEyebrow: boolean;
                                     /** @default  */
                                     eyebrow: string;
+                                    /**
+                                     * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                     * @default false
+                                     */
+                                    eyebrowShowHours: boolean;
                                     /** @default  */
                                     h1a: string;
                                     /** @default  */
@@ -8457,6 +8955,8 @@ export interface operations {
                                         height: number;
                                         alt: string;
                                     } | null;
+                                    /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                    hoursDisplay: string;
                                 };
                                 services: {
                                     /** @enum {string} */
@@ -8642,8 +9142,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -8654,6 +9197,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -8881,6 +9429,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -8987,8 +9537,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -8999,6 +9592,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -9226,6 +9824,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -9421,8 +10021,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -9433,6 +10076,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -9660,6 +10308,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -9766,8 +10416,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -9778,6 +10471,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -10005,6 +10703,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -10184,12 +10884,52 @@ export interface operations {
                     name?: string;
                     phone?: string;
                     email?: string;
+                    /** @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`. */
                     hours?: string;
+                    /** @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm. */
+                    openingHours?: {
+                        /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                        defaultHours: {
+                            /** @description Giờ mở cửa, `HH:MM`. */
+                            open: string;
+                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                            close: string;
+                        };
+                        /**
+                         * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                         * @default
+                         */
+                        closedReason?: string;
+                        /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                        days: {
+                            /** @enum {string} */
+                            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                            /** @description `false`: ngày nghỉ. */
+                            isOpen: boolean;
+                            /**
+                             * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                             * @default null
+                             */
+                            hours?: {
+                                /** @description Giờ mở cửa, `HH:MM`. */
+                                open: string;
+                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                close: string;
+                            } | null;
+                            /**
+                             * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                             * @default
+                             */
+                            closedReason?: string;
+                        }[];
+                    } | null;
                     address?: string;
                     seoTitle?: string;
                     seoDesc?: string;
                     showEyebrow?: boolean;
                     eyebrow?: string;
+                    /** @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm). */
+                    eyebrowShowHours?: boolean;
                     h1a?: string;
                     h1b?: string;
                     h1hl?: string;
@@ -10313,8 +11053,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -10325,6 +11108,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -10552,6 +11340,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -10658,8 +11448,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -10670,6 +11503,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -10897,6 +11735,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -11102,8 +11942,51 @@ export interface operations {
                                     phone: string;
                                     /** @default  */
                                     email: string;
-                                    /** @default  */
+                                    /**
+                                     * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                     * @default
+                                     */
                                     hours: string;
+                                    /**
+                                     * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                     * @default null
+                                     */
+                                    openingHours: {
+                                        /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                        defaultHours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        };
+                                        /**
+                                         * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                        /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                        days: {
+                                            /** @enum {string} */
+                                            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                            /** @description `false`: ngày nghỉ. */
+                                            isOpen: boolean;
+                                            /**
+                                             * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                             * @default null
+                                             */
+                                            hours: {
+                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                open: string;
+                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                close: string;
+                                            } | null;
+                                            /**
+                                             * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                             * @default
+                                             */
+                                            closedReason: string;
+                                        }[];
+                                    } | null;
                                     /** @default  */
                                     address: string;
                                     /** @default  */
@@ -11114,6 +11997,11 @@ export interface operations {
                                     showEyebrow: boolean;
                                     /** @default  */
                                     eyebrow: string;
+                                    /**
+                                     * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                     * @default false
+                                     */
+                                    eyebrowShowHours: boolean;
                                     /** @default  */
                                     h1a: string;
                                     /** @default  */
@@ -11341,6 +12229,8 @@ export interface operations {
                                         height: number;
                                         alt: string;
                                     } | null;
+                                    /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                    hoursDisplay: string;
                                 };
                                 /** @description Sắp theo `position`. */
                                 services: {
@@ -11447,8 +12337,51 @@ export interface operations {
                                     phone: string;
                                     /** @default  */
                                     email: string;
-                                    /** @default  */
+                                    /**
+                                     * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                     * @default
+                                     */
                                     hours: string;
+                                    /**
+                                     * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                     * @default null
+                                     */
+                                    openingHours: {
+                                        /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                        defaultHours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        };
+                                        /**
+                                         * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                        /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                        days: {
+                                            /** @enum {string} */
+                                            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                            /** @description `false`: ngày nghỉ. */
+                                            isOpen: boolean;
+                                            /**
+                                             * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                             * @default null
+                                             */
+                                            hours: {
+                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                open: string;
+                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                close: string;
+                                            } | null;
+                                            /**
+                                             * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                             * @default
+                                             */
+                                            closedReason: string;
+                                        }[];
+                                    } | null;
                                     /** @default  */
                                     address: string;
                                     /** @default  */
@@ -11459,6 +12392,11 @@ export interface operations {
                                     showEyebrow: boolean;
                                     /** @default  */
                                     eyebrow: string;
+                                    /**
+                                     * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                     * @default false
+                                     */
+                                    eyebrowShowHours: boolean;
                                     /** @default  */
                                     h1a: string;
                                     /** @default  */
@@ -11686,6 +12624,8 @@ export interface operations {
                                         height: number;
                                         alt: string;
                                     } | null;
+                                    /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                    hoursDisplay: string;
                                 };
                                 services: {
                                     /** @enum {string} */
@@ -11871,8 +12811,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -11883,6 +12866,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -12110,6 +13098,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -12216,8 +13206,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -12228,6 +13261,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -12455,6 +13493,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -12651,8 +13691,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -12663,6 +13746,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -12890,6 +13978,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -12996,8 +14086,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -13008,6 +14141,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -13235,6 +14373,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -13468,8 +14608,51 @@ export interface operations {
                                     phone: string;
                                     /** @default  */
                                     email: string;
-                                    /** @default  */
+                                    /**
+                                     * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                     * @default
+                                     */
                                     hours: string;
+                                    /**
+                                     * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                     * @default null
+                                     */
+                                    openingHours: {
+                                        /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                        defaultHours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        };
+                                        /**
+                                         * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                        /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                        days: {
+                                            /** @enum {string} */
+                                            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                            /** @description `false`: ngày nghỉ. */
+                                            isOpen: boolean;
+                                            /**
+                                             * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                             * @default null
+                                             */
+                                            hours: {
+                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                open: string;
+                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                close: string;
+                                            } | null;
+                                            /**
+                                             * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                             * @default
+                                             */
+                                            closedReason: string;
+                                        }[];
+                                    } | null;
                                     /** @default  */
                                     address: string;
                                     /** @default  */
@@ -13480,6 +14663,11 @@ export interface operations {
                                     showEyebrow: boolean;
                                     /** @default  */
                                     eyebrow: string;
+                                    /**
+                                     * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                     * @default false
+                                     */
+                                    eyebrowShowHours: boolean;
                                     /** @default  */
                                     h1a: string;
                                     /** @default  */
@@ -13707,6 +14895,8 @@ export interface operations {
                                         height: number;
                                         alt: string;
                                     } | null;
+                                    /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                    hoursDisplay: string;
                                 };
                                 /** @description Sắp theo `position`. */
                                 services: {
@@ -13813,8 +15003,51 @@ export interface operations {
                                     phone: string;
                                     /** @default  */
                                     email: string;
-                                    /** @default  */
+                                    /**
+                                     * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                     * @default
+                                     */
                                     hours: string;
+                                    /**
+                                     * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                     * @default null
+                                     */
+                                    openingHours: {
+                                        /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                        defaultHours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        };
+                                        /**
+                                         * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                        /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                        days: {
+                                            /** @enum {string} */
+                                            day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                            /** @description `false`: ngày nghỉ. */
+                                            isOpen: boolean;
+                                            /**
+                                             * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                             * @default null
+                                             */
+                                            hours: {
+                                                /** @description Giờ mở cửa, `HH:MM`. */
+                                                open: string;
+                                                /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                                close: string;
+                                            } | null;
+                                            /**
+                                             * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                             * @default
+                                             */
+                                            closedReason: string;
+                                        }[];
+                                    } | null;
                                     /** @default  */
                                     address: string;
                                     /** @default  */
@@ -13825,6 +15058,11 @@ export interface operations {
                                     showEyebrow: boolean;
                                     /** @default  */
                                     eyebrow: string;
+                                    /**
+                                     * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                     * @default false
+                                     */
+                                    eyebrowShowHours: boolean;
                                     /** @default  */
                                     h1a: string;
                                     /** @default  */
@@ -14052,6 +15290,8 @@ export interface operations {
                                         height: number;
                                         alt: string;
                                     } | null;
+                                    /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                    hoursDisplay: string;
                                 };
                                 services: {
                                     /** @enum {string} */
@@ -14237,8 +15477,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -14249,6 +15532,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -14476,6 +15764,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -14582,8 +15872,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -14594,6 +15927,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -14821,6 +16159,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -15025,8 +16365,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -15037,6 +16420,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -15264,6 +16652,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             /** @description Sắp theo `position`. */
                             services: {
@@ -15370,8 +16760,51 @@ export interface operations {
                                 phone: string;
                                 /** @default  */
                                 email: string;
-                                /** @default  */
+                                /**
+                                 * @description Chuỗi giờ hoạt động tự gõ; rỗng: dùng chuỗi tự sinh từ `openingHours`.
+                                 * @default
+                                 */
                                 hours: string;
+                                /**
+                                 * @description Giờ hoạt động theo từng ngày; `null`: chưa cấu hình. Khi sửa, gửi thì thay cả cụm.
+                                 * @default null
+                                 */
+                                openingHours: {
+                                    /** @description Khung giờ chung cho mọi ngày mở cửa. */
+                                    defaultHours: {
+                                        /** @description Giờ mở cửa, `HH:MM`. */
+                                        open: string;
+                                        /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                        close: string;
+                                    };
+                                    /**
+                                     * @description Lý do nghỉ chung cho các ngày nghỉ không ghi lý do riêng.
+                                     * @default
+                                     */
+                                    closedReason: string;
+                                    /** @description Đúng 7 ngày theo thứ tự `mon` → `sun`. */
+                                    days: {
+                                        /** @enum {string} */
+                                        day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                        /** @description `false`: ngày nghỉ. */
+                                        isOpen: boolean;
+                                        /**
+                                         * @description Khung giờ riêng của ngày này; `null`: dùng `defaultHours`. Bỏ qua khi nghỉ.
+                                         * @default null
+                                         */
+                                        hours: {
+                                            /** @description Giờ mở cửa, `HH:MM`. */
+                                            open: string;
+                                            /** @description Giờ đóng cửa, `HH:MM`, sau giờ mở cửa. */
+                                            close: string;
+                                        } | null;
+                                        /**
+                                         * @description Lý do nghỉ của ngày này; rỗng: dùng `closedReason` chung. Bỏ qua khi mở cửa.
+                                         * @default
+                                         */
+                                        closedReason: string;
+                                    }[];
+                                } | null;
                                 /** @default  */
                                 address: string;
                                 /** @default  */
@@ -15382,6 +16815,11 @@ export interface operations {
                                 showEyebrow: boolean;
                                 /** @default  */
                                 eyebrow: string;
+                                /**
+                                 * @description Nối chuỗi giờ hoạt động vào sau `eyebrow` (landing làm).
+                                 * @default false
+                                 */
+                                eyebrowShowHours: boolean;
                                 /** @default  */
                                 h1a: string;
                                 /** @default  */
@@ -15609,6 +17047,8 @@ export interface operations {
                                     height: number;
                                     alt: string;
                                 } | null;
+                                /** @description Chuỗi giờ hoạt động landing sẽ hiện: `hours` nếu có, không thì chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
+                                hoursDisplay: string;
                             };
                             services: {
                                 /** @enum {string} */
@@ -16727,12 +18167,32 @@ export interface operations {
                             name: string;
                             phone: string;
                             email: string;
+                            /** @description Chuỗi giờ hoạt động để hiện: chuỗi admin tự gõ, hoặc chuỗi tự sinh từ `openingHours` (rỗng khi chưa cấu hình). */
                             hours: string;
+                            /** @description Giờ hoạt động từng ngày; `null` khi admin chưa cấu hình. */
+                            openingHours: {
+                                /** @description Múi giờ của các khung giờ, luôn là `Asia/Ho_Chi_Minh`. */
+                                timezone: string;
+                                /** @description Đúng 7 ngày từ Thứ 2 (`mon`) đến Chủ nhật (`sun`), giờ đã điền sẵn. */
+                                days: {
+                                    /** @enum {string} */
+                                    day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+                                    isOpen: boolean;
+                                    /** @description Giờ mở cửa `HH:MM`; `null` khi nghỉ. */
+                                    open: string | null;
+                                    /** @description Giờ đóng cửa `HH:MM`; `null` khi nghỉ. */
+                                    close: string | null;
+                                    /** @description Lý do nghỉ (riêng của ngày hoặc lý do chung); rỗng khi mở cửa hoặc không ghi. */
+                                    closedReason: string;
+                                }[];
+                            } | null;
                             address: string;
                             seoTitle: string;
                             seoDesc: string;
                             showEyebrow: boolean;
                             eyebrow: string;
+                            /** @description Nối chuỗi `hours` vào sau `eyebrow` khi hiển thị. */
+                            eyebrowShowHours: boolean;
                             h1a: string;
                             h1b: string;
                             h1hl: string;

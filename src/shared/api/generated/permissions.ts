@@ -1,4 +1,4 @@
-// SINH TỰ ĐỘNG từ openapi.json 1.8.0. Không sửa tay. Chạy npm run gen:api.
+// SINH TỰ ĐỘNG từ openapi.json 1.9.0. Không sửa tay. Chạy npm run gen:api.
 export const PERMISSION_KEYS = [
   "audit.read",
   "category.manage",

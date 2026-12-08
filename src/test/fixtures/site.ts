@@ -9,16 +9,34 @@ const photo = {
   alt: 'Anh Minh',
 };
 
+/** Mon–Fri on the common hours, Saturday mornings, Sunday closed (contract 1.9.0). */
+export const openingHoursFixture = {
+  defaultHours: { open: '08:00', close: '20:00' },
+  closedReason: 'Nghỉ cuối tuần',
+  days: [
+    { day: 'mon', isOpen: true, hours: null, closedReason: '' },
+    { day: 'tue', isOpen: true, hours: null, closedReason: '' },
+    { day: 'wed', isOpen: true, hours: null, closedReason: '' },
+    { day: 'thu', isOpen: true, hours: null, closedReason: '' },
+    { day: 'fri', isOpen: true, hours: null, closedReason: '' },
+    { day: 'sat', isOpen: true, hours: { open: '08:00', close: '12:00' }, closedReason: '' },
+    { day: 'sun', isOpen: false, hours: null, closedReason: '' },
+  ],
+} satisfies NonNullable<Res<'/admin/v1/site', 'get', 200>['draft']['settings']['openingHours']>;
+
 const settings = {
   name: 'LAPBEE',
   phone: '1900 0000',
   email: 'hello@lapbee.test',
-  hours: '08:00 - 20:00',
+  hours: '',
+  openingHours: openingHoursFixture as typeof openingHoursFixture | null,
+  hoursDisplay: '08:00 – 20:00, Thứ 2 – Thứ 6 · 08:00 – 12:00, Thứ 7 · Chủ nhật nghỉ',
   address: '12 Nguyễn Huệ, Quận 1',
   seoTitle: 'LAPBEE - Sửa laptop',
   seoDesc: 'Sửa chữa laptop uy tín',
   showEyebrow: true,
   eyebrow: 'Dịch vụ laptop',
+  eyebrowShowHours: true,
   h1a: 'Laptop của bạn',
   h1b: 'khoẻ lại như mới',
   h1hl: 'như mới',

@@ -14,6 +14,7 @@ import {
   SETTINGS_TAB,
   SITE_BLOCKS,
   settingsFormPath,
+  settingsLocation,
   siteHref,
   teamToForm,
   timelineToForm,
@@ -466,5 +467,92 @@ describe('SERVICE_ICONS', () => {
 
   it('has a component for each icon', () => {
     for (const { Icon } of SERVICE_ICONS) expect(Icon).toBeTruthy();
+  });
+});
+
+describe('settings form 1.9 · opening hours', () => {
+  const settings = dto.draft.settings;
+
+  it('drops hoursDisplay and keeps eyebrowShowHours', () => {
+    const form = settingsToForm(settings);
+    expect(form).not.toHaveProperty('hoursDisplay');
+    expect(form.eyebrowShowHours).toBe(true);
+    expect(form.openingHours.configured).toBe(true);
+  });
+
+  it('returns null when only form-side state changed (custom hours left off)', () => {
+    const initial = settingsToForm(settings);
+    const form = structuredClone(initial);
+    const mon = form.openingHours.days[0];
+    if (!mon) throw new Error('no monday');
+    mon.hours = { open: '09:00', close: '17:00' };
+    expect(settingsPatch(form, initial, 3)).toBeNull();
+  });
+
+  it('sends the whole openingHours when one day changes', () => {
+    const initial = settingsToForm(settings);
+    const form = structuredClone(initial);
+    const sun = form.openingHours.days[6];
+    if (!sun) throw new Error('no sunday');
+    sun.closedReason = 'Nghỉ lễ';
+    const patch = settingsPatch(form, initial, 3);
+    expect(patch).toEqual({
+      version: 3,
+      openingHours: {
+        ...settings.openingHours,
+        days: settings.openingHours?.days.map((d) =>
+          d.day === 'sun' ? { ...d, closedReason: 'Nghỉ lễ' } : d,
+        ),
+      },
+    });
+  });
+
+  it('sends openingHours: null once cleared', () => {
+    const initial = settingsToForm(settings);
+    const form = structuredClone(initial);
+    form.openingHours.configured = false;
+    expect(settingsPatch(form, initial, 3)).toEqual({ version: 3, openingHours: null });
+  });
+
+  it('sends nothing for an unconfigured form left alone, the defaults once configured', () => {
+    const initial = settingsToForm({ ...settings, openingHours: null });
+    expect(settingsPatch(structuredClone(initial), initial, 3)).toBeNull();
+    const form = structuredClone(initial);
+    form.openingHours.configured = true;
+    const patch = settingsPatch(form, initial, 3);
+    expect(patch?.openingHours?.defaultHours).toEqual({ open: '08:00', close: '20:00' });
+    expect(patch?.openingHours?.days.every((d) => d.isOpen && d.hours === null)).toBe(true);
+  });
+
+  it('sends eyebrowShowHours and hours like any other field', () => {
+    const initial = settingsToForm(settings);
+    const form = { ...structuredClone(initial), eyebrowShowHours: false, hours: 'Cả tuần' };
+    expect(settingsPatch(form, initial, 3)).toEqual({
+      version: 3,
+      eyebrowShowHours: false,
+      hours: 'Cả tuần',
+    });
+  });
+
+  it('maps openingHours error paths onto form paths', () => {
+    expect(settingsFormPath('openingHours.days.5.hours.close')).toBe(
+      'openingHours.days.5.hours.close',
+    );
+    expect(settingsFormPath('openingHours.days.5.hours')).toBe('openingHours.days.5.hours.close');
+    expect(settingsFormPath('openingHours.defaultHours.open')).toBe(
+      'openingHours.defaultHours.open',
+    );
+    expect(settingsFormPath('openingHours.days.6.closedReason')).toBe(
+      'openingHours.days.6.closedReason',
+    );
+    expect(settingsFormPath('openingHours.closedReason')).toBe('openingHours.closedReason');
+    expect(settingsFormPath('openingHours.days')).toBe('openingHours.days.root');
+    expect(settingsFormPath('openingHours.days.0.day')).toBe('openingHours.days.root');
+    expect(settingsFormPath('openingHours')).toBe('openingHours.days.root');
+  });
+
+  it('routes the new fields to their tabs', () => {
+    expect(settingsLocation('openingHours.days.5.hours.close')).toEqual({ tab: 'general' });
+    expect(settingsLocation('eyebrowShowHours')).toEqual({ tab: 'home', block: 'hero' });
   });
 });

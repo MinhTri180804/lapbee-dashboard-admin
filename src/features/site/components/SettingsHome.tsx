@@ -43,13 +43,20 @@ export type SettingsHomeProps = SettingsPanelProps &
     heroImage: { thumbUrl: string } | null;
     /** Remembers the URLs of a picked hero image. */
     onHeroMedia: (m: MediaThumb) => void;
+    /** `hoursDisplay` of the saved draft, shown after the eyebrow when `eyebrowShowHours`. */
+    hoursDisplay: string;
   };
 
 export function SettingsHome(props: SettingsHomeProps) {
   const { form, readOnly, warnings, block } = props;
   const { register, control, formState } = form;
   const { errors } = formState;
-  const showEyebrow = useWatch({ control, name: 'showEyebrow' });
+  const [showEyebrow, eyebrow, eyebrowShowHours] = useWatch({
+    control,
+    name: ['showEyebrow', 'eyebrow', 'eyebrowShowHours'],
+  });
+  const hoursUnsaved =
+    formState.dirtyFields.openingHours !== undefined || formState.dirtyFields.hours === true;
   const warn = (path: string) => warnings.get(`settings.${path}`);
   const text = { form, readOnly, warnings };
 
@@ -87,6 +94,35 @@ export function SettingsHome(props: SettingsHomeProps) {
                 {...register('eyebrow')}
               />
             </Field>
+            <Controller
+              control={control}
+              name="eyebrowShowHours"
+              render={({ field }) => (
+                <Switch
+                  label={SETTINGS_LABEL.eyebrowShowHours}
+                  checked={field.value}
+                  onChange={field.onChange}
+                  disabled={readOnly || !showEyebrow}
+                />
+              )}
+            />
+            {showEyebrow && eyebrowShowHours ? (
+              <div className={styles.eyebrowPreview}>
+                <p>
+                  <span className="lb-label">
+                    Xem trước{hoursUnsaved ? ' · giờ theo bản đã lưu' : ''}
+                  </span>{' '}
+                  <span data-testid="eyebrow-preview">
+                    {[eyebrow.trim(), props.hoursDisplay].filter(Boolean).join(' · ')}
+                  </span>
+                </p>
+                <p className={styles.hint}>
+                  {props.hoursDisplay
+                    ? 'Bỏ phần giờ gõ tay trong dòng trạng thái để không bị lặp.'
+                    : 'Chưa có giờ hoạt động để hiện. Cấu hình ở Thông tin chung.'}
+                </p>
+              </div>
+            ) : null}
           </div>
           <div className={styles.gridNarrow}>
             {HEADLINE.map((name) => (

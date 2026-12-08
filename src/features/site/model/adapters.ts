@@ -1,4 +1,5 @@
 import { formatDateTime } from '@/shared/lib/format-date';
+import { openingHoursFormPath, openingHoursFromForm, openingHoursToForm } from './opening-hours';
 import type {
   ErrorLocation,
   ItemCreateBodyMap,
@@ -65,15 +66,17 @@ function changedFields<T extends object>(form: T, initial: T): Partial<T> {
 const STATS_CELLS = 4;
 
 export function settingsToForm(settings: Settings): SettingsForm {
-  const { bizPoints, ...withImage } = settings;
-  // `heroImage` is response-only: it never goes back in a PATCH.
+  const { bizPoints, openingHours, ...withImage } = settings;
+  // `heroImage` and `hoursDisplay` are response-only: they never go back in a PATCH.
   const rest: Partial<typeof withImage> = { ...withImage };
   delete rest.heroImage;
+  delete rest.hoursDisplay;
   const stats = settings.stats.slice(0, STATS_CELLS).map((s) => ({ v: s.v, l: s.l }));
   while (stats.length < STATS_CELLS) stats.push({ v: '', l: '' });
   return {
-    ...(rest as Omit<typeof withImage, 'heroImage'>),
+    ...(rest as Omit<typeof withImage, 'heroImage' | 'hoursDisplay'>),
     stats,
+    openingHours: openingHoursToForm(openingHours),
     bizPoints: bizPoints.map((text) => ({ text })),
     processSteps: settings.processSteps.map((s) => ({ ...s })),
     principles: settings.principles.map((p) => ({ ...p })),
@@ -85,12 +88,19 @@ export function settingsPatch(
   initial: SettingsForm,
   version: number,
 ): SettingsPatch | null {
-  const { bizPoints, ...changed } = changedFields(form, initial);
-  if (Object.keys(changed).length === 0 && bizPoints === undefined) return null;
+  const { bizPoints, openingHours: hoursForm, ...changed } = changedFields(form, initial);
+  // The form keeps fields the API does not see (custom hours left off, defaults while not
+  // configured): compare what would be sent. The API replaces `openingHours` whole.
+  const openingHours = hoursForm ? openingHoursFromForm(hoursForm) : undefined;
+  const hoursChanged =
+    openingHours !== undefined &&
+    !deepEqual(openingHours, openingHoursFromForm(initial.openingHours));
+  if (Object.keys(changed).length === 0 && bizPoints === undefined && !hoursChanged) return null;
   return {
     version,
     ...changed,
     ...(bizPoints ? { bizPoints: bizPoints.map((p) => p.text) } : {}),
+    ...(hoursChanged ? { openingHours } : {}),
   };
 }
 
@@ -99,11 +109,13 @@ export const SETTINGS_TAB: Record<keyof SettingsForm, SiteTab> = {
   phone: 'general',
   email: 'general',
   hours: 'general',
+  openingHours: 'general',
   address: 'general',
   seoTitle: 'general',
   seoDesc: 'general',
   showEyebrow: 'home',
   eyebrow: 'home',
+  eyebrowShowHours: 'home',
   h1a: 'home',
   h1b: 'home',
   h1hl: 'home',
@@ -166,6 +178,7 @@ export function blockFor(tab: SiteTab, value: string | null): SiteBlock | undefi
 export const BLOCK_OF: Partial<Record<keyof SettingsForm, SiteBlock>> = {
   showEyebrow: 'hero',
   eyebrow: 'hero',
+  eyebrowShowHours: 'hero',
   h1a: 'hero',
   h1b: 'hero',
   h1hl: 'hero',
@@ -227,10 +240,12 @@ const LIST_FIELDS: Partial<Record<keyof SettingsForm, readonly string[]>> = {
 
 /**
  * The form path for a `PATCH /site/settings` error path, or null when the form has no such
- * field: `bizPoints.1` → `bizPoints.1.text`, `processSteps.2.title` as is.
+ * field: `bizPoints.1` → `bizPoints.1.text`, `processSteps.2.title` as is, and the
+ * `openingHours.…` paths through `openingHoursFormPath`.
  */
 export function settingsFormPath(path: string): string | null {
   const [key, index, field, ...extra] = path.split('.');
+  if (key === 'openingHours') return openingHoursFormPath(path.split('.').slice(1));
   if (key === undefined || !isSettingsKey(key) || extra.length > 0) return null;
   if (index === undefined) return key;
   if (!/^\d+$/.test(index)) return null;

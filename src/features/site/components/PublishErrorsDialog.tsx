@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { FieldError } from '@/shared/api/errors';
 import { Dialog } from '@/shared/ui';
 import { locateError, siteHref } from '../model/adapters';
+import { openingHoursPartLabel } from '../model/opening-hours';
 import type { ErrorLocation, SettingsForm, SiteDraft } from '../model/types';
 import { ITEM_META, SETTINGS_GROUP, SETTINGS_LABEL, TAB_LABEL } from './labels';
 import styles from './PublishErrorsDialog.module.css';
@@ -13,11 +14,15 @@ export type PublishErrorsDialogProps = {
   onClose: () => void;
 };
 
-/** "Ảnh hero", "Quy trình · Bước 03", "Dải số liệu · 01". */
+/** "Ảnh hero", "Quy trình · Bước 03", "Dải số liệu · 01", "Giờ hoạt động · Thứ 7". */
 function settingsFieldLabel(field: string): string {
-  const [key, index] = field.split('.');
+  const [key, index, ...rest] = field.split('.');
   const name = key as keyof SettingsForm;
   const label = SETTINGS_LABEL[name];
+  if (name === 'openingHours') {
+    const part = index === undefined ? null : openingHoursPartLabel([index, ...rest]);
+    return part ? `${label} · ${part}` : label;
+  }
   const numbered =
     index !== undefined && /^\d+$/.test(index)
       ? `${label} ${String(Number(index) + 1).padStart(2, '0')}`

@@ -105,6 +105,8 @@ function SiteEditor({ site }: { site: SiteView }) {
     // A new server version replaces a clean form (P2-3). A dirty form keeps its baseline, so a
     // stale save still gets its 409, except right after a conflict: then the reload is rebased.
     followServerWhenClean: true,
+    // Sent whole, so a rebase takes it whole too rather than mixing two versions' days.
+    leaves: ['openingHours'],
   });
   const { baseline } = rebasing;
 
@@ -229,6 +231,7 @@ function SiteEditor({ site }: { site: SiteView }) {
   const guard = useUnsavedGuard(isDirty);
   const readOnly = !canUpdate;
   const panel = { form, readOnly, warnings: site.warnings };
+  const { hoursDisplay } = site.draft.settings;
   const serverError = form.formState.errors.root?.server?.message;
 
   return (
@@ -259,13 +262,14 @@ function SiteEditor({ site }: { site: SiteView }) {
               {serverError}
             </p>
           ) : null}
-          {tab === 'general' ? <SettingsGeneral {...panel} /> : null}
+          {tab === 'general' ? <SettingsGeneral {...panel} hoursDisplay={hoursDisplay} /> : null}
           {tab === 'home' ? (
             <SettingsHome
               {...panel}
               {...blockTabs<HomeBlock>()}
               heroImage={heroImage}
               onHeroMedia={onHeroMedia}
+              hoursDisplay={hoursDisplay}
             />
           ) : null}
           {tab === 'team' ? <SettingsTeam {...panel} {...blockTabs<TeamBlock>()} /> : null}
