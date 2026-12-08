@@ -256,43 +256,44 @@ function HeroImageField({ form, readOnly, warnings, heroImage, onHeroMedia }: Se
   const [picking, setPicking] = useState(false);
   const noUpdate = readOnly ? NO_UPDATE_TITLE : undefined;
   const error = formState.errors.heroMediaId?.message;
+  const pick = () => {
+    setPicking(true);
+  };
   return (
     <div className={styles.heroImage}>
-      {heroImage ? (
-        <img
-          className={styles.heroThumb}
-          src={heroImage.thumbUrl}
-          alt=""
-          data-testid="hero-thumb"
-        />
-      ) : (
-        <span className={styles.heroEmpty} aria-hidden="true">
-          <span className="lb-label">{heroMediaId ? 'Ảnh đã bị xoá' : '4 : 5'}</span>
-        </span>
-      )}
-      <div className={styles.heroSide}>
-        <span className="lb-label">Bên phải · ảnh hero</span>
-        <p className={styles.note}>
-          Ảnh dọc tỉ lệ 4:5. Chưa có ảnh thì website hiện khung gạch chéo với nhãn bên dưới.
-        </p>
-        {error ? (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        ) : null}
-        <div className={styles.actions}>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={ImageUp}
+      <span className="lb-label">Ảnh hero · bên phải trang chủ, ảnh dọc 4:5</span>
+      <div className={styles.heroRow}>
+        <div className={styles.heroFrameCol}>
+          {/* The frame itself opens the picker: the image, or the empty hatched frame. */}
+          <button
+            type="button"
+            className={styles.heroFrame}
             disabled={readOnly}
             title={noUpdate}
-            onClick={() => {
-              setPicking(true);
-            }}
+            aria-label={heroImage ? 'Đổi ảnh' : 'Chọn ảnh'}
+            onClick={pick}
           >
-            {heroMediaId ? 'Đổi ảnh' : 'Chọn ảnh'}
-          </Button>
+            {heroImage ? (
+              <>
+                <img
+                  className={styles.heroThumb}
+                  src={heroImage.thumbUrl}
+                  alt=""
+                  data-testid="hero-thumb"
+                />
+                <span className={styles.heroOverlay} aria-hidden="true">
+                  <ImageUp size={18} />
+                  Đổi ảnh
+                </span>
+              </>
+            ) : (
+              <span className={styles.heroEmpty} aria-hidden="true">
+                <ImageUp size={20} />
+                <span>{heroMediaId ? 'Ảnh đã bị xoá' : 'Chọn ảnh'}</span>
+                <span className="lb-label">4 : 5</span>
+              </span>
+            )}
+          </button>
           {heroMediaId ? (
             <Button
               variant="ghost"
@@ -308,13 +309,21 @@ function HeroImageField({ form, readOnly, warnings, heroImage, onHeroMedia }: Se
             </Button>
           ) : null}
         </div>
-        <SettingsText
-          form={form}
-          readOnly={readOnly}
-          warnings={warnings}
-          name="heroImageLabel"
-          hint="Hiện trên khung khi chưa có ảnh, và là chữ thay thế của ảnh"
-        />
+        <div className={styles.heroSide}>
+          {error ? (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          ) : null}
+          <SettingsText
+            form={form}
+            readOnly={readOnly}
+            warnings={warnings}
+            name="heroImageLabel"
+            placeholder="vd. Ảnh xưởng sửa chữa"
+            hint="Hiện trên khung gạch chéo khi chưa có ảnh, và là chữ thay thế của ảnh."
+          />
+        </div>
       </div>
       <MediaPicker
         crop={PORTRAIT_ASPECT}
