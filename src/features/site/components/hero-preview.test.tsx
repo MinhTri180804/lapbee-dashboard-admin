@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 describe('HeroPreview', () => {
-  it('shows the headline, the image and the floating figure', () => {
+  it('shows the headline and the image', () => {
     render(<HeroPreview values={values} />);
     expect(within(preview()).getByRole('heading', { level: 2 })).toHaveTextContent(
       'Laptop của bạnkhoẻ lại như mới như mới.',
@@ -28,16 +28,12 @@ describe('HeroPreview', () => {
       'src',
       'https://cdn.lapbee.test/media/minh.jpg',
     );
-    expect(within(preview()).getByTestId('hero-badge')).toHaveTextContent(
-      '14+năm kinh nghiệm từ LAPPY 2012',
-    );
   });
 
-  it('shows the hatched frame with its label when there is no image, and no badge when off', () => {
-    render(<HeroPreview values={{ ...values, image: null, showHeroBadge: false }} />);
+  it('shows the hatched frame with its label when there is no image', () => {
+    render(<HeroPreview values={{ ...values, image: null }} />);
     expect(within(preview()).queryByRole('img')).not.toBeInTheDocument();
     expect(within(preview()).getByText('Ảnh xưởng sửa chữa')).toBeInTheDocument();
-    expect(within(preview()).queryByTestId('hero-badge')).not.toBeInTheDocument();
   });
 
   it('shows the landing domain, hidden when VITE_LANDING_URL is empty', () => {

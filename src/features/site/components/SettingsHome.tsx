@@ -49,10 +49,7 @@ export function SettingsHome(props: SettingsHomeProps) {
   const { form, readOnly, warnings, block } = props;
   const { register, control, formState } = form;
   const { errors } = formState;
-  const [showEyebrow, showHeroBadge] = useWatch({
-    control,
-    name: ['showEyebrow', 'showHeroBadge'],
-  });
+  const showEyebrow = useWatch({ control, name: 'showEyebrow' });
   const warn = (path: string) => warnings.get(`settings.${path}`);
   const text = { form, readOnly, warnings };
 
@@ -133,39 +130,6 @@ export function SettingsHome(props: SettingsHomeProps) {
             </Field>
           </div>
           <HeroImageField {...props} />
-          <div className={styles.sunken}>
-            <Controller
-              control={control}
-              name="showHeroBadge"
-              render={({ field }) => (
-                <Switch
-                  label={SETTINGS_LABEL.showHeroBadge}
-                  checked={field.value}
-                  onChange={field.onChange}
-                  disabled={readOnly}
-                />
-              )}
-            />
-            <div className={styles.badgeRow}>
-              <TextField
-                label="Ô số liệu · giá trị"
-                placeholder="vd. 14+"
-                readOnly={readOnly}
-                disabled={!showHeroBadge}
-                {...fieldError(errors.heroBadge?.v?.message)}
-                {...register('heroBadge.v')}
-              />
-              <TextArea
-                label="Ô số liệu · nhãn"
-                hint="Xuống dòng được"
-                rows={2}
-                readOnly={readOnly}
-                disabled={!showHeroBadge}
-                {...fieldError(errors.heroBadge?.l?.message)}
-                {...register('heroBadge.l')}
-              />
-            </div>
-          </div>
         </Block>
       ) : null}
       {block === 'stats' ? (

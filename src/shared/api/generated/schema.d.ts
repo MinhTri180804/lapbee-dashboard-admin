@@ -1,4 +1,4 @@
-// SINH TỰ ĐỘNG từ openapi.json 1.7.0. Không sửa tay. Chạy npm run gen:api.
+// SINH TỰ ĐỘNG từ openapi.json 1.8.0. Không sửa tay. Chạy npm run gen:api.
 export interface paths {
     "/admin/v1/api-tokens": {
         parameters: {
@@ -4751,24 +4751,6 @@ export interface operations {
                                  */
                                 heroImageLabel: string;
                                 /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
-                                /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
                                  */
@@ -5113,24 +5095,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -5596,24 +5560,6 @@ export interface operations {
                                  */
                                 heroImageLabel: string;
                                 /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
-                                /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
                                  */
@@ -5958,24 +5904,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -6421,24 +6349,6 @@ export interface operations {
                                      */
                                     heroImageLabel: string;
                                     /**
-                                     * @description Hiện ô số liệu nổi trên ảnh hero.
-                                     * @default false
-                                     */
-                                    showHeroBadge: boolean;
-                                    /**
-                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                     * @default {
-                                     *       "v": "",
-                                     *       "l": ""
-                                     *     }
-                                     */
-                                    heroBadge: {
-                                        /** @default  */
-                                        v: string;
-                                        /** @default  */
-                                        l: string;
-                                    };
-                                    /**
                                      * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                      * @default
                                      */
@@ -6783,24 +6693,6 @@ export interface operations {
                                      * @default
                                      */
                                     heroImageLabel: string;
-                                    /**
-                                     * @description Hiện ô số liệu nổi trên ảnh hero.
-                                     * @default false
-                                     */
-                                    showHeroBadge: boolean;
-                                    /**
-                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                     * @default {
-                                     *       "v": "",
-                                     *       "l": ""
-                                     *     }
-                                     */
-                                    heroBadge: {
-                                        /** @default  */
-                                        v: string;
-                                        /** @default  */
-                                        l: string;
-                                    };
                                     /**
                                      * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                      * @default
@@ -7237,24 +7129,6 @@ export interface operations {
                                  */
                                 heroImageLabel: string;
                                 /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
-                                /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
                                  */
@@ -7599,24 +7473,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -8058,24 +7914,6 @@ export interface operations {
                                      */
                                     heroImageLabel: string;
                                     /**
-                                     * @description Hiện ô số liệu nổi trên ảnh hero.
-                                     * @default false
-                                     */
-                                    showHeroBadge: boolean;
-                                    /**
-                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                     * @default {
-                                     *       "v": "",
-                                     *       "l": ""
-                                     *     }
-                                     */
-                                    heroBadge: {
-                                        /** @default  */
-                                        v: string;
-                                        /** @default  */
-                                        l: string;
-                                    };
-                                    /**
                                      * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                      * @default
                                      */
@@ -8420,24 +8258,6 @@ export interface operations {
                                      * @default
                                      */
                                     heroImageLabel: string;
-                                    /**
-                                     * @description Hiện ô số liệu nổi trên ảnh hero.
-                                     * @default false
-                                     */
-                                    showHeroBadge: boolean;
-                                    /**
-                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                     * @default {
-                                     *       "v": "",
-                                     *       "l": ""
-                                     *     }
-                                     */
-                                    heroBadge: {
-                                        /** @default  */
-                                        v: string;
-                                        /** @default  */
-                                        l: string;
-                                    };
                                     /**
                                      * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                      * @default
@@ -8863,24 +8683,6 @@ export interface operations {
                                  */
                                 heroImageLabel: string;
                                 /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
-                                /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
                                  */
@@ -9225,24 +9027,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -9678,24 +9462,6 @@ export interface operations {
                                  */
                                 heroImageLabel: string;
                                 /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
-                                /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
                                  */
@@ -10040,24 +9806,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -10458,15 +10206,6 @@ export interface operations {
                     heroMediaId?: string | null;
                     /** @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng của ảnh. */
                     heroImageLabel?: string;
-                    /** @description Hiện ô số liệu nổi trên ảnh hero. */
-                    showHeroBadge?: boolean;
-                    /** @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng). */
-                    heroBadge?: {
-                        /** @default  */
-                        v?: string;
-                        /** @default  */
-                        l?: string;
-                    };
                     /** @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp. */
                     bizEyebrow?: string;
                     /** @description Tiêu đề khối doanh nghiệp. */
@@ -10614,24 +10353,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -10977,24 +10698,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -11440,24 +11143,6 @@ export interface operations {
                                      */
                                     heroImageLabel: string;
                                     /**
-                                     * @description Hiện ô số liệu nổi trên ảnh hero.
-                                     * @default false
-                                     */
-                                    showHeroBadge: boolean;
-                                    /**
-                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                     * @default {
-                                     *       "v": "",
-                                     *       "l": ""
-                                     *     }
-                                     */
-                                    heroBadge: {
-                                        /** @default  */
-                                        v: string;
-                                        /** @default  */
-                                        l: string;
-                                    };
-                                    /**
                                      * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                      * @default
                                      */
@@ -11802,24 +11487,6 @@ export interface operations {
                                      * @default
                                      */
                                     heroImageLabel: string;
-                                    /**
-                                     * @description Hiện ô số liệu nổi trên ảnh hero.
-                                     * @default false
-                                     */
-                                    showHeroBadge: boolean;
-                                    /**
-                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                     * @default {
-                                     *       "v": "",
-                                     *       "l": ""
-                                     *     }
-                                     */
-                                    heroBadge: {
-                                        /** @default  */
-                                        v: string;
-                                        /** @default  */
-                                        l: string;
-                                    };
                                     /**
                                      * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                      * @default
@@ -12245,24 +11912,6 @@ export interface operations {
                                  */
                                 heroImageLabel: string;
                                 /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
-                                /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
                                  */
@@ -12607,24 +12256,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -13061,24 +12692,6 @@ export interface operations {
                                  */
                                 heroImageLabel: string;
                                 /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
-                                /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
                                  */
@@ -13423,24 +13036,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -13914,24 +13509,6 @@ export interface operations {
                                      */
                                     heroImageLabel: string;
                                     /**
-                                     * @description Hiện ô số liệu nổi trên ảnh hero.
-                                     * @default false
-                                     */
-                                    showHeroBadge: boolean;
-                                    /**
-                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                     * @default {
-                                     *       "v": "",
-                                     *       "l": ""
-                                     *     }
-                                     */
-                                    heroBadge: {
-                                        /** @default  */
-                                        v: string;
-                                        /** @default  */
-                                        l: string;
-                                    };
-                                    /**
                                      * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                      * @default
                                      */
@@ -14276,24 +13853,6 @@ export interface operations {
                                      * @default
                                      */
                                     heroImageLabel: string;
-                                    /**
-                                     * @description Hiện ô số liệu nổi trên ảnh hero.
-                                     * @default false
-                                     */
-                                    showHeroBadge: boolean;
-                                    /**
-                                     * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                     * @default {
-                                     *       "v": "",
-                                     *       "l": ""
-                                     *     }
-                                     */
-                                    heroBadge: {
-                                        /** @default  */
-                                        v: string;
-                                        /** @default  */
-                                        l: string;
-                                    };
                                     /**
                                      * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                      * @default
@@ -14719,24 +14278,6 @@ export interface operations {
                                  */
                                 heroImageLabel: string;
                                 /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
-                                /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
                                  */
@@ -15081,24 +14622,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -15543,24 +15066,6 @@ export interface operations {
                                  */
                                 heroImageLabel: string;
                                 /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
-                                /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
                                  */
@@ -15905,24 +15410,6 @@ export interface operations {
                                  * @default
                                  */
                                 heroImageLabel: string;
-                                /**
-                                 * @description Hiện ô số liệu nổi trên ảnh hero.
-                                 * @default false
-                                 */
-                                showHeroBadge: boolean;
-                                /**
-                                 * @description Ô số liệu nổi trên ảnh hero: `v` là con số (ví dụ `14+`), `l` là nhãn (cho phép xuống dòng).
-                                 * @default {
-                                 *       "v": "",
-                                 *       "l": ""
-                                 *     }
-                                 */
-                                heroBadge: {
-                                    /** @default  */
-                                    v: string;
-                                    /** @default  */
-                                    l: string;
-                                };
                                 /**
                                  * @description Nhãn nhỏ trên tiêu đề khối doanh nghiệp.
                                  * @default
@@ -17270,13 +16757,6 @@ export interface operations {
                             } | null;
                             /** @description Chữ hiển thị khi chưa có ảnh hero, đồng thời là alt dự phòng khi ảnh không có mô tả. */
                             heroImageLabel: string;
-                            /** @description Hiện ô số liệu nổi trên ảnh hero. */
-                            showHeroBadge: boolean;
-                            /** @description Ô số liệu nổi trên ảnh hero: `v` là con số, `l` là nhãn (có thể chứa `\n`). */
-                            heroBadge: {
-                                v: string;
-                                l: string;
-                            };
                             bizEyebrow: string;
                             bizTitle: string;
                             bizLead: string;

@@ -74,7 +74,6 @@ export function settingsToForm(settings: Settings): SettingsForm {
   return {
     ...(rest as Omit<typeof withImage, 'heroImage'>),
     stats,
-    heroBadge: { v: settings.heroBadge.v, l: settings.heroBadge.l },
     bizPoints: bizPoints.map((text) => ({ text })),
     processSteps: settings.processSteps.map((s) => ({ ...s })),
     principles: settings.principles.map((p) => ({ ...p })),
@@ -114,8 +113,6 @@ export const SETTINGS_TAB: Record<keyof SettingsForm, SiteTab> = {
   stats: 'home',
   heroMediaId: 'home',
   heroImageLabel: 'home',
-  showHeroBadge: 'home',
-  heroBadge: 'home',
   servicesTitle: 'home',
   servicesIntro: 'home',
   servicesCta: 'home',
@@ -177,8 +174,6 @@ export const BLOCK_OF: Partial<Record<keyof SettingsForm, SiteBlock>> = {
   cta2: 'hero',
   heroMediaId: 'hero',
   heroImageLabel: 'hero',
-  showHeroBadge: 'hero',
-  heroBadge: 'hero',
   stats: 'stats',
   servicesTitle: 'services',
   servicesIntro: 'services',
@@ -232,13 +227,12 @@ const LIST_FIELDS: Partial<Record<keyof SettingsForm, readonly string[]>> = {
 
 /**
  * The form path for a `PATCH /site/settings` error path, or null when the form has no such
- * field: `bizPoints.1` → `bizPoints.1.text`, `heroBadge.l` and `processSteps.2.title` as is.
+ * field: `bizPoints.1` → `bizPoints.1.text`, `processSteps.2.title` as is.
  */
 export function settingsFormPath(path: string): string | null {
   const [key, index, field, ...extra] = path.split('.');
   if (key === undefined || !isSettingsKey(key) || extra.length > 0) return null;
   if (index === undefined) return key;
-  if (key === 'heroBadge') return (index === 'v' || index === 'l') && !field ? path : null;
   if (!/^\d+$/.test(index)) return null;
   if (key === 'bizPoints') return field === undefined ? `${path}.text` : null;
   const fields = LIST_FIELDS[key];
