@@ -278,7 +278,7 @@ describe('SitePage · settings 1.6', () => {
     expect(screen.queryByRole('button', { name: 'Thêm nguyên tắc' })).not.toBeInTheDocument();
     await user.click(within(teamBlocks).getByRole('tab', { name: 'Thành viên' }));
     expect(router.state.location.search).toBe('?tab=team&block=members');
-    expect(screen.getByRole('heading', { name: 'Đội ngũ' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Thành viên' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Tiêu đề trang')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Hành trình' }));
