@@ -2,6 +2,7 @@ import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { CharCount, TextArea, TextField } from '@/shared/ui';
 import type { SettingsForm } from '../model/types';
 import { SETTINGS_LABEL } from './labels';
+import { OpeningHoursFields } from './OpeningHoursFields';
 import { Field, fieldError, Section } from './Section';
 import styles from './Settings.module.css';
 
@@ -12,9 +13,14 @@ export type SettingsPanelProps = {
   warnings: Map<string, string>;
 };
 
-const CONTACT = ['name', 'phone', 'email', 'hours'] as const;
+const CONTACT = ['name', 'phone', 'email'] as const;
 
-export function SettingsGeneral({ form, readOnly, warnings }: SettingsPanelProps) {
+export type SettingsGeneralProps = SettingsPanelProps & {
+  /** `hoursDisplay` of the saved draft. */
+  hoursDisplay: string;
+};
+
+export function SettingsGeneral({ form, readOnly, warnings, hoursDisplay }: SettingsGeneralProps) {
   const { register, control, formState } = form;
   const { errors } = formState;
   const [seoTitle, seoDesc] = useWatch({ control, name: ['seoTitle', 'seoDesc'] });
@@ -44,6 +50,12 @@ export function SettingsGeneral({ form, readOnly, warnings }: SettingsPanelProps
           />
         </Field>
       </Section>
+      <OpeningHoursFields
+        form={form}
+        readOnly={readOnly}
+        warnings={warnings}
+        hoursDisplay={hoursDisplay}
+      />
       <Section title="SEO mặc định" meta="Dùng khi trang chưa có mô tả riêng">
         <Field warning={warn('seoTitle')} extra={<CharCount value={seoTitle} max={60} />}>
           <TextField

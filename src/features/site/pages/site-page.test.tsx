@@ -173,10 +173,10 @@ describe('SitePage', () => {
     await user.clear(phone);
     await user.type(phone, '0909');
     await user.click(screen.getByRole('button', { name: 'Lưu nháp' }));
-    await user.type(screen.getByLabelText('Giờ làm việc'), ' T7');
+    await user.type(screen.getByLabelText('Địa chỉ'), ' T7');
     release();
     await screen.findByText('Đã lưu nháp');
-    expect(screen.getByLabelText('Giờ làm việc')).toHaveValue('08:00 - 20:00 T7');
+    expect(screen.getByLabelText('Địa chỉ')).toHaveValue('12 Nguyễn Huệ, Quận 1 T7');
     expect(screen.getByLabelText('Hotline')).toHaveValue('0909');
     const save = screen.getByRole('button', { name: 'Lưu nháp' });
     await waitFor(() => {
@@ -186,7 +186,7 @@ describe('SitePage', () => {
     await waitFor(() => {
       expect(bodies).toHaveLength(2);
     });
-    expect(bodies[1]).toEqual({ version: 8, hours: '08:00 - 20:00 T7' });
+    expect(bodies[1]).toEqual({ version: 8, address: '12 Nguyễn Huệ, Quận 1 T7' });
   });
 
   it('keeps the editor and its edits when a background refetch fails', async () => {
@@ -373,7 +373,7 @@ describe('SitePage', () => {
     // The conflict reload brings the same settings version.
     await act(() => queryClient.invalidateQueries({ queryKey: siteKeys.detail }));
 
-    await user.type(screen.getByLabelText('Giờ làm việc'), ' T7');
+    await user.type(screen.getByLabelText('Địa chỉ'), ' T7');
     // Another admin then saves settings; the refetch must not move the dirty form's baseline.
     current = {
       ...siteFixture,
@@ -390,7 +390,7 @@ describe('SitePage', () => {
     await waitFor(() => {
       expect(bodies).toHaveLength(1);
     });
-    expect(bodies[0]).toEqual({ version: 7, hours: '08:00 - 20:00 T7' });
+    expect(bodies[0]).toEqual({ version: 7, address: '12 Nguyễn Huệ, Quận 1 T7' });
   });
 
   it('a dirty publish whose PATCH lands (v10) but whose publish conflicts leaves no rebase armed', async () => {
@@ -405,7 +405,7 @@ describe('SitePage', () => {
           version: 10,
           draft: {
             ...siteFixture.draft,
-            settings: { ...siteFixture.draft.settings, hours: '08:00 - 20:00 T7' },
+            settings: { ...siteFixture.draft.settings, address: '12 Nguyễn Huệ, Quận 1 T7' },
           },
         };
         return HttpResponse.json(current);
@@ -416,7 +416,7 @@ describe('SitePage', () => {
     const user = userEvent.setup();
     const { queryClient } = renderPage();
     await loaded();
-    await user.type(screen.getByLabelText('Giờ làm việc'), ' T7');
+    await user.type(screen.getByLabelText('Địa chỉ'), ' T7');
     const publish = screen.getByRole('button', { name: 'Lưu & xuất bản' });
     await user.click(publish);
     await waitFor(() => {
@@ -428,7 +428,7 @@ describe('SitePage', () => {
     // The conflict reload ("Tải lại") brings v10, the version the PATCH already returned.
     await act(() => queryClient.invalidateQueries({ queryKey: siteKeys.detail }));
 
-    await user.type(screen.getByLabelText('Giờ làm việc'), ' CN');
+    await user.type(screen.getByLabelText('Địa chỉ'), ' CN');
     // Another admin then saves settings; with no rebase armed the dirty baseline stays v10.
     current = {
       ...siteFixture,
@@ -445,7 +445,7 @@ describe('SitePage', () => {
     await waitFor(() => {
       expect(bodies).toHaveLength(2);
     });
-    expect(bodies[1]).toEqual({ version: 10, hours: '08:00 - 20:00 T7 CN' });
+    expect(bodies[1]).toEqual({ version: 10, address: '12 Nguyễn Huệ, Quận 1 T7 CN' });
   });
 
   it('does not ask before leaving once the edits are saved', async () => {

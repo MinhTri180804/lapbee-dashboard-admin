@@ -1,4 +1,5 @@
 import type { Body, Res } from '@/shared/api/types';
+import type { OpeningHoursForm } from './opening-hours';
 
 export type SiteDto = Res<'/admin/v1/site', 'get', 200>;
 export type SiteDraft = SiteDto['draft'];
@@ -16,11 +17,16 @@ export type Principle = Settings['principles'][number];
 export type SectionIcon = ProcessStep['icon'];
 
 /**
- * The settings form. `heroImage` is response-only; `bizPoints` are wrapped in objects so
- * `useFieldArray` can key them.
+ * The settings form. `heroImage` and `hoursDisplay` are response-only; `bizPoints` are wrapped
+ * in objects so `useFieldArray` can key them; `openingHours` is always an object (see
+ * `OpeningHoursForm`).
  */
-export type SettingsForm = Omit<Settings, 'heroImage' | 'bizPoints'> & {
+export type SettingsForm = Omit<
+  Settings,
+  'heroImage' | 'hoursDisplay' | 'bizPoints' | 'openingHours'
+> & {
   bizPoints: { text: string }[];
+  openingHours: OpeningHoursForm;
 };
 
 /** `position` is only set when editing an existing item. */
