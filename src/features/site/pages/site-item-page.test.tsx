@@ -477,7 +477,7 @@ describe('SiteItemPage', () => {
     expect(
       await screen.findByRole('heading', { name: 'Không tìm thấy mục này' }),
     ).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Đội ngũ' }));
+    await user.click(screen.getByRole('button', { name: 'Thành viên' }));
     await waitFor(() => {
       expect(router.state.location.search).toBe('?tab=team&block=members');
     });

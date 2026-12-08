@@ -123,7 +123,7 @@ export const ITEM_META: Record<ItemKind, ItemMeta> = {
     previewLabel: 'Xem trước · mục Dịch vụ, trang chủ',
   },
   team: {
-    section: 'Đội ngũ',
+    section: 'Thành viên',
     noun: 'thành viên',
     description: 'Hồ sơ hiển thị trên trang Đội ngũ.',
     previewLabel: 'Xem trước · trang Đội ngũ',
