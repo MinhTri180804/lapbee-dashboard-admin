@@ -73,6 +73,18 @@ function renderPanel(
   });
 }
 
+/**
+ * The field once the image's detail is in: before that the dialog shows the list's copy
+ * read-only under the same labels.
+ */
+async function editable(label: string): Promise<HTMLElement> {
+  return waitFor(() => {
+    const el = screen.getByLabelText(label);
+    expect(el.closest('[aria-busy="true"]')).toBeNull();
+    return el;
+  });
+}
+
 function panel() {
   return screen.getByRole('dialog', { name: 'Chi tiết ảnh' });
 }
@@ -92,7 +104,7 @@ describe('MediaDetailDialog', () => {
     const gets = serve(() => usedMediaDetail);
     renderPanel();
     expect(await screen.findByText('JPG · 800 × 1000 · 214 KB · 02.03.2026')).toBeInTheDocument();
-    expect(gets).toEqual([ID]);
+    expect(gets.filter((g) => g === ID)).toEqual([ID]);
     const p = panel();
     expect(within(p).getByRole('heading', { name: 'anh-1.jpg' })).toBeInTheDocument();
     expect(
@@ -133,7 +145,7 @@ describe('MediaDetailDialog', () => {
       ok(mediaDetail(1, { alt: String(body.alt), version: 4 })),
     );
     const { queryClient } = renderPanel();
-    const alt = await screen.findByLabelText('Văn bản thay thế');
+    const alt = await editable('Văn bản thay thế');
     await user.clear(alt);
     await user.type(alt, 'Chân dung Minh Khoa');
     // A background refetch moved the cache to v5: the save still sends the opened v3.
@@ -155,7 +167,7 @@ describe('MediaDetailDialog', () => {
         : ok(mediaDetail(1, { name: 'khoa.jpg', alt: String(body.alt), version: 5 })),
     );
     renderPanel();
-    const alt = await screen.findByLabelText('Văn bản thay thế');
+    const alt = await editable('Văn bản thay thế');
     await user.clear(alt);
     await user.type(alt, 'Chân dung Minh Khoa');
     await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
@@ -184,7 +196,7 @@ describe('MediaDetailDialog', () => {
         : ok(mediaDetail(1, { folderId: FOLDER.cleanRoom, name: String(body.name), version: 5 })),
     );
     renderPanel();
-    const name = await screen.findByLabelText('Tên ảnh');
+    const name = await editable('Tên ảnh');
     await user.clear(name);
     await user.type(name, 'khoa.jpg');
     const folder = screen.getByRole('group', { name: 'Thư mục' });
@@ -219,7 +231,7 @@ describe('MediaDetailDialog', () => {
         : problem(409, 'VERSION_CONFLICT'),
     );
     renderPanel();
-    const alt = await screen.findByLabelText('Văn bản thay thế');
+    const alt = await editable('Văn bản thay thế');
     await user.clear(alt);
     await user.type(alt, 'Chân dung Minh Khoa');
 
@@ -283,8 +295,8 @@ describe('MediaDetailDialog', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog', { name: 'Chi tiết ảnh' })).not.toBeInTheDocument();
     });
-    // The deleted image is never fetched again.
-    expect(gets).toEqual([ID]);
+    // The deleted image is never fetched again (its neighbour is fetched ahead for ›).
+    expect(gets.filter((g) => g === ID)).toEqual([ID]);
   });
 
   it('on MEDIA_IN_USE says so and reloads the detail', async () => {
@@ -328,7 +340,7 @@ describe('MediaDetailDialog', () => {
   it('is read-only without media.update and media.delete', async () => {
     serve();
     renderPanel(`/media?id=${ID}`, ['media.read']);
-    const name = await screen.findByLabelText('Tên ảnh');
+    const name = await editable('Tên ảnh');
     expect(name).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Văn bản thay thế')).toHaveAttribute('readonly');
     const folder = within(screen.getByRole('group', { name: 'Thư mục' })).getByRole('button', {
@@ -426,7 +438,7 @@ describe('MediaDetailDialog', () => {
     const user = userEvent.setup();
     serve();
     const { router } = renderPanel();
-    const name = await screen.findByLabelText('Tên ảnh');
+    const name = await editable('Tên ảnh');
     await user.click(name);
     await user.keyboard('{ArrowRight}');
     await user.click(
@@ -448,7 +460,7 @@ describe('MediaDetailDialog', () => {
       ),
     );
     const { router } = renderPanel();
-    const alt = await screen.findByLabelText('Văn bản thay thế');
+    const alt = await editable('Văn bản thay thế');
     await user.clear(alt);
     await user.type(alt, 'Đang gõ');
 
@@ -502,8 +514,56 @@ describe('MediaDetailDialog', () => {
   it('hides the arrows for an image outside the loaded list', async () => {
     serve(() => mediaDetail(9));
     renderPanel(`/media?id=${mediaItem(9).id}`);
-    await screen.findByLabelText('Tên ảnh');
+    await editable('Tên ảnh');
     expect(screen.queryByRole('button', { name: 'Ảnh sau' })).not.toBeInTheDocument();
     expect(screen.queryByText(/^\d+ \/ \d+$/)).not.toBeInTheDocument();
+  });
+  it('shows the list copy read-only while the detail loads, then the detail', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    serve();
+    server.use(
+      mock.get(`${BASE}/media/${ID}`, async () => {
+        await gate;
+        return HttpResponse.json(usedMediaDetail);
+      }),
+    );
+    renderPanel();
+    // The image, name and actions are there at once, in the loaded layout.
+    const name = await within(panel()).findByLabelText('Tên ảnh');
+    expect(name).toHaveValue('anh-1.jpg');
+    expect(name).toHaveAttribute('readonly');
+    expect(within(panel()).getByRole('img', { name: 'anh-1.jpg' })).toHaveAttribute(
+      'src',
+      mediaItem(1).url,
+    );
+    expect(within(panel()).getByText('Đang tải…')).toBeInTheDocument();
+    expect(within(panel()).getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+    expect(within(panel()).getByRole('button', { name: 'Xoá ảnh' })).toBeDisabled();
+
+    release();
+    expect(await screen.findByText('Đội ngũ · Nguyễn Minh Khoa')).toBeInTheDocument();
+    expect(await editable('Tên ảnh')).not.toHaveAttribute('readonly');
+  });
+
+  it('fetches the next image ahead, so › shows it without loading', async () => {
+    const user = userEvent.setup();
+    const gets = serve();
+    server.use(
+      mock.get(`${BASE}/media/${mediaItem(2).id}`, () => {
+        gets.push(mediaItem(2).id);
+        return HttpResponse.json(mediaDetail(2, { alt: 'Ảnh hai' }));
+      }),
+    );
+    renderPanel();
+    await waitFor(() => {
+      expect(gets).toContain(mediaItem(2).id);
+    });
+    await user.click(await within(panel()).findByRole('button', { name: 'Ảnh sau' }));
+    // Straight from the cache: no read-only preview in between.
+    expect(screen.getByDisplayValue('Ảnh hai')).toBeInTheDocument();
+    expect(screen.getByLabelText('Tên ảnh')).not.toHaveAttribute('readonly');
   });
 });

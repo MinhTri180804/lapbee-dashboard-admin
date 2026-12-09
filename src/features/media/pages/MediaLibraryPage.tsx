@@ -12,6 +12,7 @@ import { MAX_SELECTION, SelectionBar } from '../components/SelectionBar';
 import { UploadQueue } from '../components/UploadQueue';
 import { useFolders } from '../hooks/use-folders';
 import { useMoveMedia } from '../hooks/use-media-mutations';
+import { usePrefetchMedia } from '../hooks/use-media-detail';
 import { useMediaList } from '../hooks/use-media-list';
 import { useMediaTotal } from '../hooks/use-media-total';
 import { useUploadQueue } from '../hooks/use-upload-queue';
@@ -235,6 +236,7 @@ export function MediaLibraryPage() {
   const openIndex = openId ? items.findIndex((m) => m.id === openId) : -1;
   const before = items[openIndex - 1];
   const after = items[openIndex + 1];
+  usePrefetchMedia(openIndex >= 0 ? [before, after] : []);
   const nav: MediaDetailNav | undefined =
     openId && openIndex >= 0
       ? {
@@ -419,7 +421,15 @@ export function MediaLibraryPage() {
         </section>
       </div>
 
-      {openId && <MediaDetailDialog id={openId} ownMoves={ownMoves} nav={nav} onClose={close} />}
+      {openId && (
+        <MediaDetailDialog
+          id={openId}
+          ownMoves={ownMoves}
+          nav={nav}
+          preview={items[openIndex]}
+          onClose={close}
+        />
+      )}
 
       <MoveDialog
         open={moving}

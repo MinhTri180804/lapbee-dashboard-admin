@@ -22,7 +22,12 @@ import {
 import { useFolders } from '../hooks/use-folders';
 import { useMediaDetail } from '../hooks/use-media-detail';
 import { useDeleteMedia, useUpdateMedia, type MediaPatchBody } from '../hooks/use-media-mutations';
-import { formatMediaMeta, USAGE_KIND_LABEL, type MediaDetailDto } from '../model/adapters';
+import {
+  formatMediaMeta,
+  USAGE_KIND_LABEL,
+  type MediaDetailDto,
+  type MediaDto,
+} from '../model/adapters';
 import { folderPath } from '../model/folder-tree';
 import { MoveDialog } from './MoveDialog';
 import styles from './MediaDetailDialog.module.css';
@@ -71,6 +76,11 @@ export type MediaDetailDialogProps = {
   ownMoves?: number;
   /** Absent when the image is not in the loaded list (a pasted link, an image moved away). */
   nav?: MediaDetailNav | undefined;
+  /**
+   * The image as the grid's list has it: shown, read-only, while its detail loads, so stepping
+   * to another image keeps the same layout instead of a spinner.
+   */
+  preview?: MediaDto | undefined;
   onClose: () => void;
 };
 
@@ -79,7 +89,13 @@ export type MediaDetailDialogProps = {
  * the right; save and delete below both. ‹ › and ←/→ step through the grid's list. Leaving
  * with unsaved name or alt asks first. The dialog stays open across images.
  */
-export function MediaDetailDialog({ id, ownMoves = 0, nav, onClose }: MediaDetailDialogProps) {
+export function MediaDetailDialog({
+  id,
+  ownMoves = 0,
+  nav,
+  preview,
+  onClose,
+}: MediaDetailDialogProps) {
   const [dirty, setDirty] = useState(false);
   /** Where to go once the user drops the unsaved edits. */
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
@@ -108,6 +124,7 @@ export function MediaDetailDialog({ id, ownMoves = 0, nav, onClose }: MediaDetai
           id={id}
           ownMoves={ownMoves}
           nav={guardedNav}
+          preview={preview}
           onClose={onClose}
           onDirtyChange={setDirty}
         />
@@ -138,12 +155,14 @@ function MediaDetail({
   id,
   ownMoves,
   nav,
+  preview,
   onClose,
   onDirtyChange,
 }: {
   id: string;
   ownMoves: number;
   nav: MediaDetailNav | undefined;
+  preview: MediaDto | undefined;
   onClose: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
@@ -173,27 +192,13 @@ function MediaDetail({
     );
   };
 
-  if (detail.data === undefined) {
-    return (
-      <div className={styles.layout}>
-        <Stage nav={nav} disabled={false}>
-          {detail.isError ? null : <Spinner />}
-        </Stage>
-        <div className={styles.info}>
-          {detail.isError && (
-            <p role="alert" className={styles.state}>
-              {isProblem(detail.error, 'NOT_FOUND')
-                ? 'Không tìm thấy ảnh này.'
-                : 'Không tải được ảnh. Thử lại sau.'}
-            </p>
-          )}
-        </div>
-      </div>
-    );
-  }
-  return (
+  const form = (live: MediaDetailDto, pending: boolean) => (
     <DetailForm
-      live={detail.data}
+      // The loaded detail opens a fresh form over the preview: its values and version are
+      // the ones a save must send.
+      key={pending ? 'preview' : 'live'}
+      live={live}
+      pending={pending}
       ownMoves={ownMoves}
       nav={nav}
       deleting={deleting}
@@ -201,6 +206,27 @@ function MediaDetail({
       onReload={() => void detail.refetch()}
       onDirtyChange={onDirtyChange}
     />
+  );
+
+  if (detail.data !== undefined) return form(detail.data, false);
+  if (preview?.id === id && !detail.isError && !deleting) {
+    return form({ ...preview, usages: [] }, true);
+  }
+  return (
+    <div className={styles.layout}>
+      <Stage nav={nav} disabled={false}>
+        {detail.isError ? null : <Spinner />}
+      </Stage>
+      <div className={styles.info}>
+        {detail.isError && (
+          <p role="alert" className={styles.state}>
+            {isProblem(detail.error, 'NOT_FOUND')
+              ? 'Không tìm thấy ảnh này.'
+              : 'Không tải được ảnh. Thử lại sau.'}
+          </p>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -275,6 +301,7 @@ function Stage({
 
 function DetailForm({
   live,
+  pending,
   ownMoves,
   nav,
   deleting,
@@ -284,6 +311,8 @@ function DetailForm({
 }: {
   /** The image as the cache holds it now; the form keeps the copy it opened with. */
   live: MediaDetailDto;
+  /** `live` is the list's copy while the detail loads: shown read-only, nothing to act on. */
+  pending: boolean;
   ownMoves: number;
   nav: MediaDetailNav | undefined;
   deleting: boolean;
@@ -411,6 +440,7 @@ function DetailForm({
     <>
       <form
         className={styles.layout}
+        aria-busy={pending || undefined}
         noValidate
         onSubmit={(e) => {
           void handleSubmit(save)(e);
@@ -427,7 +457,7 @@ function DetailForm({
           <TextField
             label="Tên ảnh"
             placeholder="vd. Thay màn hình MacBook"
-            readOnly={!canUpdate}
+            readOnly={pending || !canUpdate}
             {...(errors.name?.message ? { error: errors.name.message } : {})}
             {...register('name')}
           />
@@ -437,7 +467,7 @@ function DetailForm({
               placeholder="Mô tả nội dung ảnh cho người không xem được ảnh."
               rows={3}
               hint="Tự điền vào alt khi chèn ảnh vào bài viết."
-              readOnly={!canUpdate}
+              readOnly={pending || !canUpdate}
               {...(errors.alt?.message ? { error: errors.alt.message } : {})}
               {...register('alt')}
             />
@@ -464,7 +494,7 @@ function DetailForm({
                 variant="secondary"
                 size="sm"
                 icon={FolderInput}
-                disabled={!canUpdate || busy || deleting}
+                disabled={pending || !canUpdate || busy || deleting}
                 title={canUpdate ? undefined : NO_UPDATE}
                 onClick={() => {
                   setChoosingFolder(true);
@@ -479,7 +509,9 @@ function DetailForm({
             <h4 id={usagesId} className="lb-label">
               Đang dùng ở
             </h4>
-            {used ? (
+            {pending ? (
+              <p className={styles.unused}>Đang tải…</p>
+            ) : used ? (
               <ul className={styles.usageList}>
                 {live.usages.map((u) => (
                   <li key={`${u.kind}:${u.id}`}>
@@ -498,7 +530,7 @@ function DetailForm({
             variant="ghost"
             icon={Trash2}
             className={styles.danger}
-            disabled={!canDelete || used || busy}
+            disabled={pending || !canDelete || used || busy}
             title={deleteTitle}
             onClick={() => {
               setConfirming(true);
@@ -510,7 +542,7 @@ function DetailForm({
             type="submit"
             variant="primary"
             loading={saving}
-            disabled={!canUpdate || !isDirty || busy || deleting}
+            disabled={pending || !canUpdate || !isDirty || busy || deleting}
             title={canUpdate ? undefined : NO_UPDATE}
           >
             Lưu thay đổi
