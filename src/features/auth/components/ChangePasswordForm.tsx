@@ -83,18 +83,21 @@ export function ChangePasswordForm() {
     <form className={styles.form} onSubmit={(e) => void onSubmit(e)} noValidate>
       <PasswordField
         label="Mật khẩu hiện tại"
+        placeholder="Mật khẩu đang dùng"
         autoComplete="current-password"
         {...fieldError(errors.currentPassword?.message)}
         {...register('currentPassword')}
       />
       <PasswordField
         label="Mật khẩu mới"
+        placeholder="12–128 ký tự"
         autoComplete="new-password"
         {...fieldError(errors.newPassword?.message)}
         {...register('newPassword')}
       />
       <PasswordField
         label="Nhập lại"
+        placeholder="Nhập lại mật khẩu mới"
         autoComplete="new-password"
         {...fieldError(errors.confirm?.message)}
         {...register('confirm')}

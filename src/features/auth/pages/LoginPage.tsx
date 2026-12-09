@@ -62,6 +62,7 @@ export function LoginPage() {
       <form className={styles.form} onSubmit={(e) => void onSubmit(e)} noValidate>
         <TextField
           label="Email"
+          placeholder="ten@lapbee.vn"
           type="email"
           autoComplete="username"
           {...fieldError(errors.email?.message)}
@@ -69,6 +70,7 @@ export function LoginPage() {
         />
         <PasswordField
           label="Mật khẩu"
+          placeholder="Mật khẩu đăng nhập"
           autoComplete="current-password"
           {...fieldError(errors.password?.message)}
           {...register('password')}

@@ -10,7 +10,7 @@ import { postDetail, postId, postListFixture } from '@/test/fixtures/posts';
 import { problem } from '@/test/msw/problem';
 import { server } from '@/test/msw/server';
 import { createTestQueryClient, renderWithProviders } from '@/test/render';
-import { Shell } from './layout/Shell';
+import { COMPACT_SHELL_QUERY, Shell } from './layout/Shell';
 import { AppProviders } from './providers';
 import { routes } from './router';
 
@@ -169,6 +169,104 @@ describe('Shell sidebar', () => {
     vi.stubEnv('VITE_LANDING_URL', '');
     renderWithProviders(<Shell />, { route: '/site', session: { permissions: ['*'] } });
     expect(within(sidebar()).queryByRole('link', { name: /Xem website/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Shell sidebar fold', () => {
+  it('folds to an icon rail, keeps names for screen readers, and remembers it', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithProviders(<Shell />, {
+      route: '/site',
+      session: { permissions: ['*'] },
+    });
+    await user.click(within(sidebar()).getByRole('button', { name: 'Thu gọn thanh bên' }));
+    expect(localStorage.getItem('lb-admin-sidebar-collapsed')).toBe('1');
+    expect(within(sidebar()).getByRole('link', { name: 'Thông tin website' })).toHaveAttribute(
+      'title',
+      'Thông tin website',
+    );
+    unmount();
+
+    renderWithProviders(<Shell />, { route: '/site', session: { permissions: ['*'] } });
+    await user.click(within(sidebar()).getByRole('button', { name: 'Mở rộng thanh bên' }));
+    expect(localStorage.getItem('lb-admin-sidebar-collapsed')).toBeNull();
+  });
+});
+
+describe('Shell on tablet and phone', () => {
+  beforeEach(() => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === COMPACT_SHELL_QUERY,
+          media: query,
+          onchange: null,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          dispatchEvent: () => false,
+        }) as unknown as MediaQueryList,
+    );
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('shows a header instead of the sidebar, with the menu closed', () => {
+    renderWithProviders(<Shell />, { route: '/posts', session: { permissions: ['*'] } });
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Mở menu' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  it('opens the menu over an inert page, marks the current item, closes on navigation', async () => {
+    const user = userEvent.setup();
+    const { router } = renderWithProviders(<Shell />, {
+      route: '/posts',
+      session: { permissions: ['*'] },
+    });
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+
+    const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' });
+    expect(screen.getByRole('main', { hidden: true })).toHaveAttribute('inert');
+    expect(document.body.style.overflow).toBe('hidden');
+    const current = within(nav).getByRole('link', { name: /Bài đăng/ });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).toHaveTextContent('Bạn đang ở đây');
+
+    await user.click(within(nav).getByRole('link', { name: /Chuyên mục/ }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/categories');
+    });
+    expect(screen.getByRole('button', { name: 'Mở menu' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('closes on Escape and gives focus back to the menu button', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<Shell />, { route: '/site', session: { permissions: ['*'] } });
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+    await user.keyboard('{Escape}');
+    const toggle = screen.getByRole('button', { name: 'Mở menu' });
+    expect(toggle).toHaveFocus();
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
+  it('logs out from the menu', async () => {
+    server.use(mock.post(`${BASE}/auth/logout`, () => new HttpResponse(null, { status: 204 })));
+    const user = userEvent.setup();
+    const { router } = renderWithProviders(<Shell />, {
+      route: '/site',
+      session: { permissions: ['*'] },
+    });
+    await user.click(screen.getByRole('button', { name: 'Mở menu' }));
+    await user.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/login');
+    });
   });
 });
 

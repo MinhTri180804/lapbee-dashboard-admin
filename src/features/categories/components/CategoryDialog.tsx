@@ -122,9 +122,16 @@ export function CategoryDialog({
       }
     >
       <form id={formId} className={styles.form} noValidate onSubmit={(e) => void submit(e)}>
-        <TextField label="Tên" autoComplete="off" {...fieldError('name')} {...register('name')} />
+        <TextField
+          label="Tên"
+          placeholder="vd. Mẹo sử dụng laptop"
+          autoComplete="off"
+          {...fieldError('name')}
+          {...register('name')}
+        />
         <TextField
           label="Đường dẫn"
+          placeholder="vd. meo-su-dung-laptop"
           autoComplete="off"
           spellCheck={false}
           className={styles.slug}
@@ -135,6 +142,7 @@ export function CategoryDialog({
         <div className={styles.description}>
           <TextArea
             label="Mô tả"
+            placeholder="Một câu giới thiệu chuyên mục."
             rows={3}
             {...fieldError('description')}
             {...register('description')}

@@ -55,6 +55,7 @@ export function ServiceForm({ form, readOnly, positionCount }: ServiceFormProps)
         <Field extra={<CharCount value={desc} max={90} suffix="một câu, nói rõ sửa được gì" />}>
           <TextArea
             label="Mô tả"
+            placeholder="Một câu mô tả dịch vụ."
             rows={3}
             readOnly={readOnly}
             {...fieldError(errors.desc?.message)}

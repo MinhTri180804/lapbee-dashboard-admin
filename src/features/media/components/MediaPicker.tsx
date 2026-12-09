@@ -181,6 +181,7 @@ export function MediaPicker({
             <div className={styles.toolbar}>
               <TextField
                 label="Tìm trong thư viện"
+                placeholder="Tìm theo tên ảnh"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);

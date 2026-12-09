@@ -79,6 +79,7 @@ export function SerpPreview({
         </div>
         <TextArea
           label="Tóm tắt"
+          placeholder="Tóm tắt nội dung bài viết, hiện trên thẻ bài đăng."
           rows={3}
           hint="Để trống thì lấy đoạn đầu bài viết."
           value={excerpt}

@@ -4,7 +4,7 @@ import { Controller, useWatch } from 'react-hook-form';
 import { MediaPicker, PORTRAIT_ASPECT, type MediaThumb } from '@/features/media';
 import { Button, Select, Switch, TextArea, TextField } from '@/shared/ui';
 import { Block, BlockTabs, type BlockTabsProps } from './BlockTabs';
-import { NO_UPDATE_TITLE, SETTINGS_LABEL } from './labels';
+import { NO_UPDATE_TITLE, SETTINGS_LABEL, SETTINGS_PLACEHOLDER } from './labels';
 import { Field, fieldError } from './Section';
 import { SettingsText } from './SettingsFields';
 import type { HomeBlock } from '../model/types';
@@ -87,6 +87,7 @@ export function SettingsHome(props: SettingsHomeProps) {
             <Field warning={warn('eyebrow')}>
               <TextField
                 label={SETTINGS_LABEL.eyebrow}
+                placeholder={SETTINGS_PLACEHOLDER.eyebrow}
                 className={styles.hideLabel}
                 readOnly={readOnly}
                 disabled={!showEyebrow}
@@ -129,6 +130,7 @@ export function SettingsHome(props: SettingsHomeProps) {
               <Field key={name} warning={warn(name)}>
                 <TextField
                   label={SETTINGS_LABEL[name]}
+                  placeholder={SETTINGS_PLACEHOLDER[name]}
                   readOnly={readOnly}
                   {...fieldError(errors[name]?.message)}
                   {...register(name)}
@@ -139,6 +141,7 @@ export function SettingsHome(props: SettingsHomeProps) {
           <Field warning={warn('lead')}>
             <TextArea
               label={SETTINGS_LABEL.lead}
+              placeholder={SETTINGS_PLACEHOLDER.lead}
               rows={3}
               readOnly={readOnly}
               {...fieldError(errors.lead?.message)}
@@ -149,6 +152,7 @@ export function SettingsHome(props: SettingsHomeProps) {
             <Field warning={warn('cta1')}>
               <TextField
                 label={SETTINGS_LABEL.cta1}
+                placeholder={SETTINGS_PLACEHOLDER.cta1}
                 hint="Dẫn tới trang Đặt lịch"
                 readOnly={readOnly}
                 {...fieldError(errors.cta1?.message)}
@@ -158,6 +162,7 @@ export function SettingsHome(props: SettingsHomeProps) {
             <Field warning={warn('cta2')}>
               <TextField
                 label={SETTINGS_LABEL.cta2}
+                placeholder={SETTINGS_PLACEHOLDER.cta2}
                 hint="Cuộn tới mục Dịch vụ"
                 readOnly={readOnly}
                 {...fieldError(errors.cta2?.message)}
@@ -182,6 +187,7 @@ export function SettingsHome(props: SettingsHomeProps) {
                   <Field warning={warn(paths.v)}>
                     <TextField
                       label={`Số liệu ${n} · giá trị`}
+                      placeholder="vd. 14+"
                       className={styles.hideLabel}
                       readOnly={readOnly}
                       {...fieldError(rowErrors?.v?.message)}
@@ -191,6 +197,7 @@ export function SettingsHome(props: SettingsHomeProps) {
                   <Field warning={warn(paths.l)}>
                     <TextField
                       label={`Số liệu ${n} · nhãn`}
+                      placeholder="vd. Năm kinh nghiệm"
                       className={styles.hideLabel}
                       readOnly={readOnly}
                       {...fieldError(rowErrors?.l?.message)}
@@ -212,8 +219,8 @@ export function SettingsHome(props: SettingsHomeProps) {
       {block === 'process' ? (
         <Block hint="Các bước tự đánh số theo thứ tự">
           <div className={styles.grid}>
-            <SettingsText {...text} name="processEyebrow" placeholder="vd. Quy trình" />
-            <SettingsText {...text} name="processCta" placeholder="vd. Bắt đầu bước 1" />
+            <SettingsText {...text} name="processEyebrow" />
+            <SettingsText {...text} name="processCta" />
           </div>
           <SettingsText {...text} name="processTitle" rows={2} hint="Xuống dòng được" />
           <SettingsText {...text} name="processLead" rows={2} />
@@ -231,8 +238,8 @@ export function SettingsHome(props: SettingsHomeProps) {
       {block === 'biz' ? (
         <Block hint="Khối dịch vụ cho văn phòng">
           <div className={styles.grid}>
-            <SettingsText {...text} name="bizEyebrow" placeholder="vd. Doanh nghiệp" />
-            <SettingsText {...text} name="bizCta" placeholder="vd. Liên hệ tư vấn" />
+            <SettingsText {...text} name="bizEyebrow" />
+            <SettingsText {...text} name="bizCta" />
           </div>
           <SettingsText {...text} name="bizTitle" />
           <SettingsText {...text} name="bizLead" rows={2} />
@@ -255,8 +262,8 @@ export function SettingsHome(props: SettingsHomeProps) {
       {block === 'posts' ? (
         <Block hint="Lấy các bài mới nhất">
           <div className={styles.grid}>
-            <SettingsText {...text} name="postsTitle" placeholder="vd. Bài đăng mới" />
-            <SettingsText {...text} name="postsCta" placeholder="vd. Tất cả bài đăng" />
+            <SettingsText {...text} name="postsTitle" />
+            <SettingsText {...text} name="postsCta" />
           </div>
           <Controller
             control={control}
@@ -356,7 +363,6 @@ function HeroImageField({ form, readOnly, warnings, heroImage, onHeroMedia }: Se
             readOnly={readOnly}
             warnings={warnings}
             name="heroImageLabel"
-            placeholder="vd. Ảnh xưởng sửa chữa"
             hint="Hiện trên khung gạch chéo khi chưa có ảnh, và là chữ thay thế của ảnh."
           />
         </div>

@@ -83,6 +83,7 @@ export function TeamForm(props: TeamFormProps) {
         <div className={styles.grid}>
           <TextField
             label="Họ và tên"
+            placeholder="vd. Nguyễn Văn An"
             readOnly={readOnly}
             {...fieldError(errors.name?.message)}
             {...register('name')}
@@ -97,6 +98,7 @@ export function TeamForm(props: TeamFormProps) {
         </div>
         <TextField
           label="Năm gia nhập"
+          placeholder="vd. 2020"
           type="number"
           inputMode="numeric"
           className={styles.narrow}

@@ -29,11 +29,7 @@ export function SettingsJourney(props: SettingsPanelProps & BlockTabsProps<Journ
       {block === 'intro' ? (
         <Block hint="Đầu trang Hành trình">
           <div className={styles.grid}>
-            <SettingsText
-              {...text}
-              name="journeyEyebrow"
-              placeholder="vd. Hành trình · 2012 → 2026"
-            />
+            <SettingsText {...text} name="journeyEyebrow" />
             <SettingsText {...text} name="journeyTitle" />
           </div>
           <SettingsText {...text} name="journeyLead" rows={2} />
@@ -48,7 +44,7 @@ export function SettingsJourney(props: SettingsPanelProps & BlockTabsProps<Journ
         <Block hint="Dưới các mốc">
           <div className={styles.grid}>
             <SettingsText {...text} name="journeyCtaTitle" />
-            <SettingsText {...text} name="journeyCta" placeholder="vd. Đặt lịch sửa" />
+            <SettingsText {...text} name="journeyCta" />
           </div>
         </Block>
       ) : null}

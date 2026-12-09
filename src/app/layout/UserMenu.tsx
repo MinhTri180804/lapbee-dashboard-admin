@@ -1,23 +1,14 @@
 import { LogOut, UserRound } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { useLogout } from '@/features/auth';
+import { Link } from 'react-router';
 import { useSession } from '@/shared/auth/session-store';
+import { initials, useSignOut } from './shell-parts';
 import styles from './UserMenu.module.css';
 
-/** First letters of the first and last words: "Nguyễn Minh Khoa" → "NK". */
-function initials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const first = words[0];
-  const last = words.length > 1 ? words[words.length - 1] : undefined;
-  const letters = [first, last].map((w) => (w ? (Array.from(w)[0] ?? '') : '')).join('');
-  return letters.toLocaleUpperCase('vi') || '?';
-}
-
-export function UserMenu() {
+/** `compact`: avatar only (the folded sidebar); the menu then opens wider than the rail. */
+export function UserMenu({ compact = false }: { compact?: boolean }) {
   const { user, permissions } = useSession();
-  const logout = useLogout();
-  const navigate = useNavigate();
+  const { signOut: leave, pending } = useSignOut();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -49,17 +40,11 @@ export function UserMenu() {
 
   function signOut() {
     setOpen(false);
-    // The hook signs out locally whatever the server says; always leave for /login.
-    void logout
-      .mutateAsync()
-      .catch(() => undefined)
-      .finally(() => {
-        void navigate('/login', { replace: true });
-      });
+    leave();
   }
 
   return (
-    <div ref={rootRef} className={styles.root}>
+    <div ref={rootRef} className={[styles.root, compact ? styles.compact : ''].join(' ').trim()}>
       {open ? (
         <div id={menuId} role="menu" aria-label="Tài khoản" className={styles.menu}>
           <Link
@@ -78,7 +63,7 @@ export function UserMenu() {
             role="menuitem"
             className={styles.item}
             onClick={signOut}
-            disabled={logout.isPending}
+            disabled={pending}
           >
             <LogOut size={16} aria-hidden="true" />
             Đăng xuất
@@ -93,6 +78,7 @@ export function UserMenu() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
+        title={compact ? user.name : undefined}
         onClick={() => {
           setOpen((v) => !v);
         }}

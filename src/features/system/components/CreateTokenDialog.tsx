@@ -70,6 +70,7 @@ export function CreateTokenDialog({ open, onClose, onSubmit }: CreateTokenDialog
       <form id={formId} className={styles.form} noValidate onSubmit={(e) => void submit(e)}>
         <TextField
           label="Tên token"
+          placeholder="vd. Landing production"
           hint="Ví dụ: landing-prod"
           autoComplete="off"
           spellCheck={false}

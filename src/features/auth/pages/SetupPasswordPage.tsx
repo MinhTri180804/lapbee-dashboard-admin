@@ -97,6 +97,7 @@ export function SetupPasswordPage() {
       <form className={styles.form} onSubmit={(e) => void onSubmit(e)} noValidate>
         <PasswordField
           label="Mật khẩu mới"
+          placeholder="12–128 ký tự"
           hint="12–128 ký tự"
           autoComplete="new-password"
           {...fieldError(errors.newPassword?.message)}
@@ -104,6 +105,7 @@ export function SetupPasswordPage() {
         />
         <PasswordField
           label="Nhập lại"
+          placeholder="Nhập lại mật khẩu mới"
           autoComplete="new-password"
           {...fieldError(errors.confirm?.message)}
           {...register('confirm')}

@@ -92,6 +92,7 @@ export function FolderNameDialog({
       <form id={formId} className={styles.form} noValidate onSubmit={(e) => void submit(e)}>
         <TextField
           label="Tên thư mục"
+          placeholder="vd. Ảnh xưởng"
           autoComplete="off"
           {...(errors.name?.message === undefined ? {} : { error: errors.name.message })}
           {...register('name')}

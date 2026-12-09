@@ -86,6 +86,7 @@ export function PointList({ form, readOnly }: ListProps) {
                     </span>
                     <TextField
                       label={`Lợi ích ${ordinal(i)}`}
+                      placeholder="vd. Xuất hoá đơn VAT"
                       className={styles.hideLabel}
                       readOnly={readOnly}
                       {...fieldError(errors?.[i]?.text?.message)}
@@ -240,6 +241,7 @@ function EntryFields(props: EntryListProps & { index: number }) {
       <div className={styles.entryGrid}>
         <TextField
           label={`Tiêu đề · ${noun} ${n}`}
+          placeholder="Tiêu đề ngắn"
           readOnly={readOnly}
           {...fieldError(errors?.title?.message)}
           {...register(`${name}.${String(index)}.title` as `${EntryName}.${number}.title`)}
@@ -254,6 +256,7 @@ function EntryFields(props: EntryListProps & { index: number }) {
       </div>
       <TextArea
         label={`Mô tả · ${noun} ${n}`}
+        placeholder="Một câu mô tả ngắn."
         rows={2}
         readOnly={readOnly}
         {...fieldError(errors?.desc?.message)}
