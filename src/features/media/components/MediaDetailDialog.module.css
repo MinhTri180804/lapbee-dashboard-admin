@@ -30,7 +30,6 @@
 .step {
   position: absolute;
   top: 50%;
-  transform: translateY(-50%);
   border-radius: var(--radius-pill);
   background: var(--surface-card);
   box-shadow: var(--shadow-2);
