@@ -10,6 +10,10 @@
 .dialog[data-size='wide'] {
   width: min(720px, calc(100vw - 2 * var(--space-4)));
 }
+.dialog[data-size='large'] {
+  width: min(960px, calc(100vw - 2 * var(--space-4)));
+  max-width: none;
+}
 .dialog[data-size='full'] {
   /* Near full screen: a picker or browser with its own scrolling regions. */
   width: min(1200px, calc(100vw - 2 * var(--space-6)));

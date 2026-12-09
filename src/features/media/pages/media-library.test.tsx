@@ -241,12 +241,12 @@ describe('MediaLibraryPage', () => {
     );
     const { router } = renderPage(`/media?id=${id}`);
     // A deep link opens the panel.
-    expect(await screen.findByRole('complementary', { name: 'Chi tiết ảnh' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Chi tiết ảnh' })).toBeInTheDocument();
 
     await user.click(await screen.findByRole('button', { name: /^2024/ }));
     expect(router.state.location.search).toBe(`?folder=${FOLDER.y2024}`);
     await waitFor(() => {
-      expect(screen.queryByRole('complementary', { name: 'Chi tiết ảnh' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog', { name: 'Chi tiết ảnh' })).not.toBeInTheDocument();
     });
 
     await router.navigate(`/media?folder=${FOLDER.y2024}&id=${id}`);
