@@ -11,10 +11,10 @@ export type DialogProps = {
   children?: ReactNode;
   footer?: ReactNode;
   /**
-   * `wide` (720px) for a detail form; `full` (up to 1200px, nearly the whole viewport height,
+   * `wide` (720px) for a detail form; `large` (960px) for a detail with a big preview; `full` (up to 1200px, nearly the whole viewport height,
    * whole screen on a phone) for a browser with its own scrolling regions; default 480px.
    */
-  size?: 'default' | 'wide' | 'full';
+  size?: 'default' | 'wide' | 'large' | 'full';
 };
 
 export function Dialog({ open, title, onClose, children, footer, size = 'default' }: DialogProps) {

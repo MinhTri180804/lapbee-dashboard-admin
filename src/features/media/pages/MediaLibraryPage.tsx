@@ -2,16 +2,17 @@ import { CircleDashed, Images, Search, Upload } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useCan } from '@/shared/auth/permissions';
-import { Button, PageHeader, Spinner, useNarrowPanel, useToast } from '@/shared/ui';
+import { Button, PageHeader, Spinner, useToast } from '@/shared/ui';
 import { FolderActions } from '../components/FolderActions';
 import { FolderTree } from '../components/FolderTree';
-import { MediaDetailPanel } from '../components/MediaDetailPanel';
+import { MediaDetailDialog, type MediaDetailNav } from '../components/MediaDetailDialog';
 import { MediaGrid } from '../components/MediaGrid';
 import { MoveDialog } from '../components/MoveDialog';
 import { MAX_SELECTION, SelectionBar } from '../components/SelectionBar';
 import { UploadQueue } from '../components/UploadQueue';
 import { useFolders } from '../hooks/use-folders';
 import { useMoveMedia } from '../hooks/use-media-mutations';
+import { usePrefetchMedia } from '../hooks/use-media-detail';
 import { useMediaList } from '../hooks/use-media-list';
 import { useMediaTotal } from '../hooks/use-media-total';
 import { useUploadQueue } from '../hooks/use-upload-queue';
@@ -51,7 +52,6 @@ export function MediaLibraryPage() {
   const [sp, setSp] = useSearchParams();
   const params = paramsFrom(sp);
   const openId = sp.get('id');
-  const narrow = useNarrowPanel();
 
   const total = useMediaTotal();
   const unusedTotal = useMediaTotal(false);
@@ -166,6 +166,33 @@ export function MediaLibraryPage() {
     });
   };
 
+  /**
+   * ‹ › in the dialog: replaces, so Back still closes the dialog instead of walking images.
+   * Only from `from`: a late step (after a page load) never reopens a closed or changed image.
+   */
+  const step = (from: string, to: string) => {
+    setSp(
+      (prev) => {
+        if (prev.get('id') !== from) return prev;
+        const next = new URLSearchParams(prev);
+        next.set('id', to);
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  /** › on the last loaded image loads the next page, then steps to its first image. */
+  const [loadingNext, setLoadingNext] = useState(false);
+  const stepPastLoaded = (from: string) => {
+    setLoadingNext(true);
+    void list.fetchNextPage().then((r) => {
+      setLoadingNext(false);
+      const all = r.data?.pages.flatMap((p) => p.items) ?? [];
+      const to = all[all.findIndex((m) => m.id === from) + 1];
+      if (to) step(from, to.id);
+    });
+  };
+
   const close = () => {
     setSp((prev) => {
       const next = new URLSearchParams(prev);
@@ -206,6 +233,33 @@ export function MediaLibraryPage() {
 
   const listTotal = list.data?.pages[0]?.total;
 
+  const openIndex = openId ? items.findIndex((m) => m.id === openId) : -1;
+  const before = items[openIndex - 1];
+  const after = items[openIndex + 1];
+  usePrefetchMedia(openIndex >= 0 ? [before, after] : []);
+  const nav: MediaDetailNav | undefined =
+    openId && openIndex >= 0
+      ? {
+          index: openIndex,
+          total: listTotal ?? items.length,
+          prev: before
+            ? () => {
+                step(openId, before.id);
+              }
+            : null,
+          next: after
+            ? () => {
+                step(openId, after.id);
+              }
+            : list.hasNextPage
+              ? () => {
+                  stepPastLoaded(openId);
+                }
+              : null,
+          loadingNext,
+        }
+      : undefined;
+
   return (
     <div className={styles.page}>
       <PageHeader
@@ -242,7 +296,7 @@ export function MediaLibraryPage() {
         }
       />
 
-      <div className={styles.layout} data-panel={(openId && !narrow) || undefined}>
+      <div className={styles.layout}>
         <nav className={styles.side} aria-label="Thư mục ảnh">
           <ul className={styles.views}>
             <li>
@@ -365,11 +419,17 @@ export function MediaLibraryPage() {
             />
           )}
         </section>
-
-        {openId && (
-          <MediaDetailPanel key={openId} id={openId} ownMoves={ownMoves} onClose={close} />
-        )}
       </div>
+
+      {openId && (
+        <MediaDetailDialog
+          id={openId}
+          ownMoves={ownMoves}
+          nav={nav}
+          preview={items[openIndex]}
+          onClose={close}
+        />
+      )}
 
       <MoveDialog
         open={moving}

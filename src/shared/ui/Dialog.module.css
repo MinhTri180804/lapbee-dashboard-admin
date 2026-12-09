@@ -10,6 +10,18 @@
 .dialog[data-size='wide'] {
   width: min(720px, calc(100vw - 2 * var(--space-4)));
 }
+.dialog[data-size='large'] {
+  width: min(960px, calc(100vw - 2 * var(--space-4)));
+  max-width: none;
+  /* Anchored to the top, not centred: content that loads in (the next image) must not move
+     what sits at the top of the dialog, such as its ‹ › buttons, from under the pointer. */
+  margin-top: var(--space-6);
+}
+@media (max-width: 560px) {
+  .dialog[data-size='large'] {
+    margin-top: var(--space-4);
+  }
+}
 .dialog[data-size='full'] {
   /* Near full screen: a picker or browser with its own scrolling regions. */
   width: min(1200px, calc(100vw - 2 * var(--space-6)));

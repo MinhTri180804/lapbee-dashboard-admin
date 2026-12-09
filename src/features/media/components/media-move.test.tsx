@@ -129,7 +129,7 @@ describe('multi-select and move', () => {
     serveLibrary();
     renderPage();
     await checkTwo(user);
-    expect(screen.queryByRole('complementary', { name: 'Chi tiết ảnh' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Chi tiết ảnh' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Bỏ chọn' }));
     expect(screen.queryByText('2 ảnh đã chọn')).not.toBeInTheDocument();
   });
