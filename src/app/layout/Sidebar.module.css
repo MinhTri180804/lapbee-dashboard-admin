@@ -1,31 +1,100 @@
+/* A floating dark panel, inset from the window edge. */
 .sidebar {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  overflow-y: auto;
+  top: var(--space-3);
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: 28px var(--space-4) var(--space-5);
+  gap: var(--space-6);
+  width: 256px;
+  height: calc(100vh - 2 * var(--space-3));
+  margin: var(--space-3) 0 var(--space-3) var(--space-3);
+  padding: var(--space-5) var(--space-4) var(--space-4);
+  overflow: hidden auto;
+  border: 1px solid var(--band-border);
+  border-radius: 18px;
   background: var(--band-bg);
   color: var(--band-fg);
+  transition: width var(--dur-base) var(--ease-out);
 }
 
 .brand {
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: var(--space-3);
-  padding: 0 10px;
+  min-height: 48px;
 }
 
-.label {
+.logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--band-hover);
+}
+
+.brandName {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: var(--fw-medium);
+  letter-spacing: var(--ls-display);
+  white-space: nowrap;
+}
+
+.brandName strong {
+  font-weight: var(--fw-bold);
+}
+
+/* The "workspace" box: what this app is, and the way out to the public site. */
+.site {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: 12px;
+  background: var(--band-hover);
+  color: var(--band-fg);
+  text-decoration: none;
+  transition: background var(--dur-fast);
+}
+
+a.site:hover {
+  background: color-mix(in srgb, var(--band-hover) 70%, var(--band-fg) 8%);
+}
+
+.siteText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.siteLabel {
+  font-size: var(--fs-14);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
+}
+
+.siteSub {
   color: var(--band-fg-2);
+  font-size: var(--fs-12);
+  white-space: nowrap;
 }
 
 .nav {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
+}
+
+.divider {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--band-border);
 }
 
 .group {
@@ -37,12 +106,13 @@
 .groupLabel {
   padding: 0 var(--space-3) var(--space-2);
   color: var(--band-fg-2);
+  white-space: nowrap;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -52,15 +122,16 @@
 .action {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: 14px;
   width: 100%;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   background: transparent;
   color: var(--band-fg-2);
   font: inherit;
   text-align: left;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     background var(--dur-fast),
@@ -68,23 +139,26 @@
 }
 
 .link {
-  padding: 11px var(--space-3);
+  min-height: 46px;
+  padding: 0 var(--space-3);
   font-size: 15px;
+  font-weight: var(--fw-medium);
 }
 
 .action {
-  padding: 10px var(--space-3);
+  min-height: 40px;
+  padding: 0 var(--space-3);
   font-size: var(--fs-14);
 }
 
 .link:hover,
 .action:hover {
-  background: var(--band-hover);
   color: var(--band-fg);
 }
 
 .link:focus-visible,
-.action:focus-visible {
+.action:focus-visible,
+.site:focus-visible {
   outline: 2px solid var(--band-accent);
   outline-offset: 2px;
 }
@@ -102,11 +176,17 @@
   flex: none;
 }
 
+.text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .count {
   margin-left: auto;
-  color: var(--band-fg-2);
+  color: var(--band-fg);
   font-family: var(--font-mono);
   font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
 }
 
 .footer {
@@ -118,9 +198,69 @@
   border-top: 1px solid var(--band-border);
 }
 
-@media (max-width: 900px) {
+/* Icon rail. Labels stay in the DOM for screen readers; `title` shows them on hover. */
+.collapsed {
+  width: 80px;
+  padding-inline: var(--space-3);
+}
+
+.collapsed .brand,
+.collapsed .site {
+  justify-content: center;
+}
+
+.collapsed .brandName,
+.collapsed .siteText,
+.collapsed .groupLabel {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.collapsed .site {
+  padding: 0;
+}
+
+/* Without a link to the site the box has nothing left to show as an icon. */
+.collapsed div.site {
+  display: none;
+}
+
+.collapsed .link,
+.collapsed .action {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+}
+
+.collapsed .text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The post total becomes a dot on the icon. */
+.collapsed .count {
+  position: absolute;
+  top: 9px;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  overflow: hidden;
+  border: 2px solid var(--band-bg);
+  border-radius: var(--radius-pill);
+  background: var(--band-accent);
+  color: transparent;
+  font-size: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
   .sidebar {
-    position: static;
-    height: auto;
+    transition: none;
   }
 }
