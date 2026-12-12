@@ -358,12 +358,11 @@ describe('MediaPicker', () => {
       return { created, uploads };
     }
 
-    it('says where uploads go, and uploads there whatever folder is open', async () => {
+    it('uploads there whatever folder is open', async () => {
       const { created, uploads } = serve();
       const user = userEvent.setup();
       const { onPick } = setup(UPLOAD, { uploadTo: ['Hành trình', '2024'] });
       await screen.findByAltText('anh-1.jpg');
-      expect(screen.getByText('Lưu vào: Hành trình / 2024')).toBeInTheDocument();
       await user.click(await screen.findByRole('button', { name: 'Đội ngũ' }));
       await user.upload(
         screen.getByLabelText('Tải ảnh lên'),
@@ -390,6 +389,29 @@ describe('MediaPicker', () => {
       });
       expect(created).toEqual([{ name: '2012', parentId: FOLDER.journey }]);
       expect(uploads).toEqual(['new-folder']);
+    });
+
+    it('the editor shows the default, and another folder chosen there wins', async () => {
+      const { created, uploads } = serve();
+      const user = userEvent.setup();
+      const { onPick } = setup(UPLOAD, { uploadTo: ['Thành viên'], crop: PORTRAIT_ASPECT });
+      await screen.findByAltText('anh-1.jpg');
+      await user.upload(
+        screen.getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'moi.jpg', { type: 'image/jpeg' }),
+      );
+      const editor = screen.getByRole('dialog', { name: 'Chỉnh ảnh' });
+      expect(within(editor).getByText('Lưu vào: Thành viên (mặc định)')).toBeInTheDocument();
+      await user.click(within(editor).getByRole('button', { name: 'Đổi thư mục' }));
+      const chooser = await screen.findByRole('dialog', { name: 'Chọn thư mục lưu' });
+      await user.click(within(chooser).getByRole('radio', { name: /^Phòng sạch/ }));
+      await user.click(within(chooser).getByRole('button', { name: 'Chọn' }));
+      await user.click(within(editor).getByRole('button', { name: 'Dùng ảnh này' }));
+      await waitFor(() => {
+        expect(onPick).toHaveBeenCalled();
+      });
+      expect(uploads).toEqual([FOLDER.cleanRoom]);
+      expect(created).toEqual([]);
     });
 
     it('shows a folder error like an upload error', async () => {

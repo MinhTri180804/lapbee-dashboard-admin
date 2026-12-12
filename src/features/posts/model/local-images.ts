@@ -3,10 +3,12 @@
  * saved, then uploaded and swapped for their media. Pure: the caller creates and revokes the
  * preview urls (`URL.createObjectURL`), this module only reads and rewrites the form.
  */
+import type { UploadFolder } from '@/features/media';
 import type { PostForm } from './adapters';
 import type { Block, ImageData, LocalImageFile } from './blocks';
 
-export type LocalImage = { key: string; file: File; previewUrl: string };
+/** `folder`: a folder chosen in the image editor; absent or `null` saves it in the post's folder. */
+export type LocalImage = { key: string; file: File; previewUrl: string; folder?: UploadFolder };
 
 /** What an upload gives back for one local image. */
 export type UploadedImage = { mediaId: string; url: string; width: number; height: number };

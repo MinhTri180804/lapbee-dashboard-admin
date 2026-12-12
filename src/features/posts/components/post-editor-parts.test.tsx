@@ -245,6 +245,7 @@ function CoverHarness({
   const [cover, setCover] = useState<CoverValue>(initial);
   return (
     <CoverField
+      uploadFolder="Bài viết / bai-moi / Ảnh bìa"
       value={cover}
       alt=""
       onAltChange={vi.fn()}
@@ -337,7 +338,9 @@ describe('CoverField', () => {
       canUpload: true,
       canPick: true,
     };
-    const { rerender } = render(<CoverField value={null} {...props} />);
+    const { rerender } = render(
+      <CoverField value={null} uploadFolder="Bài viết / bai-moi / Ảnh bìa" {...props} />,
+    );
     expect(screen.getByLabelText('Văn bản thay thế cho ảnh bìa')).toBeInTheDocument();
     await user.upload(
       screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' }),
@@ -346,6 +349,7 @@ describe('CoverField', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
     rerender(
       <CoverField
+        uploadFolder="Bài viết / bai-moi / Ảnh bìa"
         value={{ kind: 'media', mediaId: 'm1', url: 'https://cdn.example/c.jpg' }}
         {...props}
       />,
@@ -467,6 +471,7 @@ describe('CoverField', () => {
     const user = userEvent.setup();
     const { rerender } = render(
       <CoverField
+        uploadFolder="Bài viết / bai-moi / Ảnh bìa"
         value={null}
         alt=""
         onAltChange={onAltChange}
@@ -482,6 +487,7 @@ describe('CoverField', () => {
     expect(onAltChange).toHaveBeenLastCalledWith('a');
     rerender(
       <CoverField
+        uploadFolder="Bài viết / bai-moi / Ảnh bìa"
         value={{ kind: 'media', mediaId: 'm1', url: 'https://cdn.example/c.jpg' }}
         alt=""
         onAltChange={onAltChange}
@@ -655,6 +661,7 @@ describe('CoverField: paste an image', () => {
   it('refuses a pasted image without the upload permission', () => {
     render(
       <CoverField
+        uploadFolder="Bài viết / bai-moi / Ảnh bìa"
         value={null}
         alt=""
         onAltChange={vi.fn()}

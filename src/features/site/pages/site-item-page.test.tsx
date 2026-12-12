@@ -456,16 +456,21 @@ describe('SiteItemPage', () => {
   );
 
   it.each([
-    ['team', undefined, 'Chọn ảnh', 'Lưu vào: Thành viên'],
-    ['timeline', TIMELINE.id, 'Chọn ảnh 01', `Lưu vào: Hành trình / ${TIMELINE.year}`],
-  ] as const)('the %s picker uploads into its own folder', async (kind, id, trigger, dest) => {
+    ['team', undefined, 'Chọn ảnh', 'Lưu vào: Thành viên (mặc định)'],
+    ['timeline', TIMELINE.id, 'Chọn ảnh 01', `Lưu vào: Hành trình / ${TIMELINE.year} (mặc định)`],
+  ] as const)('a %s upload defaults to its own folder', async (kind, id, trigger, dest) => {
     mockSite();
     server.use(mock.get(`${BASE}/media`, () => HttpResponse.json(mediaListFixture)));
     const user = userEvent.setup();
     renderItem(kind, id);
     await user.click(await screen.findByRole('button', { name: trigger }));
     const picker = await screen.findByRole('dialog', { name: 'Chọn ảnh' });
-    expect(within(picker).getByText(dest)).toBeInTheDocument();
+    await user.upload(
+      within(picker).getByLabelText('Tải ảnh lên'),
+      new File(['x'], 'a.jpg', { type: 'image/jpeg' }),
+    );
+    const editor = screen.getByRole('dialog', { name: 'Chỉnh ảnh' });
+    expect(within(editor).getByText(dest)).toBeInTheDocument();
   });
 
   it('disables "Thêm ảnh" at 5 photos', async () => {

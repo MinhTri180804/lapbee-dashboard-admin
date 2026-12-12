@@ -37,6 +37,9 @@ const POSTS_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6].map((n) => ({
   label: `${String(n)} bài`,
 }));
 
+/** Where hero images uploaded from the settings go in the media library. */
+const HERO_FOLDER = ['Trang chủ'];
+
 export type SettingsHomeProps = SettingsPanelProps &
   BlockTabsProps<HomeBlock> & {
     /** The hero image shown for the current `heroMediaId`, or null. */
@@ -369,6 +372,7 @@ function HeroImageField({ form, readOnly, warnings, heroImage, onHeroMedia }: Se
       </div>
       <MediaPicker
         crop={PORTRAIT_ASPECT}
+        uploadTo={HERO_FOLDER}
         open={picking}
         title="Chọn ảnh hero"
         onClose={() => {

@@ -20,10 +20,23 @@
 .option:has(input:focus-visible) {
   box-shadow: var(--shadow-focus);
 }
+.option input {
+  flex: none;
+}
+/* One line per folder: a long name (a post's slug) is cut with …, its path gives way first. */
+.name,
+.path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .name {
+  flex: 0 1 auto;
   font-size: var(--fs-14);
 }
 .path {
+  flex: 0 1000 auto;
   font-size: var(--fs-12);
   color: var(--fg-2);
 }

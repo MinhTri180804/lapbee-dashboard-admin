@@ -23,7 +23,10 @@ export type MediaPickerProps = {
   allowUpload?: boolean;
   /** Opens the image editor on this frame before an upload; without it the file goes as it is. */
   crop?: CropAspect;
-  /** Folder path every upload goes to, whatever folder is open; missing folders are created. */
+  /**
+   * The default folder path of an upload (the editor can choose another), whatever folder is open;
+   * missing folders are created. Without it uploads go to the open folder.
+   */
   uploadTo?: string[];
 };
 
@@ -128,14 +131,18 @@ export function MediaPicker({
   async function onFile(picked: File | undefined) {
     if (!picked) return;
     setUploadError(null);
-    const file = crop ? await editor.edit(picked, crop) : picked;
-    if (file === null) return;
-    if (typeof file === 'string') {
-      setUploadError(file);
+    const defaultLabel =
+      uploadTo?.join(' / ') ?? (path.map((node) => node.name).join(' / ') || 'Gốc thư viện');
+    const edited = crop ? await editor.edit(picked, crop, defaultLabel) : picked;
+    if (edited === null) return;
+    if (typeof edited === 'string') {
+      setUploadError(edited);
       return;
     }
-    let folderId = activeFolder;
-    if (uploadTo) {
+    const { file, folder: chosen } =
+      edited instanceof File ? { file: edited, folder: null } : edited;
+    let folderId = chosen?.id ?? activeFolder;
+    if (!chosen && uploadTo) {
       setResolving(true);
       try {
         folderId = await writers.ensureFolderPath(uploadTo);
@@ -227,9 +234,6 @@ export function MediaPicker({
                 </label>
               )}
             </div>
-            {allowUpload && uploadTo && (
-              <p className={styles.dest}>{`Lưu vào: ${uploadTo.join(' / ')}`}</p>
-            )}
             {uploadError && (
               <p role="alert" className={styles.error}>
                 {uploadError}

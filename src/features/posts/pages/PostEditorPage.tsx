@@ -9,6 +9,7 @@ import {
   MediaPicker,
   useImageEditor,
   validateImageFile,
+  type UploadFolder,
 } from '@/features/media';
 import { isProblem, ReauthCancelledError } from '@/shared/api/errors';
 import { useCan } from '@/shared/auth/permissions';
@@ -37,7 +38,7 @@ import { SerpPreview } from '../components/SerpPreview';
 import { SlugField } from '../components/SlugField';
 import { usePost } from '../hooks/use-post';
 import { useDeletePost, useUnpublishPost } from '../hooks/use-post-mutations';
-import { useSavePost, type SaveMode } from '../hooks/use-save-post';
+import { postFolderLabel, useSavePost, type SaveMode } from '../hooks/use-save-post';
 import {
   emptyPostForm,
   hasLocalImages,
@@ -101,11 +102,12 @@ function useLocalImages() {
     [registry],
   );
   const add = useCallback(
-    (file: File): LocalImage => {
+    (file: File, folder: UploadFolder = null): LocalImage => {
       const image: LocalImage = {
         key: crypto.randomUUID(),
         file,
         previewUrl: URL.createObjectURL(file),
+        folder,
       };
       registry.set(image.key, image);
       return image;
@@ -601,8 +603,9 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
             onChange={(cover) => {
               set('cover', cover);
             }}
-            onPickLocal={(file) => {
-              set('cover', { kind: 'local', image: local.add(file) });
+            uploadFolder={postFolderLabel(shownSlug, true)}
+            onPickLocal={(file, folder) => {
+              set('cover', { kind: 'local', image: local.add(file, folder) });
             }}
             onAltChange={(alt) => {
               set('alt', alt);
@@ -668,8 +671,8 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
             pickFromLibrary={library.pick}
             canUpload={canUpload}
             canPick={canPick}
-            addLocalImage={(file) => validateImageFile(file) ?? local.add(file)}
-            editImage={(file) => imageEditor.edit(file, FREE_ASPECT)}
+            addLocalImage={(file, folder) => validateImageFile(file) ?? local.add(file, folder)}
+            editImage={(file) => imageEditor.edit(file, FREE_ASPECT, postFolderLabel(shownSlug))}
             fetchRemoteImage={fetchRemoteImage}
           />
         </div>

@@ -2,7 +2,7 @@ import type { BlockAPI, BlockToolConstructorOptions, PasteEvent } from '@editorj
 import EditorJS from '@editorjs/editorjs';
 import { fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { validateImageFile, type FetchRemoteOptions } from '@/features/media';
+import { validateImageFile, type EditedImage, type FetchRemoteOptions } from '@/features/media';
 import type { LocalImage } from '../../model/adapters';
 import type { EditorDoc } from '../../model/blocks';
 import { createEditorConfig, editorTools, TOOL_NAMES, type ImageCallbacks } from './editor-config';
@@ -208,7 +208,9 @@ describe('image tool', () => {
         const error = validateImageFile(file);
         return error ?? { key: 'k1', file, previewUrl: 'blob:http://localhost/k1' };
       }),
-      editImage: vi.fn((file: File) => Promise.resolve<File | string | null>(file)),
+      editImage: vi.fn((file: File) =>
+        Promise.resolve<EditedImage | string | null>({ file, folder: null }),
+      ),
       fetchRemoteImage: vi.fn((url: string) =>
         Promise.resolve<File | string | null>(
           new File(['r'], url.split('/').pop() ?? 'r', { type: 'image/png' }),
@@ -228,7 +230,7 @@ describe('image tool', () => {
     expect(view.getByRole('button', { name: 'Tải ảnh từ máy' })).toBeInTheDocument();
     const file = new File(['x'], 'a.png', { type: 'image/png' });
     await userEvent.upload(view.getByLabelText('Tệp ảnh'), file);
-    expect(cb.addLocalImage).toHaveBeenCalledWith(file);
+    expect(cb.addLocalImage).toHaveBeenCalledWith(file, null);
     expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
     expect(save()).toEqual({
       file: { mediaId: 'local:k1', url: 'blob:http://localhost/k1' },
@@ -267,14 +269,15 @@ describe('image tool', () => {
     expect(await view.findByRole('alert')).toHaveTextContent('Bộ nhớ tạm không có ảnh.');
   });
 
-  it('edits a computer image before keeping it', async () => {
+  it('edits a computer image before keeping it, in the folder chosen there', async () => {
     const edited = new File(['y'], 'a.png', { type: 'image/png' });
-    const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(edited)) });
+    const folder = { id: 'f-1', label: 'Hành trình / 2024' };
+    const cb = callbacks({ editImage: vi.fn(() => Promise.resolve({ file: edited, folder })) });
     const { view } = mount(ImageTool, {}, cb);
     const file = new File(['x'], 'a.png', { type: 'image/png' });
     await userEvent.upload(view.getByLabelText('Tệp ảnh'), file);
     expect(cb.editImage).toHaveBeenCalledWith(file);
-    expect(cb.addLocalImage).toHaveBeenCalledWith(edited);
+    expect(cb.addLocalImage).toHaveBeenCalledWith(edited, folder);
     expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
   });
 
@@ -333,7 +336,9 @@ describe('image tool', () => {
 
     it('edits a pasted image and keeps it', async () => {
       const edited = new File(['y'], 'image.png', { type: 'image/png' });
-      const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(edited)) });
+      const cb = callbacks({
+        editImage: vi.fn(() => Promise.resolve({ file: edited, folder: null })),
+      });
       const { view, tool } = mount(ImageTool, {}, cb);
       const file = new File(['x'], 'image.png', { type: 'image/png' });
       paste(tool, file);
@@ -341,7 +346,7 @@ describe('image tool', () => {
         expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
       });
       expect(cb.editImage).toHaveBeenCalledWith(file);
-      expect(cb.addLocalImage).toHaveBeenCalledWith(edited);
+      expect(cb.addLocalImage).toHaveBeenCalledWith(edited, null);
     });
 
     it('removes the pasted block when the edit is cancelled', async () => {
@@ -396,7 +401,7 @@ describe('image tool', () => {
         expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
       });
       expect(cb.editImage).toHaveBeenCalledWith(fetched);
-      expect(cb.addLocalImage).toHaveBeenCalledWith(fetched);
+      expect(cb.addLocalImage).toHaveBeenCalledWith(fetched, null);
       expect(view.queryByRole('status')).toBeNull();
       expect(block.dispatchChange).toHaveBeenCalled();
     });
@@ -751,7 +756,9 @@ describe('tools inside Editor.js', () => {
     const cb: ImageCallbacks = {
       pickFromLibrary: () => Promise.resolve(null),
       addLocalImage: (file) => ({ key: 'k1', file, previewUrl: 'blob:http://localhost/k1' }),
-      editImage: vi.fn((file: File) => Promise.resolve<File | string | null>(file)),
+      editImage: vi.fn((file: File) =>
+        Promise.resolve<EditedImage | string | null>({ file, folder: null }),
+      ),
       fetchRemoteImage: vi.fn(() => Promise.resolve<File | string | null>(fetched)),
       canUpload: () => true,
       canPick: () => true,

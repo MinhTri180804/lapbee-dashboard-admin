@@ -1,6 +1,12 @@
 import { ClipboardPaste, ImageUp, Images } from 'lucide-react';
 import { type ClipboardEvent as ReactClipboardEvent, useRef, useState } from 'react';
-import { COVER_ASPECT, MediaPicker, useImageEditor, validateImageFile } from '@/features/media';
+import {
+  COVER_ASPECT,
+  MediaPicker,
+  useImageEditor,
+  validateImageFile,
+  type UploadFolder,
+} from '@/features/media';
 import { imageFromPaste, readClipboardImage } from '@/shared/lib/clipboard-image';
 import { Button, TextField } from '@/shared/ui';
 import type { CoverValue } from '../model/adapters';
@@ -12,7 +18,9 @@ export type CoverFieldProps = {
   /** A library pick (`kind: 'media'`) or `null` for `Bỏ ảnh`. */
   onChange: (cover: CoverValue) => void;
   /** A valid file from the computer; the page keeps it local (P4b-13) and makes its preview url. */
-  onPickLocal: (file: File) => void;
+  onPickLocal: (file: File, folder: UploadFolder) => void;
+  /** The folder a cover from the computer goes to by default, as the image editor shows it. */
+  uploadFolder: string;
   onAltChange: (alt: string) => void;
   readOnly: boolean;
   /** `media.upload` and `media.update` (the post's folders), for "Tải ảnh từ máy". */
@@ -39,6 +47,7 @@ export function CoverField({
   alt,
   onChange,
   onPickLocal,
+  uploadFolder,
   onAltChange,
   readOnly,
   canUpload,
@@ -70,13 +79,13 @@ export function CoverField({
       setFileError(NO_UPLOAD);
       return;
     }
-    const edited = await editor.edit(file, COVER_ASPECT);
+    const edited = await editor.edit(file, COVER_ASPECT, uploadFolder);
     if (edited === null) return;
-    const problem = typeof edited === 'string' ? edited : validateImageFile(edited);
+    const problem = typeof edited === 'string' ? edited : validateImageFile(edited.file);
     setFileError(problem);
     if (problem || typeof edited === 'string') return;
     setChoosing(false);
-    onPickLocal(edited);
+    onPickLocal(edited.file, edited.folder);
   }
 
   async function onPasteButton() {

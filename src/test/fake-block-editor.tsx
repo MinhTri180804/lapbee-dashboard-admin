@@ -120,7 +120,7 @@ export function BlockEditor({
           // The image tool's "Tải ảnh từ máy": kept local until the post is saved.
           files += 1;
           const file = new File(['x'], `anh-${String(files)}.png`, { type: 'image/png' });
-          const image = addLocalImage(file);
+          const image = addLocalImage(file, null);
           if (typeof image === 'string') return;
           edit([
             ...doc.blocks,

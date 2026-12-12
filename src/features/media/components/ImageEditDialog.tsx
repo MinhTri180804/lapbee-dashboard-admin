@@ -2,7 +2,12 @@ import { useCallback, useId, useState } from 'react';
 import Cropper, { type Area, type MediaSize } from 'react-easy-crop';
 // Styles from the CSS file, not a runtime <style> tag: the CSP allows no new style hashes.
 import 'react-easy-crop/react-easy-crop.css';
+import { useCan } from '@/shared/auth/permissions';
 import { Button, Dialog } from '@/shared/ui';
+import { useFolders } from '../hooks/use-folders';
+import { folderPath } from '../model/folder-tree';
+import type { UploadFolder } from '../model/upload-folder';
+import { MoveDialog } from './MoveDialog';
 import { exportImage } from '../model/export-image';
 import {
   aspectLabel,
@@ -25,8 +30,10 @@ export type ImageEditDialogProps = {
   /** A `blob:` url of `file`, owned (made and revoked) by the caller. */
   src: string;
   aspect: CropAspect;
-  /** The edited file, or `file` itself when nothing was changed. */
-  onDone: (file: File) => void;
+  /** Where the image is saved unless another folder is chosen, as shown on the Lưu vào line. */
+  defaultFolder: string;
+  /** The edited file (or `file` itself when nothing was changed) and the folder chosen, if any. */
+  onDone: (file: File, folder: UploadFolder) => void;
   onCancel: () => void;
 };
 
@@ -37,8 +44,19 @@ const MAX_ZOOM = 3;
  * Crop (drag, zoom, frame) and resize an image from the computer before it is kept or uploaded.
  * `Tự do` keeps the image's own ratio: the crop then only zooms into it.
  */
-export function ImageEditDialog({ file, src, aspect, onDone, onCancel }: ImageEditDialogProps) {
+export function ImageEditDialog({
+  file,
+  src,
+  aspect,
+  defaultFolder,
+  onDone,
+  onCancel,
+}: ImageEditDialogProps) {
   const name = useId();
+  const canRead = useCan('media.read');
+  const [choosing, setChoosing] = useState(false);
+  const [folder, setFolder] = useState<UploadFolder>(null);
+  const { tree } = useFolders(canRead);
   const locked = 'locked' in aspect ? aspect.locked : null;
   const [frame, setFrame] = useState<AspectChoice>(
     locked ?? ('initial' in aspect ? aspect.initial : 'free'),
@@ -70,13 +88,13 @@ export function ImageEditDialog({ file, src, aspect, onDone, onCancel }: ImageEd
   async function done() {
     if (!area || !natural || !size || !result) return;
     if (isUnchanged(area, natural, size)) {
-      onDone(file);
+      onDone(file, folder);
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      onDone(await exportImage(file, area, result));
+      onDone(await exportImage(file, area, result), folder);
     } catch {
       setError('Không xử lý được ảnh này.');
     } finally {
@@ -185,12 +203,60 @@ export function ImageEditDialog({ file, src, aspect, onDone, onCancel }: ImageEd
             Kết quả: {result.width} × {result.height} px
           </p>
         )}
+        <div className={styles.dest}>
+          <span>
+            {folder ? `Lưu vào: ${folder.label}` : `Lưu vào: ${defaultFolder} (mặc định)`}
+          </span>
+          {canRead && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setChoosing(true);
+              }}
+            >
+              Đổi thư mục
+            </Button>
+          )}
+          {folder && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setFolder(null);
+              }}
+            >
+              Dùng thư mục mặc định
+            </Button>
+          )}
+        </div>
         {error && (
           <p role="alert" className={styles.error}>
             {error}
           </p>
         )}
       </div>
+      <MoveDialog
+        open={choosing}
+        title="Chọn thư mục lưu"
+        confirmLabel="Chọn"
+        allowRoot={false}
+        tree={tree}
+        movingFolderId={null}
+        currentFolderId={folder?.id}
+        onClose={() => {
+          setChoosing(false);
+        }}
+        onConfirm={(id) => {
+          if (id !== null) {
+            const label = folderPath(tree, id)
+              .map((node) => node.name)
+              .join(' / ');
+            setFolder({ id, label });
+          }
+          setChoosing(false);
+        }}
+      />
     </Dialog>
   );
 }
