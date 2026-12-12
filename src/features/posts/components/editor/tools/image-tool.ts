@@ -7,9 +7,11 @@ import type {
   PasteEvent,
   ToolboxConfig,
 } from '@editorjs/editorjs';
+import type { FetchRemoteOptions } from '@/features/media';
 import type { LocalImage } from '../../../model/adapters';
 import type { ImageData } from '../../../model/blocks';
 import { localMediaId } from '../../../model/local-images';
+import { PASTED_UNREACHABLE, readPastedSrc } from '../../../model/pasted-image';
 import { button, fieldSanitize, type FieldSanitize, h, INLINE_SANITIZE, inlineField } from './dom';
 
 const ICON =
@@ -35,6 +37,12 @@ export type ImageToolConfig = {
    * an error message.
    */
   editImage: (file: File) => Promise<File | string | null>;
+  /**
+   * An image on another site, fetched by the server (`POST /media/fetch-remote`, nothing saved):
+   * the file, the message to show, or `null` once `signal` aborted it. `onWait` counts down a
+   * busy server's Retry-After.
+   */
+  fetchRemoteImage: (url: string, opts?: FetchRemoteOptions) => Promise<File | string | null>;
   /** `media.upload` and `media.update` (its folders); read when the choices are drawn. */
   canUpload: () => boolean;
   /** `media.read`. */
@@ -67,9 +75,11 @@ export class ImageTool implements BlockTool {
   /**
    * An image file pasted (or dropped) into the editor becomes a new image block (then `onPaste`).
    * Every image type is taken so an unsupported one gets the type message instead of nothing.
+   * Each `<img>` of pasted HTML (an article copied with its pictures) becomes one too, keeping only
+   * its `src`.
    */
   static get pasteConfig(): PasteConfig {
-    return { files: { mimeTypes: ['image/*'] } };
+    return { files: { mimeTypes: ['image/*'] }, tags: [{ img: { src: true } }] };
   }
 
   static get isReadOnlySupported(): boolean {
@@ -96,6 +106,12 @@ export class ImageTool implements BlockTool {
   /** Showing the two choices over an existing image ("Đổi ảnh"). */
   private changing = false;
   private error = '';
+  /** "Đang lấy ảnh…" while a pasted web image is fetched; no choices meanwhile. */
+  private loading = '';
+  /** The web address of a pasted image that could not be fetched, shown to open it by hand. */
+  private source = '';
+  /** Ends a pending fetch when the block goes (deleted, or the editor torn down). */
+  private readonly gone = new AbortController();
   private body: HTMLElement | null = null;
   private caption: HTMLElement | null = null;
 
@@ -136,7 +152,9 @@ export class ImageTool implements BlockTool {
     if (!this.body) return;
     const nodes: Node[] = [];
     const file = this.file;
-    if (file?.url && !this.changing) {
+    if (this.loading !== '') {
+      nodes.push(h('p', { className: 'note', text: this.loading, attrs: { role: 'status' } }));
+    } else if (file?.url && !this.changing) {
       nodes.push(this.image(file.url, file));
       if (!this.readOnly) {
         nodes.push(
@@ -156,6 +174,17 @@ export class ImageTool implements BlockTool {
     }
     if (this.error !== '') {
       nodes.push(h('p', { className: 'error', text: this.error, attrs: { role: 'alert' } }));
+    }
+    if (this.source !== '') {
+      nodes.push(
+        h('p', { className: 'note' }, [
+          document.createTextNode('Ảnh gốc: '),
+          h('a', {
+            text: this.source,
+            attrs: { href: this.source, target: '_blank', rel: 'noopener noreferrer' },
+          }),
+        ]),
+      );
     }
     this.body.replaceChildren(...nodes);
   }
@@ -203,6 +232,7 @@ export class ImageTool implements BlockTool {
           () => {
             this.changing = false;
             this.error = '';
+            this.source = '';
             this.draw();
           },
           'ghost',
@@ -212,16 +242,59 @@ export class ImageTool implements BlockTool {
     return h('div', { className: 'chooser' }, [...actions, input]);
   }
 
-  /** A pasted image file: through the image editor like "Tải ảnh từ máy". */
+  /**
+   * A pasted image file, or an `<img>` of pasted HTML: through the image editor like "Tải ảnh từ
+   * máy", so the admin reviews (or crops) every image an article brings in.
+   */
   onPaste(event: PasteEvent): void {
-    if (event.type !== 'file') return;
-    const { file } = (event as CustomEvent<{ file: File }>).detail;
+    if (event.type !== 'file' && event.type !== 'tag') return;
     if (!this.config.canUpload()) {
       this.error = NO_UPLOAD;
       this.draw();
       return;
     }
-    void this.useLocal(file, true);
+    if (event.type === 'file') {
+      const { file } = (event as CustomEvent<{ file: File }>).detail;
+      void this.useLocal(file, true);
+      return;
+    }
+    const { data } = (event as CustomEvent<{ data: HTMLElement }>).detail;
+    void this.usePastedSrc(data.getAttribute('src'));
+  }
+
+  /** The `src` of a pasted `<img>`: read here (`data:`) or fetched by the server (a web image). */
+  private async usePastedSrc(src: string | null): Promise<void> {
+    const source = readPastedSrc(src);
+    if (source.kind === 'unreachable') {
+      this.error = PASTED_UNREACHABLE;
+      this.draw();
+      return;
+    }
+    if (source.kind === 'file') {
+      await this.useLocal(source.file, true);
+      return;
+    }
+    const fetching = `Đang lấy ảnh từ ${new URL(source.url).host}…`;
+    this.loading = fetching;
+    this.draw();
+    const fetched = await this.config.fetchRemoteImage(source.url, {
+      signal: this.gone.signal,
+      onWait: (seconds) => {
+        this.loading =
+          seconds > 0 ? `Máy chủ đang bận, thử lại sau ${String(seconds)} giây…` : fetching;
+        this.draw();
+      },
+    });
+    if (fetched === null || this.gone.signal.aborted) return;
+    this.loading = '';
+    if (typeof fetched === 'string') {
+      this.error = fetched;
+      this.source = source.url;
+      this.draw();
+      return;
+    }
+    this.draw();
+    await this.useLocal(fetched, true);
   }
 
   /** `pasted`: the block exists only for this file, so a cancelled edit removes it. */
@@ -261,8 +334,14 @@ export class ImageTool implements BlockTool {
     this.file = file;
     this.changing = false;
     this.error = '';
+    this.source = '';
     this.draw();
     this.block.dispatchChange();
+  }
+
+  /** Editor.js calls it when the block is removed or the editor is destroyed. */
+  destroy(): void {
+    this.gone.abort();
   }
 
   /** `file` is null until an image is chosen; `validate` then drops the block. */

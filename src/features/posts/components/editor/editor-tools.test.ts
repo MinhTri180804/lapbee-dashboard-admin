@@ -2,7 +2,7 @@ import type { BlockAPI, BlockToolConstructorOptions, PasteEvent } from '@editorj
 import EditorJS from '@editorjs/editorjs';
 import { fireEvent, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { validateImageFile } from '@/features/media';
+import { validateImageFile, type FetchRemoteOptions } from '@/features/media';
 import type { LocalImage } from '../../model/adapters';
 import type { EditorDoc } from '../../model/blocks';
 import { createEditorConfig, editorTools, TOOL_NAMES, type ImageCallbacks } from './editor-config';
@@ -45,6 +45,7 @@ describe('editor config', () => {
     pickFromLibrary: () => Promise.resolve(null),
     addLocalImage: () => 'x',
     editImage: () => Promise.resolve(null),
+    fetchRemoteImage: () => Promise.resolve('x'),
     canUpload: () => true,
     canPick: () => true,
   };
@@ -208,6 +209,11 @@ describe('image tool', () => {
         return error ?? { key: 'k1', file, previewUrl: 'blob:http://localhost/k1' };
       }),
       editImage: vi.fn((file: File) => Promise.resolve<File | string | null>(file)),
+      fetchRemoteImage: vi.fn((url: string) =>
+        Promise.resolve<File | string | null>(
+          new File(['r'], url.split('/').pop() ?? 'r', { type: 'image/png' }),
+        ),
+      ),
       canUpload: () => true,
       canPick: () => true,
       ...over,
@@ -265,8 +271,11 @@ describe('image tool', () => {
       (tool as ImageTool).onPaste(fileEvent(file));
     };
 
-    it('takes every pasted image file, so a wrong type gets its message', () => {
-      expect(ImageTool.pasteConfig).toEqual({ files: { mimeTypes: ['image/*'] } });
+    it('takes every pasted image file, so a wrong type gets its message, and <img> with its src', () => {
+      expect(ImageTool.pasteConfig).toEqual({
+        files: { mimeTypes: ['image/*'] },
+        tags: [{ img: { src: true } }],
+      });
     });
 
     it('keeps a pasted block with the error the editor gives back', async () => {
@@ -324,6 +333,156 @@ describe('image tool', () => {
       expect(cb.editImage).not.toHaveBeenCalled();
       expect(view.getByRole('alert')).toHaveTextContent('Bạn không có quyền tải ảnh lên');
       expect(api.blocks.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('pasted <img> (an article copied with its pictures)', () => {
+    const pasteImg = (tool: unknown, src: string | null) => {
+      const img = document.createElement('img');
+      if (src !== null) img.setAttribute('src', src);
+      (tool as ImageTool).onPaste({ type: 'tag', detail: { data: img } } as unknown as PasteEvent);
+    };
+
+    it('fetches a web image through the server, edits it and keeps it', async () => {
+      let answer: (f: File | string | null) => void = () => undefined;
+      const fetched = new File(['r'], 'hoa.png', { type: 'image/png' });
+      const cb = callbacks({
+        fetchRemoteImage: vi.fn(
+          () =>
+            new Promise<File | string | null>((resolve) => {
+              answer = resolve;
+            }),
+        ),
+      });
+      const { view, tool, block } = mount(ImageTool, {}, cb);
+      pasteImg(tool, 'https://cdn.example.com/hoa.jpg');
+      expect(cb.fetchRemoteImage).toHaveBeenCalledWith(
+        'https://cdn.example.com/hoa.jpg',
+        expect.anything(),
+      );
+      expect(view.getByRole('status')).toHaveTextContent('Đang lấy ảnh từ cdn.example.com');
+      expect(view.queryByRole('button', { name: 'Tải ảnh từ máy' })).toBeNull();
+      answer(fetched);
+      await waitFor(() => {
+        expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
+      });
+      expect(cb.editImage).toHaveBeenCalledWith(fetched);
+      expect(cb.addLocalImage).toHaveBeenCalledWith(fetched);
+      expect(view.queryByRole('status')).toBeNull();
+      expect(block.dispatchChange).toHaveBeenCalled();
+    });
+
+    it('reads an inlined data image without the server', async () => {
+      const cb = callbacks();
+      const { view, tool } = mount(ImageTool, {}, cb);
+      pasteImg(tool, 'data:image/png;base64,iVBORw0KGgo=');
+      await waitFor(() => {
+        expect(view.getByRole('img')).toBeInTheDocument();
+      });
+      expect(cb.fetchRemoteImage).not.toHaveBeenCalled();
+      expect(cb.editImage).toHaveBeenCalledWith(expect.objectContaining({ type: 'image/png' }));
+    });
+
+    it('keeps the block with the reason and the source link when the fetch fails', async () => {
+      const cb = callbacks({
+        fetchRemoteImage: vi.fn(() => Promise.resolve('Không được tải ảnh từ địa chỉ này.')),
+      });
+      const { view, tool, api } = mount(ImageTool, {}, cb);
+      pasteImg(tool, 'https://cdn.example.com/hoa.jpg');
+      expect(await view.findByRole('alert')).toHaveTextContent(
+        'Không được tải ảnh từ địa chỉ này.',
+      );
+      const link = view.getByRole('link', { name: 'https://cdn.example.com/hoa.jpg' });
+      expect(link).toHaveAttribute('href', 'https://cdn.example.com/hoa.jpg');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(view.getByRole('button', { name: 'Tải ảnh từ máy' })).toBeInTheDocument();
+      expect(cb.editImage).not.toHaveBeenCalled();
+      expect(api.blocks.delete).not.toHaveBeenCalled();
+    });
+
+    it('explains an image that only exists on the source machine (Word)', () => {
+      const cb = callbacks();
+      const { view, tool } = mount(ImageTool, {}, cb);
+      pasteImg(tool, 'file:///C:/Users/a/AppData/Local/Temp/image001.png');
+      expect(view.getByRole('alert')).toHaveTextContent('Không lấy được ảnh này');
+      expect(view.queryByRole('link')).toBeNull();
+      expect(cb.fetchRemoteImage).not.toHaveBeenCalled();
+    });
+
+    it('removes the block when the admin cancels the edit of a pasted image', async () => {
+      const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(null)) });
+      const { tool, api } = mount(ImageTool, {}, cb);
+      pasteImg(tool, 'https://cdn.example.com/hoa.jpg');
+      await waitFor(() => {
+        expect(api.blocks.delete).toHaveBeenCalledWith(3);
+      });
+      expect(cb.addLocalImage).not.toHaveBeenCalled();
+    });
+
+    it('refuses without upload permission, fetching nothing', () => {
+      const cb = callbacks({ canUpload: () => false });
+      const { view, tool } = mount(ImageTool, {}, cb);
+      pasteImg(tool, 'https://cdn.example.com/hoa.jpg');
+      expect(view.getByRole('alert')).toHaveTextContent('Bạn không có quyền tải ảnh lên');
+      expect(cb.fetchRemoteImage).not.toHaveBeenCalled();
+    });
+
+    it('counts down while the server is busy, then fetches again', async () => {
+      let opts: FetchRemoteOptions = {};
+      let answer: (f: File | string | null) => void = () => undefined;
+      const cb = callbacks({
+        fetchRemoteImage: vi.fn((_url: string, o?: FetchRemoteOptions) => {
+          opts = o ?? {};
+          return new Promise<File | string | null>((resolve) => {
+            answer = resolve;
+          });
+        }),
+      });
+      const { view, tool } = mount(ImageTool, {}, cb);
+      pasteImg(tool, 'https://cdn.example.com/hoa.jpg');
+      opts.onWait?.(3);
+      expect(view.getByRole('status')).toHaveTextContent('Máy chủ đang bận, thử lại sau 3 giây…');
+      opts.onWait?.(1);
+      expect(view.getByRole('status')).toHaveTextContent('thử lại sau 1 giây…');
+      opts.onWait?.(0);
+      expect(view.getByRole('status')).toHaveTextContent('Đang lấy ảnh từ cdn.example.com');
+      answer(new File(['r'], 'hoa.png', { type: 'image/png' }));
+      await waitFor(() => {
+        expect(view.getByRole('img')).toBeInTheDocument();
+      });
+    });
+
+    it('aborts the fetch when the block is removed, and then does nothing', async () => {
+      let signal: AbortSignal | undefined;
+      let answer: (f: File | string | null) => void = () => undefined;
+      const cb = callbacks({
+        fetchRemoteImage: vi.fn((_url: string, o?: FetchRemoteOptions) => {
+          signal = o?.signal;
+          return new Promise<File | string | null>((resolve) => {
+            answer = resolve;
+          });
+        }),
+      });
+      const { tool, api } = mount(ImageTool, {}, cb);
+      pasteImg(tool, 'https://cdn.example.com/hoa.jpg');
+      expect(signal?.aborted).toBe(false);
+      const removed: unknown = tool;
+      (removed as ImageTool).destroy();
+      expect(signal?.aborted).toBe(true);
+      answer(null);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(cb.editImage).not.toHaveBeenCalled();
+      expect(api.blocks.delete).not.toHaveBeenCalled();
+    });
+
+    it('saves nothing while the image is still being fetched', () => {
+      const cb = callbacks({
+        fetchRemoteImage: vi.fn(() => new Promise<File | string | null>(() => undefined)),
+      });
+      const { tool, save } = mount(ImageTool, {}, cb);
+      pasteImg(tool, 'https://cdn.example.com/hoa.jpg');
+      expect(tool.validate?.(save() as never)).toBe(false);
     });
   });
 
@@ -502,6 +661,7 @@ describe('tools inside Editor.js', () => {
           pickFromLibrary: () => Promise.resolve(null),
           addLocalImage: () => 'x',
           editImage: () => Promise.resolve(null),
+          fetchRemoteImage: () => Promise.resolve('x'),
           canUpload: () => true,
           canPick: () => true,
         },
@@ -524,6 +684,74 @@ describe('tools inside Editor.js', () => {
       caption: '',
     });
     expect(byId.get('i1')).toEqual(doc.blocks[7]?.data);
+    editor.destroy();
+  });
+
+  it('turns a pasted article into text blocks and image blocks, in order', async () => {
+    // Editor.js places the caret after a paste; jsdom's Range cannot measure.
+    const proto = Range.prototype as { getBoundingClientRect?: (() => DOMRect) | undefined };
+    const measure = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
+    onTestFinished(() => {
+      proto.getBoundingClientRect = measure;
+    });
+    const fetched = new File(['r'], 'hoa.png', { type: 'image/png' });
+    const cb: ImageCallbacks = {
+      pickFromLibrary: () => Promise.resolve(null),
+      addLocalImage: (file) => ({ key: 'k1', file, previewUrl: 'blob:http://localhost/k1' }),
+      editImage: vi.fn((file: File) => Promise.resolve<File | string | null>(file)),
+      fetchRemoteImage: vi.fn(() => Promise.resolve<File | string | null>(fetched)),
+      canUpload: () => true,
+      canPick: () => true,
+    };
+    const holder = document.createElement('div');
+    document.body.append(holder);
+    const editor = new EditorJS(
+      createEditorConfig({
+        holder,
+        data: { blocks: [] },
+        readOnly: false,
+        callbacks: cb,
+        onChange: () => undefined,
+      }),
+    );
+    await editor.isReady;
+    const html =
+      '<meta charset="utf-8"><h2>Mở đầu</h2><p>Đoạn một <b>đậm</b></p>' +
+      '<figure><img src="https://cdn.example.com/hoa.jpg" alt="Hoa" width="800" onerror="x()"></figure>' +
+      '<p>Đoạn hai</p>';
+    const data = {
+      types: ['text/html', 'text/plain'],
+      getData: (type: string) =>
+        type === 'text/html' ? html : type === 'text/plain' ? 'Mở đầu Đoạn một đậm Đoạn hai' : '',
+    };
+    const target = holder.querySelector<HTMLElement>('.ce-paragraph');
+    if (!target) throw new Error('no paragraph block');
+    const event = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'clipboardData', { value: data });
+    target.dispatchEvent(event);
+
+    await waitFor(() => {
+      expect(cb.editImage).toHaveBeenCalledWith(fetched);
+    });
+    expect(cb.fetchRemoteImage).toHaveBeenCalledWith(
+      'https://cdn.example.com/hoa.jpg',
+      expect.anything(),
+    );
+    await waitFor(async () => {
+      const saved = await editor.save();
+      expect(saved.blocks.map((b) => b.type)).toEqual([
+        'header',
+        'paragraph',
+        'image',
+        'paragraph',
+      ]);
+    });
+    const saved = await editor.save();
+    expect(saved.blocks[1]?.data).toEqual({ text: 'Đoạn một <b>đậm</b>' });
+    expect(saved.blocks[2]?.data).toMatchObject({
+      file: { mediaId: 'local:k1', url: 'blob:http://localhost/k1' },
+    });
     editor.destroy();
   });
 });
