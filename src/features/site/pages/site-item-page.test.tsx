@@ -455,6 +455,19 @@ describe('SiteItemPage', () => {
     },
   );
 
+  it.each([
+    ['team', undefined, 'Chọn ảnh', 'Lưu vào: Thành viên'],
+    ['timeline', TIMELINE.id, 'Chọn ảnh 01', `Lưu vào: Hành trình / ${TIMELINE.year}`],
+  ] as const)('the %s picker uploads into its own folder', async (kind, id, trigger, dest) => {
+    mockSite();
+    server.use(mock.get(`${BASE}/media`, () => HttpResponse.json(mediaListFixture)));
+    const user = userEvent.setup();
+    renderItem(kind, id);
+    await user.click(await screen.findByRole('button', { name: trigger }));
+    const picker = await screen.findByRole('dialog', { name: 'Chọn ảnh' });
+    expect(within(picker).getByText(dest)).toBeInTheDocument();
+  });
+
   it('disables "Thêm ảnh" at 5 photos', async () => {
     mockSite();
     const user = userEvent.setup();

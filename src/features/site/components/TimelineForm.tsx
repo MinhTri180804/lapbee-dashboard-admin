@@ -9,6 +9,13 @@ import { Field, fieldError, Section } from './Section';
 import styles from './ItemForms.module.css';
 
 export const MAX_PHOTOS = 5;
+const JOURNEY_FOLDER = 'Hành trình';
+
+/** Where photos uploaded from this form go: `Hành trình / <year>`, or `Hành trình` without a valid year. */
+export function timelineFolder(year: string | undefined): string[] {
+  const y = year?.trim() ?? '';
+  return /^\d{4}$/.test(y) ? [JOURNEY_FOLDER, y] : [JOURNEY_FOLDER];
+}
 
 const MEDIA_TILES: {
   value: TimelineValues['media'];
@@ -31,7 +38,10 @@ export type TimelineFormProps = {
 export function TimelineForm({ form, readOnly, media, onMedia }: TimelineFormProps) {
   const { register, control, setValue, formState } = form;
   const { errors } = formState;
-  const [body, kind, photos] = useWatch({ control, name: ['body', 'media', 'photos'] });
+  const [body, kind, photos, year] = useWatch({
+    control,
+    name: ['body', 'media', 'photos', 'year'],
+  });
   const { fields, append, remove } = useFieldArray({ control, name: 'photos' });
   /** Index of the photo row whose image is being picked. */
   const [pickFor, setPickFor] = useState<number | null>(null);
@@ -187,6 +197,7 @@ export function TimelineForm({ form, readOnly, media, onMedia }: TimelineFormPro
       </Section>
       <MediaPicker
         crop={FREE_ASPECT}
+        uploadTo={timelineFolder(year)}
         open={pickFor !== null}
         title="Chọn ảnh"
         onClose={() => {
