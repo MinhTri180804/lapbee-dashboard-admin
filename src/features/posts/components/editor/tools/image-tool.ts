@@ -138,7 +138,9 @@ export class ImageTool implements BlockTool {
   }
 
   render(): HTMLElement {
-    this.body = h('div');
+    // Redrawing it (the choices, "Đang lấy ảnh…", an error) changes no data, so Editor.js must not
+    // take it for an edit; a new image is reported by `set` through `dispatchChange`.
+    this.body = h('div', { attrs: { 'data-mutation-free': 'true' } });
     this.caption = inlineField(this.initialCaption, {
       label: 'Chú thích ảnh',
       placeholder: 'Chú thích ảnh',

@@ -578,6 +578,16 @@ describe('image tool', () => {
     expect(view.getByRole('button', { name: 'Đổi ảnh' })).toBeInTheDocument();
   });
 
+  it('keeps Editor.js from taking a redraw of the image area for an edit', async () => {
+    const file = { mediaId: 'm-9', url: 'https://cdn/b.webp', width: 10, height: 10 };
+    const { view, block } = mount(ImageTool, { file, caption: '', ...FLAGS }, callbacks());
+    const img = view.getByRole('img');
+    expect(img.closest('[data-mutation-free="true"]')).not.toBeNull();
+    expect(view.getByLabelText('Chú thích ảnh').closest('[data-mutation-free]')).toBeNull();
+    await userEvent.click(view.getByRole('button', { name: 'Đổi ảnh' }));
+    expect(block.dispatchChange).not.toHaveBeenCalled();
+  });
+
   it('rebuilds server data and keeps its flags and caption', () => {
     const data = {
       file: { mediaId: 'm-2', url: 'https://cdn/c.webp', width: 1600, height: 900 },
