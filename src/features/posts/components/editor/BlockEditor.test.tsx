@@ -27,6 +27,7 @@ function setup(props: { readOnly?: boolean; initial?: EditorDoc } = {}) {
         canPick
         addLocalImage={() => 'x'}
         editImage={() => Promise.resolve(null)}
+        fetchRemoteImage={() => Promise.resolve('x')}
       />
     </StrictMode>,
   );
@@ -150,6 +151,7 @@ it('toggles read-only', async () => {
         canPick
         addLocalImage={() => 'x'}
         editImage={() => Promise.resolve(null)}
+        fetchRemoteImage={() => Promise.resolve('x')}
       />
     </StrictMode>,
   );

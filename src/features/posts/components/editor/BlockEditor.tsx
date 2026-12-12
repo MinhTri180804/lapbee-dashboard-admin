@@ -29,7 +29,7 @@ export type BlockEditorHandle = {
 
 export type BlockEditorProps = Pick<
   ImageCallbacks,
-  'pickFromLibrary' | 'addLocalImage' | 'editImage'
+  'pickFromLibrary' | 'addLocalImage' | 'editImage' | 'fetchRemoteImage'
 > & {
   /** The image block's "Tải ảnh từ máy" (`media.upload` and `media.update`). */
   canUpload: boolean;
@@ -94,6 +94,7 @@ export function BlockEditor({
   pickFromLibrary,
   addLocalImage,
   editImage,
+  fetchRemoteImage,
   canUpload,
   canPick,
   ref,
@@ -109,6 +110,7 @@ export function BlockEditor({
     pickFromLibrary,
     addLocalImage,
     editImage,
+    fetchRemoteImage,
     canUpload,
     canPick,
   });
@@ -122,6 +124,7 @@ export function BlockEditor({
       pickFromLibrary,
       addLocalImage,
       editImage,
+      fetchRemoteImage,
       canUpload,
       canPick,
     };
@@ -179,6 +182,7 @@ export function BlockEditor({
           pickFromLibrary: () => latest.current.pickFromLibrary(),
           addLocalImage: (file) => latest.current.addLocalImage(file),
           editImage: (file) => latest.current.editImage(file),
+          fetchRemoteImage: (url, opts) => latest.current.fetchRemoteImage(url, opts),
           canUpload: () => latest.current.canUpload,
           canPick: () => latest.current.canPick,
         },

@@ -63,6 +63,31 @@ describe('http client', () => {
     expect(p.extras).not.toHaveProperty('code');
   });
 
+  it('đọc problem+json của request responseType blob thành ProblemError', async () => {
+    server.use(
+      mock.post(`${BASE}/blob`, () =>
+        problem(422, 'MEDIA_REMOTE_BLOCKED', { detail: 'Không được tải ảnh từ địa chỉ này.' }),
+      ),
+    );
+    const err = await api.post('/blob', {}, { responseType: 'blob' }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ProblemError);
+    expect(err).toMatchObject({ code: 'MEDIA_REMOTE_BLOCKED', status: 422 });
+  });
+
+  it('CSRF_FAILED của request responseType blob vẫn được thử lại', async () => {
+    signIn('old');
+    server.use(
+      mock.get(`${BASE}/auth/me`, () => HttpResponse.json({ ...meFixture, csrfToken: 'new' })),
+      mock.post(`${BASE}/blob`, ({ request }) =>
+        request.headers.get('X-CSRF-Token') === 'new'
+          ? new HttpResponse(new Uint8Array([1, 2]), { headers: { 'Content-Type': 'image/png' } })
+          : problem(403, 'CSRF_FAILED'),
+      ),
+    );
+    const res = await api.post<Blob>('/blob', {}, { responseType: 'blob' });
+    expect(res.data.size).toBe(2);
+  });
+
   it('không có response thì là NetworkError', async () => {
     server.use(mock.get(`${BASE}/things`, () => HttpResponse.error()));
 

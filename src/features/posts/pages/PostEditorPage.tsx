@@ -3,7 +3,13 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useCategories } from '@/features/categories';
-import { FREE_ASPECT, MediaPicker, useImageEditor, validateImageFile } from '@/features/media';
+import {
+  fetchRemoteImage,
+  FREE_ASPECT,
+  MediaPicker,
+  useImageEditor,
+  validateImageFile,
+} from '@/features/media';
 import { isProblem, ReauthCancelledError } from '@/shared/api/errors';
 import { useCan } from '@/shared/auth/permissions';
 import { messageFor } from '@/shared/form/error-messages';
@@ -661,6 +667,7 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
             canPick={canPick}
             addLocalImage={(file) => validateImageFile(file) ?? local.add(file)}
             editImage={(file) => imageEditor.edit(file, FREE_ASPECT)}
+            fetchRemoteImage={fetchRemoteImage}
           />
         </div>
 

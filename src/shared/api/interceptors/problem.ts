@@ -7,7 +7,8 @@ import { CSRF_HEADER, refreshCsrfToken } from './csrf';
 
 /**
  * Response error interceptor (spec §4.4), in order:
- * 1. map the failure to an AppError;
+ * 1. map the failure to an AppError (a problem+json body read as a Blob, for a request made with
+ *    `responseType: 'blob'`, is parsed first);
  * 2. `403 CSRF_FAILED` (first time only, signed in with a token): refresh the token, resend
  *    once; with no session (e.g. on login) there is nothing to refresh, so it just rejects;
  * 3. `403 REAUTH_REQUIRED` (first time only): wait for the shared step-up prompt, resend once;
@@ -20,11 +21,38 @@ function hasSession(): boolean {
   return status === 'authenticated' && csrfToken !== null;
 }
 
+/** Through FileReader: older engines (and jsdom) have no `Blob.text()`. */
+function blobText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      resolve(typeof reader.result === 'string' ? reader.result : '');
+    };
+    reader.onerror = () => {
+      reject(reader.error ?? new Error('FileReader failed'));
+    };
+    reader.readAsText(blob);
+  });
+}
+
+/** A `responseType: 'blob'` request gets its problem+json error as a Blob too: parse it. */
+async function readBlobBody(error: unknown): Promise<void> {
+  if (!axios.isAxiosError(error) || !error.response) return;
+  const { data } = error.response as { data: unknown };
+  if (!(data instanceof Blob) || !/json/i.test(data.type)) return;
+  try {
+    error.response.data = JSON.parse(await blobText(data)) as unknown;
+  } catch {
+    // Not JSON after all: left as it is, it maps to UnexpectedError.
+  }
+}
+
 export function createErrorHandler(instance: AxiosInstance) {
   return async function handleResponseError(error: unknown): Promise<AxiosResponse> {
     // Aborted requests (e.g. TanStack Query cancellation) pass through untouched.
     if (axios.isCancel(error)) throw error;
 
+    await readBlobBody(error);
     const appError = toAppError(error);
     const config = axios.isAxiosError(error) ? error.config : undefined;
 
