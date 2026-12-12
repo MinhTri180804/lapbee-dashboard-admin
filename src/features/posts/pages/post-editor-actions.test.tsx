@@ -635,6 +635,40 @@ describe('post editor actions', () => {
       clean();
     });
 
+    it('uploads a cover into the folder chosen in the image editor', async () => {
+      const log = servePost();
+      const media = serveMedia();
+      const user = userEvent.setup();
+      const { router } = renderEditor('/posts/new');
+      expect(await screen.findByText('Bài mới')).toBeInTheDocument();
+      await user.type(titleField(), 'Cách vệ sinh');
+      await user.click(button('Thêm ảnh từ máy (giả)'));
+      const input = screen.getByLabelText('Tải ảnh từ máy', { selector: 'input' });
+      await user.upload(input, new File(['x'], 'bia.png', { type: 'image/png' }));
+      const editor = screen.getByRole('dialog', { name: 'Chỉnh ảnh' });
+      expect(
+        within(editor).getByText('Lưu vào: Bài viết / cach-ve-sinh / Ảnh bìa (mặc định)'),
+      ).toBeInTheDocument();
+      await user.click(within(editor).getByRole('button', { name: 'Đổi thư mục' }));
+      const chooser = await screen.findByRole('dialog', { name: 'Chọn thư mục lưu' });
+      await user.click(await within(chooser).findByRole('radio', { name: /^Bài viết/ }));
+      await user.click(within(chooser).getByRole('button', { name: 'Chọn' }));
+      await user.click(within(editor).getByRole('button', { name: 'Dùng ảnh này' }));
+      await user.click(button('Lưu nháp'));
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe(`/posts/${NEW_ID}`);
+      });
+      // Only the content image needs the post's folder; no Ảnh bìa folder is made.
+      expect(media.folders).toEqual([{ name: 'cach-ve-sinh', parentId: 'f-root' }]);
+      expect(media.uploads.map((u) => [u.name, u.folderId])).toEqual([
+        [expect.stringMatching(/^anh-\d+\.png$/) as unknown, 'f-post'],
+        ['bia.png', 'f-root'],
+      ]);
+      expect(log.creates).toHaveLength(1);
+      await loaded('Cách vệ sinh');
+      clean();
+    });
+
     it('stops on a failed upload, names the image, and uploads only the rest next time', async () => {
       const log = servePost();
       const media = serveMedia({ failSecond: true });

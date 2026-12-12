@@ -15,3 +15,4 @@ export { COVER_ASPECT, FREE_ASPECT, PORTRAIT_ASPECT } from './model/image-edit';
 export type { CropAspect } from './model/image-edit';
 export { fetchRemoteImage } from './api/fetch-remote';
 export type { FetchRemoteOptions } from './api/fetch-remote';
+export type { EditedImage, UploadFolder } from './model/upload-folder';

@@ -9,6 +9,9 @@ import { NO_UPDATE_TITLE, sinceHint } from './labels';
 import { Field, fieldError, Section } from './Section';
 import styles from './ItemForms.module.css';
 
+/** Where portraits uploaded from this form go in the media library. */
+const TEAM_FOLDER = ['Thành viên'];
+
 export type TeamFormProps = {
   form: UseFormReturn<TeamValues>;
   readOnly: boolean;
@@ -133,6 +136,7 @@ export function TeamForm(props: TeamFormProps) {
       />
       <MediaPicker
         crop={PORTRAIT_ASPECT}
+        uploadTo={TEAM_FOLDER}
         open={picking}
         title="Chọn ảnh"
         onClose={() => {

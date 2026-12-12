@@ -11,6 +11,7 @@ import { useImageEditor } from '../hooks/use-image-editor';
 import { useUploadMedia } from '../hooks/use-upload-media';
 import type { CropAspect } from '../model/image-edit';
 import { toMediaThumb, uploadErrorText, type MediaThumb } from '../model/adapters';
+import { useMediaWriters } from '../model/media-writers';
 import styles from './MediaPicker.module.css';
 
 export type MediaPickerProps = {
@@ -22,6 +23,11 @@ export type MediaPickerProps = {
   allowUpload?: boolean;
   /** Opens the image editor on this frame before an upload; without it the file goes as it is. */
   crop?: CropAspect;
+  /**
+   * The default folder path of an upload (the editor can choose another), whatever folder is open;
+   * missing folders are created. Without it uploads go to the open folder.
+   */
+  uploadTo?: string[];
 };
 
 const DEBOUNCE_MS = 300;
@@ -35,6 +41,7 @@ export function MediaPicker({
   title = 'Chọn ảnh',
   allowUpload = true,
   crop,
+  uploadTo,
 }: MediaPickerProps) {
   const canRead = useCan('media.read');
   const canUpload = useCan('media.upload');
@@ -46,6 +53,7 @@ export function MediaPicker({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [folder, setFolder] = useState<string | null>(null);
   const [foldersOpen, setFoldersOpen] = useState(false);
+  const [resolving, setResolving] = useState(false);
 
   // Everything starts fresh each time the picker opens or closes.
   const [shownOpen, setShownOpen] = useState(open);
@@ -73,6 +81,7 @@ export function MediaPicker({
   const activeFolder = q ? null : folder;
   const list = useMediaList({ folder: activeFolder, q, used: null }, open && canRead);
   const upload = useUploadMedia();
+  const writers = useMediaWriters();
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   // The library page's copy for each state.
   const emptyText = q
@@ -122,14 +131,30 @@ export function MediaPicker({
   async function onFile(picked: File | undefined) {
     if (!picked) return;
     setUploadError(null);
-    const file = crop ? await editor.edit(picked, crop) : picked;
-    if (file === null) return;
-    if (typeof file === 'string') {
-      setUploadError(file);
+    const defaultLabel =
+      uploadTo?.join(' / ') ?? (path.map((node) => node.name).join(' / ') || 'Gốc thư viện');
+    const edited = crop ? await editor.edit(picked, crop, defaultLabel) : picked;
+    if (edited === null) return;
+    if (typeof edited === 'string') {
+      setUploadError(edited);
       return;
     }
+    const { file, folder: chosen } =
+      edited instanceof File ? { file: edited, folder: null } : edited;
+    let folderId = chosen?.id ?? activeFolder;
+    if (!chosen && uploadTo) {
+      setResolving(true);
+      try {
+        folderId = await writers.ensureFolderPath(uploadTo);
+      } catch (e) {
+        setUploadError(uploadErrorText(e));
+        return;
+      } finally {
+        setResolving(false);
+      }
+    }
     upload.mutate(
-      { file, folderId: activeFolder },
+      { file, folderId },
       {
         onSuccess: (created) => {
           pick(toMediaThumb(created));
@@ -200,7 +225,7 @@ export function MediaPicker({
                     className={styles.file}
                     aria-label="Tải ảnh lên"
                     accept="image/jpeg,image/png,image/webp,image/avif"
-                    disabled={!canUpload || upload.isPending}
+                    disabled={!canUpload || upload.isPending || resolving}
                     onChange={(e) => {
                       void onFile(e.target.files?.[0]);
                       e.target.value = '';

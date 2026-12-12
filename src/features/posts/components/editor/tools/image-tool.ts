@@ -7,7 +7,7 @@ import type {
   PasteEvent,
   ToolboxConfig,
 } from '@editorjs/editorjs';
-import type { FetchRemoteOptions } from '@/features/media';
+import type { EditedImage, FetchRemoteOptions, UploadFolder } from '@/features/media';
 import { readClipboardImage } from '@/shared/lib/clipboard-image';
 import type { LocalImage } from '../../../model/adapters';
 import type { ImageData } from '../../../model/blocks';
@@ -32,12 +32,12 @@ export type ImageToolConfig = {
   /** Opens `MediaPicker allowUpload={false}`; null when it is closed without a choice. */
   pickFromLibrary: () => Promise<LibraryImage | null>;
   /** Keeps a file from the computer until the post is saved, or the `validateImageFile` message. */
-  addLocalImage: (file: File) => LocalImage | string;
+  addLocalImage: (file: File, folder: UploadFolder) => LocalImage | string;
   /**
-   * Opens the image editor on a file from the computer: the edited file, `null` when cancelled, or
-   * an error message.
+   * Opens the image editor on a file from the computer: the edited file and the folder chosen,
+   * `null` when cancelled, or an error message.
    */
-  editImage: (file: File) => Promise<File | string | null>;
+  editImage: (file: File) => Promise<EditedImage | string | null>;
   /**
    * An image on another site, fetched by the server (`POST /media/fetch-remote`, nothing saved):
    * the file, the message to show, or `null` once `signal` aborted it. `onWait` counts down a
@@ -338,7 +338,8 @@ export class ImageTool implements BlockTool {
       if (pasted) this.removeSelf();
       return;
     }
-    const result = typeof edited === 'string' ? edited : this.config.addLocalImage(edited);
+    const result =
+      typeof edited === 'string' ? edited : this.config.addLocalImage(edited.file, edited.folder);
     if (typeof result === 'string') {
       this.error = result;
       this.draw();

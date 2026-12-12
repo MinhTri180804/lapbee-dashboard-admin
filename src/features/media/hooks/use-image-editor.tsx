@@ -1,18 +1,29 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ImageEditDialog } from '../components/ImageEditDialog';
 import type { CropAspect } from '../model/image-edit';
+import type { EditedImage } from '../model/upload-folder';
 import { validateImageType } from '../model/validate-image-file';
 
-type Request = { file: File; aspect: CropAspect; resolve: (f: File | null) => void };
+type Request = {
+  file: File;
+  aspect: CropAspect;
+  defaultFolder: string;
+  resolve: (r: EditedImage | null) => void;
+};
 type Job = { key: number; req: Request; src: string };
 
 export type ImageEditor = {
   /**
    * Opens the editor on `file`, or queues it behind the one open (several images pasted at once).
-   * Resolves with the edited file (the original when nothing changed), `null` when it is cancelled
-   * or the owner unmounts, or the `validateImageType` message without opening it.
+   * Resolves with the edited file (the original when nothing changed) and the folder chosen
+   * (`null`: `defaultFolder`), `null` when it is cancelled or the owner unmounts, or the
+   * `validateImageType` message without opening it.
    */
-  edit: (file: File, aspect: CropAspect) => Promise<File | string | null>;
+  edit: (
+    file: File,
+    aspect: CropAspect,
+    defaultFolder: string,
+  ) => Promise<EditedImage | string | null>;
   /** Render it where the editor should mount. */
   dialog: ReactNode;
 };
@@ -52,11 +63,11 @@ export function useImageEditor(): ImageEditor {
   );
 
   const edit = useCallback(
-    (file: File, aspect: CropAspect) => {
+    (file: File, aspect: CropAspect, defaultFolder: string) => {
       const problem = validateImageType(file);
       if (problem) return Promise.resolve(problem);
-      return new Promise<File | null>((resolve) => {
-        queue.current.push({ file, aspect, resolve });
+      return new Promise<EditedImage | null>((resolve) => {
+        queue.current.push({ file, aspect, defaultFolder, resolve });
         if (queue.current.length === 1) show();
       });
     },
@@ -67,11 +78,11 @@ export function useImageEditor(): ImageEditor {
    * Ends `req` only while it is the one shown: an export that finishes after its dialog was
    * cancelled must not answer the next request.
    */
-  const finish = (req: Request, f: File | null) => {
+  const finish = (req: Request, r: EditedImage | null) => {
     if (queue.current[0] !== req) return;
     queue.current.shift();
     show();
-    req.resolve(f);
+    req.resolve(r);
   };
 
   const dialog = job ? (
@@ -80,8 +91,9 @@ export function useImageEditor(): ImageEditor {
       file={job.req.file}
       src={job.src}
       aspect={job.req.aspect}
-      onDone={(f) => {
-        finish(job.req, f);
+      defaultFolder={job.req.defaultFolder}
+      onDone={(file, folder) => {
+        finish(job.req, { file, folder });
       }}
       onCancel={() => {
         finish(job.req, null);

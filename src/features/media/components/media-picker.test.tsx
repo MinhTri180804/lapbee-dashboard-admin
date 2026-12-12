@@ -14,13 +14,20 @@ const BASE = 'http://localhost/admin/v1';
 const READ = ['media.read'];
 const UPLOAD = ['media.read', 'media.upload'];
 
-function setup(permissions: string[], props: { onPick?: () => void; crop?: CropAspect } = {}) {
+function setup(
+  permissions: string[],
+  props: { onPick?: () => void; crop?: CropAspect; uploadTo?: string[] } = {},
+) {
   const onPick = vi.fn(props.onPick);
   const onClose = vi.fn();
   const crop = props.crop ? { crop: props.crop } : {};
-  renderWithProviders(<MediaPicker open onClose={onClose} onPick={onPick} {...crop} />, {
-    session: { permissions },
-  });
+  const uploadTo = props.uploadTo ? { uploadTo: props.uploadTo } : {};
+  renderWithProviders(
+    <MediaPicker open onClose={onClose} onPick={onPick} {...crop} {...uploadTo} />,
+    {
+      session: { permissions },
+    },
+  );
   return { onPick, onClose };
 }
 
@@ -325,6 +332,100 @@ describe('MediaPicker', () => {
       const last = urls.at(-1);
       expect(last?.searchParams.get('q')).toBe('mac');
       expect(last?.searchParams.has('folderId')).toBe(false);
+    });
+  });
+
+  describe('with uploadTo', () => {
+    function serve() {
+      const created: unknown[] = [];
+      const uploads: (FormDataEntryValue | null)[] = [];
+      server.use(
+        mock.get(`${BASE}/media`, () => HttpResponse.json(mediaListFixture)),
+        mock.post(`${BASE}/media/folders`, async ({ request }) => {
+          const body = (await request.json()) as { name: string; parentId?: string };
+          created.push(body);
+          const item = { id: 'new-folder', parentId: body.parentId ?? null, name: body.name };
+          return HttpResponse.json(
+            { ...item, depth: 2, mediaCount: 0, version: 1 },
+            { status: 201 },
+          );
+        }),
+        mock.post(`${BASE}/media`, async ({ request }) => {
+          uploads.push((await request.formData()).get('folderId'));
+          return HttpResponse.json(mediaItem(99), { status: 201 });
+        }),
+      );
+      return { created, uploads };
+    }
+
+    it('uploads there whatever folder is open', async () => {
+      const { created, uploads } = serve();
+      const user = userEvent.setup();
+      const { onPick } = setup(UPLOAD, { uploadTo: ['Hành trình', '2024'] });
+      await screen.findByAltText('anh-1.jpg');
+      await user.click(await screen.findByRole('button', { name: 'Đội ngũ' }));
+      await user.upload(
+        screen.getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'moi.png', { type: 'image/png' }),
+      );
+      await waitFor(() => {
+        expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: mediaItem(99).id }));
+      });
+      expect(uploads).toEqual([FOLDER.y2024]);
+      expect(created).toEqual([]);
+    });
+
+    it('creates the missing folder before the upload', async () => {
+      const { created, uploads } = serve();
+      const user = userEvent.setup();
+      const { onPick } = setup(UPLOAD, { uploadTo: ['Hành trình', '2012'] });
+      await screen.findByAltText('anh-1.jpg');
+      await user.upload(
+        screen.getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'moi.png', { type: 'image/png' }),
+      );
+      await waitFor(() => {
+        expect(onPick).toHaveBeenCalled();
+      });
+      expect(created).toEqual([{ name: '2012', parentId: FOLDER.journey }]);
+      expect(uploads).toEqual(['new-folder']);
+    });
+
+    it('the editor shows the default, and another folder chosen there wins', async () => {
+      const { created, uploads } = serve();
+      const user = userEvent.setup();
+      const { onPick } = setup(UPLOAD, { uploadTo: ['Thành viên'], crop: PORTRAIT_ASPECT });
+      await screen.findByAltText('anh-1.jpg');
+      await user.upload(
+        screen.getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'moi.jpg', { type: 'image/jpeg' }),
+      );
+      const editor = screen.getByRole('dialog', { name: 'Chỉnh ảnh' });
+      expect(within(editor).getByText('Lưu vào: Thành viên (mặc định)')).toBeInTheDocument();
+      await user.click(within(editor).getByRole('button', { name: 'Đổi thư mục' }));
+      const chooser = await screen.findByRole('dialog', { name: 'Chọn thư mục lưu' });
+      await user.click(within(chooser).getByRole('radio', { name: /^Phòng sạch/ }));
+      await user.click(within(chooser).getByRole('button', { name: 'Chọn' }));
+      await user.click(within(editor).getByRole('button', { name: 'Dùng ảnh này' }));
+      await waitFor(() => {
+        expect(onPick).toHaveBeenCalled();
+      });
+      expect(uploads).toEqual([FOLDER.cleanRoom]);
+      expect(created).toEqual([]);
+    });
+
+    it('shows a folder error like an upload error', async () => {
+      serve();
+      server.use(mock.post(`${BASE}/media/folders`, () => problem(500, 'INTERNAL')));
+      const user = userEvent.setup();
+      const { onPick } = setup(UPLOAD, { uploadTo: ['Thành viên'] });
+      await screen.findByAltText('anh-1.jpg');
+      await user.upload(
+        screen.getByLabelText('Tải ảnh lên'),
+        new File(['x'], 'moi.png', { type: 'image/png' }),
+      );
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(onPick).not.toHaveBeenCalled();
     });
   });
 

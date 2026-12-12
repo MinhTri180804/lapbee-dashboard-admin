@@ -1,14 +1,25 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { http as mock, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FOLDER, foldersFixture } from '@/test/fixtures/media';
+import { server } from '@/test/msw/server';
+import { renderWithProviders } from '@/test/render';
 import { useImageEditor } from '../hooks/use-image-editor';
+import type { EditedImage } from '../model/upload-folder';
 import { COVER_ASPECT, FREE_ASPECT, PORTRAIT_ASPECT, type CropAspect } from '../model/image-edit';
 import { ImageEditDialog } from './ImageEditDialog';
 
 const jpg = () => new File(['x'], 'anh.jpg', { type: 'image/jpeg' });
 
-function renderDialog(aspect: CropAspect, file = jpg()) {
+const BASE = 'http://localhost/admin/v1';
+
+function render(ui: React.ReactElement, permissions: string[] = []) {
+  return renderWithProviders(ui, { session: { permissions } });
+}
+
+function renderDialog(aspect: CropAspect, file = jpg(), permissions: string[] = []) {
   const onDone = vi.fn();
   const onCancel = vi.fn();
   render(
@@ -16,12 +27,18 @@ function renderDialog(aspect: CropAspect, file = jpg()) {
       file={file}
       src="blob:fake"
       aspect={aspect}
+      defaultFolder="Thành viên"
       onDone={onDone}
       onCancel={onCancel}
     />,
+    permissions,
   );
   return { onDone, onCancel, file };
 }
+
+beforeEach(() => {
+  server.use(mock.get(`${BASE}/media/folders`, () => HttpResponse.json(foldersFixture)));
+});
 
 describe('ImageEditDialog', () => {
   it('locks the aspect: no aspect choices, the cropper gets 16:9', () => {
@@ -111,9 +128,46 @@ describe('ImageEditDialog', () => {
     expect(onCancel).toHaveBeenCalled();
     expect(onDone).not.toHaveBeenCalled();
   });
+
+  describe('Lưu vào', () => {
+    it('shows the default folder, without a change button lacking media.read', () => {
+      renderDialog(FREE_ASPECT);
+      expect(screen.getByText('Lưu vào: Thành viên (mặc định)')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Đổi thư mục' })).not.toBeInTheDocument();
+    });
+
+    it('keeps the default when nothing is chosen', async () => {
+      const user = userEvent.setup();
+      const { onDone, file } = renderDialog(FREE_ASPECT, jpg(), ['media.read']);
+      await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+      expect(onDone).toHaveBeenCalledWith(file, null);
+    });
+
+    it('chooses another existing folder, and goes back to the default', async () => {
+      const user = userEvent.setup();
+      const { onDone, file } = renderDialog(FREE_ASPECT, jpg(), ['media.read']);
+      await user.click(screen.getByRole('button', { name: 'Đổi thư mục' }));
+      const chooser = await screen.findByRole('dialog', { name: 'Chọn thư mục lưu' });
+      expect(within(chooser).queryByText('Gốc thư viện')).not.toBeInTheDocument();
+      await user.click(await within(chooser).findByRole('radio', { name: /^2024/ }));
+      await user.click(within(chooser).getByRole('button', { name: 'Chọn' }));
+      expect(screen.getByText('Lưu vào: Hành trình / 2024')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Dùng thư mục mặc định' }));
+      expect(screen.getByText('Lưu vào: Thành viên (mặc định)')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Đổi thư mục' }));
+      const again = await screen.findByRole('dialog', { name: 'Chọn thư mục lưu' });
+      await user.click(await within(again).findByRole('radio', { name: /^2024/ }));
+      await user.click(within(again).getByRole('button', { name: 'Chọn' }));
+      await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
+      expect(onDone).toHaveBeenCalledWith(file, {
+        id: FOLDER.y2024,
+        label: 'Hành trình / 2024',
+      });
+    });
+  });
 });
 
-function Harness({ onResult }: { onResult: (r: File | string | null) => void }) {
+function Harness({ onResult }: { onResult: (r: EditedImage | string | null) => void }) {
   const editor = useImageEditor();
   const [n, setN] = useState(0);
   return (
@@ -122,7 +176,7 @@ function Harness({ onResult }: { onResult: (r: File | string | null) => void }) 
         type="button"
         onClick={() => {
           setN(n + 1);
-          void editor.edit(jpg(), FREE_ASPECT).then(onResult);
+          void editor.edit(jpg(), FREE_ASPECT, 'Thành viên').then(onResult);
         }}
       >
         jpg
@@ -131,7 +185,7 @@ function Harness({ onResult }: { onResult: (r: File | string | null) => void }) 
         type="button"
         onClick={() => {
           void editor
-            .edit(new File(['x'], 'a.gif', { type: 'image/gif' }), FREE_ASPECT)
+            .edit(new File(['x'], 'a.gif', { type: 'image/gif' }), FREE_ASPECT, 'Thành viên')
             .then(onResult);
         }}
       >
@@ -143,7 +197,7 @@ function Harness({ onResult }: { onResult: (r: File | string | null) => void }) 
           // Two edits at once, as when two images are pasted together.
           for (const name of ['a.jpg', 'b.jpg']) {
             void editor
-              .edit(new File(['x'], name, { type: 'image/jpeg' }), FREE_ASPECT)
+              .edit(new File(['x'], name, { type: 'image/jpeg' }), FREE_ASPECT, 'Thành viên')
               .then(onResult);
           }
         }}
@@ -209,7 +263,10 @@ describe('useImageEditor', () => {
     render(<Harness onResult={onResult} />);
     await user.click(screen.getByRole('button', { name: 'jpg' }));
     await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
-    expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ name: 'anh.jpg' }));
+    expect(onResult).toHaveBeenCalledWith({
+      file: expect.objectContaining({ name: 'anh.jpg' }) as unknown,
+      folder: null,
+    });
     expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
   });
 
@@ -221,7 +278,10 @@ describe('useImageEditor', () => {
     expect(screen.getAllByRole('dialog', { name: 'Chỉnh ảnh' })).toHaveLength(1);
     expect(onResult).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Dùng ảnh này' }));
-    expect(onResult).toHaveBeenNthCalledWith(1, expect.objectContaining({ name: 'a.jpg' }));
+    expect(onResult).toHaveBeenNthCalledWith(1, {
+      file: expect.objectContaining({ name: 'a.jpg' }) as unknown,
+      folder: null,
+    });
     // The second one opens in turn.
     expect(await screen.findByRole('dialog', { name: 'Chỉnh ảnh' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Huỷ' }));

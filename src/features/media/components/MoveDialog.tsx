@@ -16,6 +16,10 @@ export type MoveDialogProps = {
   onConfirm: (target: string | null) => void;
   /** A move is in flight: "Chuyển" is loading and off. */
   busy?: boolean;
+  /** The confirm button's text. Default "Chuyển". */
+  confirmLabel?: string;
+  /** Offers "Gốc thư viện". Default true. */
+  allowRoot?: boolean;
 };
 
 type Option = { id: string | null; name: string; parents: string; level: number };
@@ -51,6 +55,8 @@ export function MoveDialog({
   onClose,
   onConfirm,
   busy = false,
+  confirmLabel = 'Chuyển',
+  allowRoot = true,
 }: MoveDialogProps) {
   const name = useId();
   const [target, setTarget] = useState<{ id: string | null } | null>(null);
@@ -61,7 +67,9 @@ export function MoveDialog({
     setTarget(null);
   }
 
-  const options = optionsFor(tree, moveTargets(tree, movingFolderId));
+  const valid = moveTargets(tree, movingFolderId);
+  if (!allowRoot) valid.delete(null);
+  const options = optionsFor(tree, valid);
 
   return (
     <Dialog
@@ -81,7 +89,7 @@ export function MoveDialog({
               if (target) onConfirm(target.id);
             }}
           >
-            Chuyển
+            {confirmLabel}
           </Button>
         </>
       }
@@ -92,6 +100,7 @@ export function MoveDialog({
             <label
               key={option.id ?? 'root'}
               className={styles.option}
+              title={option.parents ? `${option.parents} / ${option.name}` : option.name}
               style={{
                 paddingLeft: `calc(var(--space-4) * ${String(option.level)} + var(--space-2))`,
               }}

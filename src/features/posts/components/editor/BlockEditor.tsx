@@ -181,7 +181,7 @@ export function BlockEditor({
         readOnly: latest.current.readOnly,
         callbacks: {
           pickFromLibrary: () => latest.current.pickFromLibrary(),
-          addLocalImage: (file) => latest.current.addLocalImage(file),
+          addLocalImage: (file, folder) => latest.current.addLocalImage(file, folder),
           editImage: (file) => latest.current.editImage(file),
           fetchRemoteImage: (url, opts) => latest.current.fetchRemoteImage(url, opts),
           canUpload: () => latest.current.canUpload,

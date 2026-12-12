@@ -67,6 +67,20 @@ const FOLDER_NAME_MAX = 100;
 
 const MISSING_IMAGE = 'Ảnh không còn, hãy chọn lại.';
 
+/**
+ * The post's own folder as the image editor shows it: `Bài viết / <slug>` (`/ Ảnh bìa` for the
+ * cover), or a note that it is made on save while the post has no slug.
+ */
+export function postFolderLabel(slug: string, cover = false): string {
+  const name = folderName(slug);
+  if (name === '') {
+    return cover
+      ? `Thư mục của bài / ${COVER_FOLDER} (tạo khi lưu)`
+      : 'Thư mục của bài (tạo khi lưu)';
+  }
+  return [ROOT_FOLDER, name, ...(cover ? [COVER_FOLDER] : [])].join(' / ');
+}
+
 /** `slug` as a folder name: at most `FOLDER_NAME_MAX` characters, cut after a whole word. */
 export function folderName(slug: string): string {
   const name = slug.trim();
@@ -159,18 +173,21 @@ export function useSavePost(deps: SavePostDeps): {
       const images = [...found.content, ...(cover ? [cover] : [])];
       const waiting = images.filter((image) => !uploaded.has(image.key));
       if (waiting.length > 0) {
-        const name = folderName(values.slugLocked ? values.slug : slugify(values.title));
-        if (name === '') return { ok: false, stage: 'folder-name', created };
         const coverKey = cover?.key ?? null;
+        // Images given a folder in the image editor go there; the rest to the post's folders.
+        const byDefault = waiting.filter((image) => !image.folder);
+        const name = folderName(values.slugLocked ? values.slug : slugify(values.title));
+        if (byDefault.length > 0 && name === '')
+          return { ok: false, stage: 'folder-name', created };
         const total = waiting.length;
         setState({ step: 'uploading', mode, uploaded: 0, total });
         let contentFolder = '';
         let coverFolder = '';
         try {
-          if (waiting.some((image) => image.key !== coverKey)) {
+          if (byDefault.some((image) => image.key !== coverKey)) {
             contentFolder = await writers.ensureFolderPath([ROOT_FOLDER, name]);
           }
-          if (waiting.some((image) => image.key === coverKey)) {
+          if (byDefault.some((image) => image.key === coverKey)) {
             coverFolder = await writers.ensureFolderPath([ROOT_FOLDER, name, COVER_FOLDER]);
           }
         } catch (error) {
@@ -178,7 +195,7 @@ export function useSavePost(deps: SavePostDeps): {
         }
         for (const [index, image] of waiting.entries()) {
           setState({ step: 'uploading', mode, uploaded: index, total });
-          const folder = image.key === coverKey ? coverFolder : contentFolder;
+          const folder = image.folder?.id ?? (image.key === coverKey ? coverFolder : contentFolder);
           try {
             uploaded.set(image.key, await writers.uploadMediaFile(image.file, folder));
           } catch (error) {
