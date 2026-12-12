@@ -8,6 +8,7 @@ import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import type { EditorDoc } from '../../model/blocks';
 import { createEditorConfig, toEditorDoc, type ImageCallbacks } from './editor-config';
 import { installPasteGuard } from './paste-guard';
+import './editor-theme.css';
 
 export type { ImageCallbacks, LibraryImage } from './editor-config';
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http as mock, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -591,5 +591,85 @@ describe('PublishCard', () => {
     expect(screen.getByLabelText('Chuyên mục')).toBeDisabled();
     expect(screen.getByRole('switch', { name: 'Ghim lên đầu trang Bài đăng' })).toBeDisabled();
     expect(screen.getByRole('switch', { name: 'Ẩn khỏi Google' })).toBeDisabled();
+  });
+});
+
+describe('CoverField: paste an image', () => {
+  const NAME = /^anh-dan-\d{14}\.png$/;
+
+  function setClipboard(value: unknown) {
+    Object.defineProperty(navigator, 'clipboard', { value, configurable: true });
+  }
+  function clipboardWithImage() {
+    const blob = new Blob(['x'], { type: 'image/png' });
+    return {
+      read: () => Promise.resolve([{ types: ['image/png'], getType: () => Promise.resolve(blob) }]),
+    };
+  }
+  function pasteData(file: File) {
+    return { items: [{ kind: 'file', type: file.type, getAsFile: () => file }] };
+  }
+
+  it('"Dán ảnh" opens the editor on the clipboard image, then keeps it', async () => {
+    const onPickLocal = vi.fn();
+    const user = userEvent.setup();
+    setClipboard(clipboardWithImage());
+    renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={onPickLocal} />);
+    await user.click(screen.getByRole('button', { name: 'Dán ảnh' }));
+    const editor = await screen.findByRole('dialog', { name: 'Chỉnh ảnh' });
+    await user.click(within(editor).getByRole('button', { name: 'Dùng ảnh này' }));
+    const kept = onPickLocal.mock.calls[0]?.[0] as File;
+    expect(kept.name).toMatch(NAME);
+    expect(kept.type).toBe('image/png');
+  });
+
+  it('"Dán ảnh" says so when the clipboard holds no image', async () => {
+    const user = userEvent.setup();
+    setClipboard({ read: () => Promise.resolve([]) });
+    renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: 'Dán ảnh' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bộ nhớ tạm không có ảnh.');
+  });
+
+  it('takes Ctrl/⌘+V on the empty cover', async () => {
+    const onPickLocal = vi.fn();
+    const user = userEvent.setup();
+    renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={onPickLocal} />);
+    const frame = screen.getByText('Ảnh bìa · 1600 × 900').parentElement as HTMLElement;
+    fireEvent.paste(frame, {
+      clipboardData: pasteData(new File(['x'], 'image.png', { type: 'image/png' })),
+    });
+    const editor = await screen.findByRole('dialog', { name: 'Chỉnh ảnh' });
+    await user.click(within(editor).getByRole('button', { name: 'Dùng ảnh này' }));
+    expect((onPickLocal.mock.calls[0]?.[0] as File).name).toMatch(NAME);
+  });
+
+  it('leaves a paste into the alt text field alone', () => {
+    renderWithProviders(<CoverHarness onChange={vi.fn()} onPickLocal={vi.fn()} />);
+    fireEvent.paste(screen.getByLabelText('Văn bản thay thế cho ảnh bìa'), {
+      clipboardData: pasteData(new File(['x'], 'image.png', { type: 'image/png' })),
+    });
+    expect(screen.queryByRole('dialog', { name: 'Chỉnh ảnh' })).not.toBeInTheDocument();
+  });
+
+  it('refuses a pasted image without the upload permission', () => {
+    render(
+      <CoverField
+        value={null}
+        alt=""
+        onAltChange={vi.fn()}
+        onChange={vi.fn()}
+        onPickLocal={vi.fn()}
+        readOnly={false}
+        canUpload={false}
+        canPick
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Dán ảnh' })).toBeDisabled();
+    const frame = screen.getByText('Ảnh bìa · 1600 × 900').parentElement as HTMLElement;
+    fireEvent.paste(frame, {
+      clipboardData: pasteData(new File(['x'], 'image.png', { type: 'image/png' })),
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Bạn không có quyền tải ảnh lên');
   });
 });
