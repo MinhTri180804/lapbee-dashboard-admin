@@ -30,6 +30,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
+  justify-content: center;
   gap: var(--space-12);
   padding: var(--space-8) 0 var(--space-20);
 }
@@ -53,6 +54,7 @@
   outline: 0;
   background: transparent;
   resize: none;
+  overflow: hidden;
   padding: 0;
   color: var(--fg-1);
   font-family: var(--font-display);

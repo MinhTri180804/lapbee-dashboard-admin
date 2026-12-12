@@ -16,6 +16,7 @@ import { messageFor } from '@/shared/form/error-messages';
 import { useRebasingForm, type Server } from '@/shared/form/use-rebasing-form';
 import { useUnsavedGuard } from '@/shared/form/use-unsaved-guard';
 import { formatTime } from '@/shared/lib/format-date';
+import { useAutosize } from '@/shared/lib/use-autosize';
 import { Badge, buttonClass, ConfirmDialog, Spinner, useToast } from '@/shared/ui';
 import { CoverField } from '../components/CoverField';
 import {
@@ -209,6 +210,7 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
   const form = useForm<PostForm>({ defaultValues: opened });
   useWatch({ control: form.control });
   const values = form.getValues();
+  const titleRef = useAutosize<HTMLTextAreaElement>(values.title);
 
   const editorRef = useRef<BlockEditorHandle>(null);
   /** Editor.js reported an edit whose debounced doc has not reached the form yet. */
@@ -608,8 +610,9 @@ function PostEditor({ id, live }: { id: string | null; live: PostDto | null }) {
           />
           <div className={styles.titleBlock}>
             <textarea
+              ref={titleRef}
               className={styles.title}
-              rows={2}
+              rows={1}
               aria-label="Tiêu đề bài viết"
               placeholder="Tiêu đề bài viết"
               value={values.title}

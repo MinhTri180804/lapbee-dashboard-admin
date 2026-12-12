@@ -1,6 +1,7 @@
-import { ImageUp, Images } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { ClipboardPaste, ImageUp, Images } from 'lucide-react';
+import { type ClipboardEvent as ReactClipboardEvent, useRef, useState } from 'react';
 import { COVER_ASPECT, MediaPicker, useImageEditor, validateImageFile } from '@/features/media';
+import { imageFromPaste, readClipboardImage } from '@/shared/lib/clipboard-image';
 import { Button, TextField } from '@/shared/ui';
 import type { CoverValue } from '../model/adapters';
 import styles from './CoverField.module.css';
@@ -29,7 +30,10 @@ const ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
 const NO_UPLOAD = 'Bạn không có quyền tải ảnh lên';
 const NO_PICK = 'Bạn không có quyền xem thư viện ảnh';
 
-/** Cover image (P4b-7): two sources, a 16:9 preview, `Đổi ảnh` and `Bỏ ảnh`, and its alt text. */
+/**
+ * Cover image (P4b-7): three sources (the computer, the clipboard, the library), a 16:9 preview,
+ * `Đổi ảnh` and `Bỏ ảnh`, and its alt text.
+ */
 export function CoverField({
   value,
   alt,
@@ -62,6 +66,10 @@ export function CoverField({
   async function onFile(file: File | undefined) {
     if (!file) return;
     setFileError(null);
+    if (!canUpload) {
+      setFileError(NO_UPLOAD);
+      return;
+    }
     const edited = await editor.edit(file, COVER_ASPECT);
     if (edited === null) return;
     const problem = typeof edited === 'string' ? edited : validateImageFile(edited);
@@ -69,6 +77,23 @@ export function CoverField({
     if (problem || typeof edited === 'string') return;
     setChoosing(false);
     onPickLocal(edited);
+  }
+
+  async function onPasteButton() {
+    const file = await readClipboardImage();
+    if (typeof file === 'string') setFileError(file);
+    else await onFile(file);
+  }
+
+  /** Ctrl/⌘+V while the choices show: an image pastes like "Dán ảnh"; text fields keep their own paste. */
+  function onPasteKey(e: ReactClipboardEvent<HTMLDivElement>) {
+    if (!showChoices || locked) return;
+    const target = e.target as HTMLElement;
+    if (target.closest('input, textarea, [contenteditable="true"]')) return;
+    const file = imageFromPaste(e.clipboardData);
+    if (!file) return;
+    e.preventDefault();
+    void onFile(file);
   }
 
   const choices = (
@@ -86,6 +111,18 @@ export function CoverField({
       <Button
         variant="secondary"
         size="sm"
+        icon={ClipboardPaste}
+        disabled={locked || !canUpload}
+        title={canUpload ? 'Hoặc nhấn Ctrl+V (⌘V) khi đang chọn ô ảnh' : NO_UPLOAD}
+        onClick={() => {
+          void onPasteButton();
+        }}
+      >
+        Dán ảnh
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
         icon={Images}
         disabled={locked || !canPick}
         title={canPick ? undefined : NO_PICK}
@@ -99,8 +136,13 @@ export function CoverField({
   );
 
   return (
-    <div className={styles.root}>
-      <div className={styles.frame} data-empty={value === null || undefined}>
+    <div className={styles.root} onPaste={onPasteKey}>
+      <div
+        className={styles.frame}
+        data-empty={value === null || undefined}
+        // Focusable on click (not in the tab order) so Ctrl/⌘+V reaches it.
+        tabIndex={showChoices && !locked ? -1 : undefined}
+      >
         {value?.kind === 'media' || value?.kind === 'local' ? (
           <img
             className={styles.image}

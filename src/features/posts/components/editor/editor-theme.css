@@ -1,0 +1,94 @@
+/*
+ * Editor.js chrome on the dashboard tokens, so it follows the light and dark themes. Editor.js
+ * injects its own CSS at runtime (after this file) with fixed light colours; every rule here is
+ * scoped under `.codex-editor` to outrank it. Its popovers read their colours from CSS variables,
+ * so most of the work is setting those.
+ */
+
+.codex-editor .ce-popover,
+.codex-editor .ce-inline-toolbar {
+  --color-border: var(--border-1);
+  --color-shadow: rgba(0, 0, 0, 0.18);
+  --color-background: var(--surface-card);
+  --color-text-primary: var(--fg-1);
+  --color-text-secondary: var(--fg-3);
+  --color-border-icon: var(--border-2);
+  --color-border-icon-disabled: var(--border-1);
+  --color-text-icon-active: var(--fg-1);
+  --color-background-icon-active: var(--surface-muted);
+  --color-background-item-focus: var(--surface-muted);
+  --color-shadow-item-focus: transparent;
+  --color-background-item-hover: var(--surface-muted);
+  --color-background-item-confirm: var(--danger);
+  --color-background-item-confirm-hover: var(--danger);
+}
+
+.codex-editor .ce-popover__container {
+  box-shadow: var(--shadow-2);
+}
+
+/* The active inline tool (bold, the link of a linked selection): the brand mark, not blue. */
+.codex-editor .ce-inline-tool--active,
+.codex-editor .ce-popover-item--active {
+  background: var(--brand-soft);
+  color: var(--fg-1);
+}
+
+/* The link URL field: it set no text colour, so on the dark theme it read light-on-light. */
+.codex-editor .ce-inline-tool-input {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-2);
+  border-radius: var(--radius-sm);
+  color: var(--fg-1);
+  caret-color: var(--fg-1);
+}
+.codex-editor .ce-inline-tool-input::placeholder {
+  color: var(--fg-3);
+}
+.codex-editor .ce-inline-tool-input:focus {
+  border-color: var(--focus-ring);
+}
+
+/* The block menu's search field. */
+.codex-editor .cdx-search-field {
+  background: var(--surface-sunken);
+  border-color: var(--border-1);
+}
+.codex-editor .cdx-search-field__input {
+  color: var(--fg-1);
+}
+.codex-editor .cdx-search-field__input::placeholder,
+.codex-editor .cdx-search-field__icon,
+.codex-editor .ce-popover__nothing-found-message {
+  color: var(--fg-3);
+}
+
+.codex-editor .ce-inline-toolbar__dropdown {
+  border-right-color: var(--border-1);
+}
+.codex-editor .ce-inline-toolbar__dropdown:hover {
+  background: var(--surface-muted);
+}
+
+/* The + and ⋮⋮ buttons beside a block (boxed on narrow screens). */
+.codex-editor .ce-toolbar__plus,
+.codex-editor .ce-toolbar__settings-btn {
+  color: var(--fg-2);
+}
+.codex-editor .ce-toolbar__plus:hover,
+.codex-editor .ce-toolbar__settings-btn:hover {
+  background-color: var(--surface-muted);
+  color: var(--fg-1);
+}
+@media (max-width: 650px) {
+  .codex-editor .ce-toolbar__plus,
+  .codex-editor .ce-toolbar__settings-btn {
+    background-color: var(--surface-card);
+    border-color: var(--border-1);
+    box-shadow: var(--shadow-1);
+  }
+}
+
+.codex-editor .ce-block--selected .ce-block__content {
+  background: var(--brand-soft);
+}

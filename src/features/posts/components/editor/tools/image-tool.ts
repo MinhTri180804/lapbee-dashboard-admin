@@ -8,6 +8,7 @@ import type {
   ToolboxConfig,
 } from '@editorjs/editorjs';
 import type { FetchRemoteOptions } from '@/features/media';
+import { readClipboardImage } from '@/shared/lib/clipboard-image';
 import type { LocalImage } from '../../../model/adapters';
 import type { ImageData } from '../../../model/blocks';
 import { localMediaId } from '../../../model/local-images';
@@ -154,18 +155,8 @@ export class ImageTool implements BlockTool {
     const file = this.file;
     if (this.loading !== '') {
       nodes.push(h('p', { className: 'note', text: this.loading, attrs: { role: 'status' } }));
-    } else if (file?.url && !this.changing) {
-      nodes.push(this.image(file.url, file));
-      if (!this.readOnly) {
-        nodes.push(
-          h('div', { className: 'actions' }, [
-            button('Đổi ảnh', () => {
-              this.changing = true;
-              this.draw();
-            }),
-          ]),
-        );
-      }
+    } else if (file?.url) {
+      nodes.push(this.figure(file.url, file));
     } else {
       if (file && file.url === null) {
         nodes.push(h('p', { className: 'note', text: 'Ảnh không còn trong thư viện.' }));
@@ -189,6 +180,28 @@ export class ImageTool implements BlockTool {
     this.body.replaceChildren(...nodes);
   }
 
+  /**
+   * The image, and over it (not in read-only) "Đổi ảnh", shown on hover or focus; once clicked, the
+   * choices take its place over the dimmed image, which stays until another one is chosen.
+   */
+  private figure(url: string, file: ImageData['file']): HTMLElement {
+    const img = this.image(url, file);
+    if (this.readOnly) return img;
+    const overlay = this.changing
+      ? this.chooser('picker')
+      : h('div', { className: 'overlay' }, [
+          button('Đổi ảnh', () => {
+            this.changing = true;
+            this.error = '';
+            this.draw();
+            this.body?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+          }),
+        ]);
+    const figure = h('div', { className: 'figure' }, [img, overlay]);
+    if (this.changing) figure.dataset.changing = '';
+    return figure;
+  }
+
   private image(url: string, file: ImageData['file']): HTMLImageElement {
     const img = h('img', { className: 'image', attrs: { alt: 'Ảnh trong bài' } });
     if (IMAGE_SRC.test(url)) img.src = url;
@@ -199,7 +212,8 @@ export class ImageTool implements BlockTool {
     return img;
   }
 
-  private chooser(): HTMLElement {
+  /** `className`: `chooser` on its own, `picker` over the image being changed. */
+  private chooser(className = 'chooser'): HTMLElement {
     const input = h('input', {
       attrs: { type: 'file', accept: ACCEPT, 'aria-label': 'Tệp ảnh' },
     });
@@ -213,6 +227,13 @@ export class ImageTool implements BlockTool {
       deny(
         button('Tải ảnh từ máy', () => {
           input.click();
+        }),
+        this.config.canUpload(),
+        NO_UPLOAD,
+      ),
+      deny(
+        button('Dán ảnh', () => {
+          void this.useClipboard();
         }),
         this.config.canUpload(),
         NO_UPLOAD,
@@ -239,7 +260,7 @@ export class ImageTool implements BlockTool {
         ),
       );
     }
-    return h('div', { className: 'chooser' }, [...actions, input]);
+    return h('div', { className }, [...actions, input]);
   }
 
   /**
@@ -295,6 +316,17 @@ export class ImageTool implements BlockTool {
     }
     this.draw();
     await this.useLocal(fetched, true);
+  }
+
+  /** "Dán ảnh": the clipboard's image, through the image editor like "Tải ảnh từ máy". */
+  private async useClipboard(): Promise<void> {
+    const picked = await readClipboardImage();
+    if (typeof picked === 'string') {
+      this.error = picked;
+      this.draw();
+      return;
+    }
+    await this.useLocal(picked);
   }
 
   /** `pasted`: the block exists only for this file, so a cancelled edit removes it. */

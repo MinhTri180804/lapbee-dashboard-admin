@@ -238,6 +238,35 @@ describe('image tool', () => {
     expect(tool.validate?.(save() as never)).toBe(true);
   });
 
+  it('keeps the clipboard image from "Dán ảnh", through the editor', async () => {
+    const blob = new Blob(['x'], { type: 'image/png' });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        read: () =>
+          Promise.resolve([{ types: ['image/png'], getType: () => Promise.resolve(blob) }]),
+      },
+      configurable: true,
+    });
+    const cb = callbacks();
+    const { view } = mount(ImageTool, {}, cb);
+    await userEvent.click(view.getByRole('button', { name: 'Dán ảnh' }));
+    await waitFor(() => {
+      expect(cb.addLocalImage).toHaveBeenCalled();
+    });
+    expect(cb.editImage).toHaveBeenCalledWith(expect.objectContaining({ type: 'image/png' }));
+    expect(view.getByRole('img')).toHaveAttribute('src', 'blob:http://localhost/k1');
+  });
+
+  it('shows the clipboard message when "Dán ảnh" finds no image', async () => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { read: () => Promise.resolve([]) },
+      configurable: true,
+    });
+    const { view } = mount(ImageTool, {}, callbacks());
+    await userEvent.click(view.getByRole('button', { name: 'Dán ảnh' }));
+    expect(await view.findByRole('alert')).toHaveTextContent('Bộ nhớ tạm không có ảnh.');
+  });
+
   it('edits a computer image before keeping it', async () => {
     const edited = new File(['y'], 'a.png', { type: 'image/png' });
     const cb = callbacks({ editImage: vi.fn(() => Promise.resolve(edited)) });
@@ -536,6 +565,19 @@ describe('image tool', () => {
     expect(save()).toMatchObject({ file });
   });
 
+  it('keeps showing the current image while the choices to change it are open', async () => {
+    const file = { mediaId: 'm-9', url: 'https://cdn/b.webp', width: 10, height: 10 };
+    const { view, save } = mount(ImageTool, { file, caption: '', ...FLAGS }, callbacks());
+    await userEvent.click(view.getByRole('button', { name: 'Đổi ảnh' }));
+    expect(view.getByRole('img')).toHaveAttribute('src', 'https://cdn/b.webp');
+    expect(view.getByRole('button', { name: 'Tải ảnh từ máy' })).toHaveFocus();
+    expect(view.getByRole('button', { name: 'Chọn từ thư viện' })).toBeInTheDocument();
+    expect(view.queryByRole('button', { name: 'Đổi ảnh' })).toBeNull();
+    expect(save()).toMatchObject({ file });
+    await userEvent.click(view.getByRole('button', { name: 'Huỷ' }));
+    expect(view.getByRole('button', { name: 'Đổi ảnh' })).toBeInTheDocument();
+  });
+
   it('rebuilds server data and keeps its flags and caption', () => {
     const data = {
       file: { mediaId: 'm-2', url: 'https://cdn/c.webp', width: 1600, height: 900 },
@@ -590,7 +632,7 @@ describe('image tool', () => {
 
   it('enables both sources when allowed', () => {
     const { view } = mount(ImageTool, {}, callbacks());
-    for (const name of ['Tải ảnh từ máy', 'Chọn từ thư viện']) {
+    for (const name of ['Tải ảnh từ máy', 'Dán ảnh', 'Chọn từ thư viện']) {
       const el = view.getByRole('button', { name });
       expect(el).toBeEnabled();
       expect(el).not.toHaveAttribute('title');
